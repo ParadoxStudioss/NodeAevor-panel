@@ -1,4 +1,4 @@
-name: NodeAevor Stage 02 browser diagnostic rehearsal
+name: NodeAevor Stage 02 caught-error diagnostic
 on:
   push:
     branches: [main]
