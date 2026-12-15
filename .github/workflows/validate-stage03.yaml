@@ -118,6 +118,12 @@ jobs:
           printf '%s  %s\n' 3bf593b909b121601899af3ad4b96c9f2f8cf32e74b24b24a11b691cd5d58af7 "$RUNNER_TEMP/stage03.patch" | sha256sum --check --strict
           git apply --index --binary --whitespace=nowarn "$RUNNER_TEMP/stage03.patch"
           test "$(git write-tree)" = 917953ef9723caed7c48356e5a9f065f2c9e8473
+          (cd "$GITHUB_WORKSPACE" && sha256sum --check <<'CHECKSUM'
+          9359538bf6275e7042f28ae39e68007a15ebec91dd3af99866ff4bf315a83f49  .nodeaevor-import/stage03-test-correction.patch
+          CHECKSUM
+          )
+          git apply --index "$GITHUB_WORKSPACE/.nodeaevor-import/stage03-test-correction.patch"
+          test "$(git write-tree)" = f8bb7399533edc5dd95bc5f4a9a1518feb6c9dbf
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -235,6 +241,12 @@ jobs:
           printf '%s  %s\n' 3bf593b909b121601899af3ad4b96c9f2f8cf32e74b24b24a11b691cd5d58af7 "$RUNNER_TEMP/stage03.patch" | sha256sum --check --strict
           git apply --index --binary --whitespace=nowarn "$RUNNER_TEMP/stage03.patch"
           test "$(git write-tree)" = 917953ef9723caed7c48356e5a9f065f2c9e8473
+          (cd "$GITHUB_WORKSPACE" && sha256sum --check <<'CHECKSUM'
+          9359538bf6275e7042f28ae39e68007a15ebec91dd3af99866ff4bf315a83f49  .nodeaevor-import/stage03-test-correction.patch
+          CHECKSUM
+          )
+          git apply --index "$GITHUB_WORKSPACE/.nodeaevor-import/stage03-test-correction.patch"
+          test "$(git write-tree)" = f8bb7399533edc5dd95bc5f4a9a1518feb6c9dbf
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
