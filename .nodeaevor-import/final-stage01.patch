@@ -1,0 +1,236 @@
+diff --git a/.github/workflows/nodeaevor-ci.yaml b/.github/workflows/nodeaevor-ci.yaml
+index 45718c2..63e8939 100644
+--- a/.github/workflows/nodeaevor-ci.yaml
++++ b/.github/workflows/nodeaevor-ci.yaml
+@@ -77,6 +77,9 @@ jobs:
+       - run: bash tools/nodeaevor/migration_rehearsal.sh
+         env:
+           FIXTURE_CONTAINER: ${{ job.services.database.id }}
++      - name: Locked Composer security audit
++        if: always()
++        run: composer audit --locked
+   frontend:
+     runs-on: ubuntu-24.04
+     timeout-minutes: 25
+@@ -92,3 +95,6 @@ jobs:
+       - run: yarn tsc
+       - run: yarn test --runInBand
+       - run: yarn build:production
++      - name: Runtime Yarn security audit
++        if: always()
++        run: yarn audit --groups dependencies
+diff --git a/docs/nodeaevor/MIGRATION.md b/docs/nodeaevor/MIGRATION.md
+index 251bd98..403fe12 100644
+--- a/docs/nodeaevor/MIGRATION.md
++++ b/docs/nodeaevor/MIGRATION.md
+@@ -22,7 +22,7 @@
+ 
+ ## Candidate-only synthetic copy test
+ 
+-`tools/nodeaevor/migration_rehearsal.sh` is written for the isolated GitHub Actions DB service, not production. It creates two fresh named schemas, verifies the stock Git tree and runs the original Panel migrations/seeders in a separate extracted stock checkout, inserts synthetic relationships, dumps and restores into the second, checks a no-op migration, compares data dumps, and verifies representative password/credential/ownership relationships. It refuses external connection overrides, unexpected images/context and mismatched ports. `NODEAEVOR_DISPOSABLE_DB=1` is explicit fixture consent, not proof by itself that a host is safe. The test bootstrap additionally requires exact loopback fixture configuration. Do not tunnel these ports to production. Full copy/restore execution is pending CI; it has been syntax checked only. This rehearsal is not a substitute for stock-to-fork integration or a real upgrade/rollback test.
++`tools/nodeaevor/migration_rehearsal.sh` is written for the isolated GitHub Actions DB service, not production. It creates two fresh named schemas, verifies the stock Git tree and runs the original Panel migrations/seeders in a separate extracted stock checkout, inserts synthetic relationships, dumps and restores into the second, checks a no-op migration, compares effective column metadata, normalized table DDL, exact row counts and order-independent row hashes, and verifies representative password/credential/ownership relationships. It refuses external connection overrides, unexpected images/context and mismatched ports. `NODEAEVOR_DISPOSABLE_DB=1` is explicit fixture consent, not proof by itself that a host is safe. The test bootstrap additionally requires exact loopback fixture configuration. Do not tunnel these ports to production. The synthetic copy/restore workflow passed all six PHP/database combinations on the patched dependency candidate (run 49534618091). No production data was used. This rehearsal is not a substitute for stock-to-fork integration or a real upgrade/rollback test.
+ 
+ ## UI attribution
+ 
+diff --git a/docs/nodeaevor/Stage 1.md b/docs/nodeaevor/Stage 1.md
+index 5d8a844..b8c9eb4 100644
+--- a/docs/nodeaevor/Stage 1.md	
++++ b/docs/nodeaevor/Stage 1.md	
+@@ -8,7 +8,7 @@ global_slot: 21
+ status: BLOCKED
+ requires: []
+ global_gate: NODEVEYR_RELEASE_READY
+-last_checkpoint: stage-01-local-baseline-and-safety-checkpoint
++last_checkpoint: stage-01-automated-remediation-green-live-gates-pending
+ ```
+ 
+ ## Mission, boundary, and predecessors
+@@ -138,10 +138,10 @@ Run the owning work-package procedures, affected predecessor regressions, fixtur
+ 
+ | Work package | Requirement | Status | Changes and code paths | Verification and evidence | Next action |
+ | --- | --- | --- | --- | --- | --- |
+-| NA-S01-WP01 | NA-0101 | IMPLEMENTED_UNVERIFIED | Local import, source manifest, unchanged original licenses/locks | Archive/blob/mode comparisons and exact remote Git tree hashes match; shared ADR and build provenance pending | Reconcile shared directives and build provenance |
+-| NA-S01-WP02 | NA-0102 | BLOCKED | Read-only CI and fixture guard | Local toolchain/dependencies/DB/Docker unavailable | Run pinned CI and real stock fixture |
+-| NA-S01-WP03 | NA-0103 | IMPLEMENTED_UNVERIFIED | Migration runbook, inventory, fixture scripts | Syntax and refusal checks only; no live data | Run isolated copy/restore, authentication and stock-to-fork integration |
+-| NA-S01-WP04 | NA-0104 | IMPLEMENTED_UNVERIFIED | CI, dev guide and baseline checks | YAML syntax, static tests; no image builds | Run full matrix, artifact digests, clean runner walkthrough |
++| NA-S01-WP01 | NA-0101 | IMPLEMENTED_UNVERIFIED | Local import, source manifest, unchanged original licenses; security-patched candidate locks with exact receipt | Archive/blob/mode comparisons and exact remote Git tree hashes match; shared ADR and build provenance pending | Reconcile shared directives and build provenance |
++| NA-S01-WP02 | NA-0102 | BLOCKED | Read-only CI and fixture guard | Six PHP/DB jobs, frontend build and Wings checks passed | Run real stock/fork fixtures and browser/lifecycle tests |
++| NA-S01-WP03 | NA-0103 | IMPLEMENTED_UNVERIFIED | Migration runbook, inventory, fixture scripts | Six synthetic copy/restore and no-op migration tests passed; no live data | Run live stock-to-fork integration and rollback |
++| NA-S01-WP04 | NA-0104 | IMPLEMENTED_UNVERIFIED | CI, dev guide and baseline checks | Automated matrix passed; no clean image qualification | Verify artifact digests and clean runner walkthrough |
+ | NA-S01-WP05 | NA-0105 | IMPLEMENTED_UNVERIFIED | Schema and feature registry design | 11 schema checks; addon audit and capability runtime pending | Verify source versions/licenses and compatibility |
+ | NA-S01-WP06 | NA-0106 | IMPLEMENTED_UNVERIFIED | Local Git, progress ledger, evidence, checkpoint | Local checks; full interrupted migration/lock proof pending | Resume first incomplete package; do not start Stage 2 |
+ 
+diff --git a/docs/nodeaevor/dependency-revisions.json b/docs/nodeaevor/dependency-revisions.json
+new file mode 100644
+index 0000000..8ea056e
+--- /dev/null
++++ b/docs/nodeaevor/dependency-revisions.json
+@@ -0,0 +1,28 @@
++{
++  "schema": 1,
++  "purpose": "Pinned security remediation candidate; upstream manifest remains unmodified",
++  "status": "AUTOMATED_MATRIX_PASSED_RELEASE_QUALIFICATION_PENDING",
++  "evidence": {
++    "composer": "https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49533173241",
++    "frontend": "https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49534425534",
++    "database": "https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49534618091"
++  },
++  "files": {
++    "composer.json": {
++      "upstream_sha256": "191ad8f23c2247b71739dc0cdb67e5e65e6340bd28111297c0004d085f707d70",
++      "candidate_sha256": "191ad8f23c2247b71739dc0cdb67e5e65e6340bd28111297c0004d085f707d70"
++    },
++    "composer.lock": {
++      "upstream_sha256": "6fd284a6155fbfbb3324fa44075714b914c21f9e2b920a1c336ff51526e856a1",
++      "candidate_sha256": "9659b5e787c5c8144d1227bf6e59f7edb70e4df3a13bc07d3ae8637498330854"
++    },
++    "package.json": {
++      "upstream_sha256": "840d636e2ec77e4b6c020303b3cfd1b107248ad2ee68da2ab9beadb321e428c1",
++      "candidate_sha256": "bc8799cc12cffeefb6b0706ad85ab07112d44ca60e16085b2a593542e5cf9f70"
++    },
++    "yarn.lock": {
++      "upstream_sha256": "41bbc8c34d9f097d669952e5267a7eb139bc7382eaaf355c4cfd99ae1dd3fd9a",
++      "candidate_sha256": "55ed1d71c83b837070e9c3fe2e5fc994f0963b0f6ad66c65bdfa3e6fdcb07d57"
++    }
++  }
++}
+diff --git a/docs/nodeaevor/evidence/remediation-report.md b/docs/nodeaevor/evidence/remediation-report.md
+new file mode 100644
+index 0000000..76a5c17
+--- /dev/null
++++ b/docs/nodeaevor/evidence/remediation-report.md
+@@ -0,0 +1,27 @@
++# NODEAEVOR / Stage 01 — BLOCKED (automated remediation passed)
++
++Independent owner-authorized manual stage. No production credentials, deployment or customer data. Original supplied exports and original MIT notices preserved. No new historical migrations; all 195 remain unchanged. Stage 2 integration not started.
++
++## Observed qualification
++
++- Panel backend: [run 49534618091](https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49534618091), all 6 jobs completed successfully: PHP 8.2/8.3 x MariaDB 10.11/11.4 and MySQL 8.0. Unit, strict integration, synthetic copy/restore and no-op migration, and locked Composer audit all passed.
++- Panel frontend: [run 49534425534](https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49534425534), TypeScript, four Jest suites / 46 tests, production Webpack build, zero reported Yarn runtime-dependency vulnerabilities (251 packages). Exact tested package.json and yarn.lock retained.
++- Composer candidate: [run 49533173241](https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49533173241), zero advisories on exact retained lockfile. Previous 92 Composer and 73 Yarn findings on original dependency set addressed by tested upgrades. Audits are time-specific and do not prove complete security.
++- Wings: [run 49529597026](https://github.com/ParadoxStudioss/NodeAevor-wings/actions/runs/49529597026), build, tests, race tests and binaries passed. Wings code unchanged in this remediation.
++- PHP bootstrap now releases standalone Laravel global handlers before tests and fails on risky tests. MySQL failure traced to redundant explicit character-set spelling after restoring dump; effective column metadata and row hashes must match. Normalization is narrowly restricted to equivalent column charset declarations. Original migrations, credentials, licenses and API contracts remain protected.
++- Dependency revision receipt records exact original and candidate digests. Both source archives remain untouched. Local branch ancestry fallback added after remote matrix: searches only existing verified ancestor tree, avoiding publication of active upstream workflows. Syntax and tree selection checked locally; packaged branch CI still needs rerun after publication.
++
++| Package | Status | Evidence / next action |
++|---|---|---|
++| NA-S01-WP01 | IMPLEMENTED_UNVERIFIED | Source trees match exact upstream exports (1,494 + 246 files). Tested dependencies pinned. Reconcile shared ADRs and artifact/image provenance. |
++| NA-S01-WP02 | BLOCKED | Automated PHP/DB/frontend and Wings checks green; browser, live stock/fork daemon and game-server tests remain. |
++| NA-S01-WP03 | IMPLEMENTED_UNVERIFIED | All six synthetic DB copy/restore and no-op upgrade tests passed; run live mixed-fleet upgrade and rollback, volume and credential checks. |
++| NA-S01-WP04 | IMPLEMENTED_UNVERIFIED | CI, manifests, contracts and evidence prepared; actual clean image builds, artifact digests and service leases pending. |
++| NA-S01-WP05 | IMPLEMENTED_UNVERIFIED | Module/event schema checks pass; addon license/version audit and runtime compatibility pending. |
++| NA-S01-WP06 | IMPLEMENTED_UNVERIFIED | Git checkpoint, evidence and bundles; complete shared lock/handoff and interrupted rollback proof. |
++
++## Remaining blockers
++
++- No disposable live Panel/Wings/game-server infrastructure is available here for lifecycle, browser, permission, file/SFTP, volume, credential, mixed-fleet upgrade and rollback testing. The synthetic DB matrix is not a substitute.
++- GitHub Actions source push was rejected because the token cannot publish workflow files. Remote repositories hold checkpoint transport and validation workflows, not the complete fork source branches. Publish the provided bundles using authorized Git credentials with workflow-write permission; no force push, no release, no raw upstream branch push. Re-run candidate CI from the actual source branch.
++- Reconcile missing shared architecture, ADR, release and coordination documents and remaining stage acceptance criteria. No completion marker until actual gates pass.
+diff --git a/tools/nodeaevor/migration_rehearsal.sh b/tools/nodeaevor/migration_rehearsal.sh
+index dd2ead1..db2e9b0 100755
+--- a/tools/nodeaevor/migration_rehearsal.sh
++++ b/tools/nodeaevor/migration_rehearsal.sh
+@@ -27,7 +27,13 @@ stock_ref=''
+ for ref in refs/remotes/origin/upstream refs/heads/upstream; do
+   if [[ $(git rev-parse "$ref^{tree}" 2>/dev/null || true) == "$expected_tree" ]]; then stock_ref="$ref"; break; fi
+ done
+-[[ -n "$stock_ref" ]] || { echo 'Verified stock source branch unavailable' >&2; exit 1; }
++# A stage branch may be published without exposing upstream release workflows.
++if [[ -z "$stock_ref" ]]; then
++  while IFS= read -r ref; do
++    if [[ $(git rev-parse "$ref^{tree}") == "$expected_tree" ]]; then stock_ref="$ref"; break; fi
++  done < <(git rev-list --max-count=200 HEAD)
++fi
++[[ -n "$stock_ref" ]] || { echo 'Verified stock source tree unavailable' >&2; exit 1; }
+ mkdir "$work/stock"
+ git archive "$stock_ref" | tar -xf - -C "$work/stock"
+ cp "$work/stock/.env.ci" "$work/stock/.env"
+diff --git a/tools/nodeaevor/test_verify_protected.py b/tools/nodeaevor/test_verify_protected.py
+index 245a6ca..2005c84 100644
+--- a/tools/nodeaevor/test_verify_protected.py
++++ b/tools/nodeaevor/test_verify_protected.py
+@@ -20,5 +20,23 @@ class BaselineTests(unittest.TestCase):
+             p.symlink_to(q)
+             self.assertTrue(check(root,m))
+ 
++    def test_dependency_receipt_never_overrides_other_paths(self):
++        with tempfile.TemporaryDirectory() as d:
++            root = Path(d)
++            files = ['license', 'composer.json', 'composer.lock', 'package.json', 'yarn.lock']
++            def digest(value): return hashlib.sha256(value).hexdigest()
++            for name in files: (root / name).write_bytes(b'original')
++            manifest = {'protected_paths': ['license', 'composer.lock', 'yarn.lock'], 'files': {name: {'sha256': digest(b'original')} for name in files}}
++            (root / 'composer.lock').write_bytes(b'patched')
++            revisions = {'schema': 1, 'files': {name: {'upstream_sha256': digest(b'original'), 'candidate_sha256': digest((root / name).read_bytes())} for name in files if name != 'license'}}
++            self.assertEqual([], check(root, manifest, revisions=revisions))
++            (root / 'composer.lock').write_bytes(b'tampered')
++            self.assertTrue(check(root, manifest, revisions=revisions))
++            (root / 'composer.lock').write_bytes(b'patched')
++            (root / 'license').write_bytes(b'tampered')
++            self.assertTrue(check(root, manifest, revisions=revisions))
++            revisions['files']['license'] = {'upstream_sha256': digest(b'original'), 'candidate_sha256': digest(b'tampered')}
++            self.assertTrue(check(root, manifest, revisions=revisions))
++
+ if __name__ == '__main__':
+     unittest.main()
+diff --git a/tools/nodeaevor/verify_protected.py b/tools/nodeaevor/verify_protected.py
+index 153fc72..68aa9bd 100644
+--- a/tools/nodeaevor/verify_protected.py
++++ b/tools/nodeaevor/verify_protected.py
+@@ -3,15 +3,27 @@
+ import argparse
+ import hashlib
+ import json
++import re
+ from pathlib import Path
+ import subprocess
+ import sys
+ 
+ ROOT = Path(__file__).resolve().parents[2]
+ 
+-def check(root: Path, manifest: dict, upstream: bool = False) -> list[str]:
++def check(root: Path, manifest: dict, upstream: bool = False, revisions: dict | None = None) -> list[str]:
+     errors = []
+-    paths = manifest['files'] if upstream else manifest['protected_paths']
++    paths = manifest['files'] if upstream else list(manifest['protected_paths'])
++    expected = {}
++    if not upstream and revisions is not None:
++        allowed = {'composer.json', 'composer.lock', 'package.json', 'yarn.lock'}
++        if revisions.get('schema') != 1 or not isinstance(revisions.get('files'), dict) or set(revisions['files']) != allowed:
++            return ['invalid dependency revision receipt']
++        for name, revision in revisions['files'].items():
++            if not isinstance(revision, dict) or name not in manifest['files'] or revision.get('upstream_sha256') != manifest['files'][name]['sha256'] or not re.fullmatch(r'[0-9a-f]{64}', str(revision.get('candidate_sha256', ''))):
++                return [f'{name}: invalid dependency revision digest']
++            expected[name] = revision['candidate_sha256']
++            if name not in paths:
++                paths.append(name)
+     if upstream:
+         names = subprocess.check_output(['git', 'ls-tree', '-r', '-z', 'upstream'], cwd=root).split(b'\0')
+         actual = {entry.split(b'\t', 1)[1].decode(): entry.split(b' ', 1)[0].decode() for entry in names if entry}
+@@ -32,7 +44,7 @@ def check(root: Path, manifest: dict, upstream: bool = False) -> list[str]:
+                 errors.append(f'{name}: missing or unsafe path')
+                 continue
+             raw = p.read_bytes()
+-        if hashlib.sha256(raw).hexdigest() != manifest['files'][name]['sha256']:
++        if hashlib.sha256(raw).hexdigest() != expected.get(name, manifest['files'][name]['sha256']):
+             errors.append(f'{name}: content differs from imported baseline')
+     return errors
+ 
+@@ -41,12 +53,14 @@ def main() -> int:
+     parser.add_argument('--upstream', action='store_true', help='check every path and mode in the local upstream import branch')
+     args = parser.parse_args()
+     manifest = json.loads((ROOT / 'docs/nodeaevor/upstream-manifest.json').read_text())
+-    errors = check(ROOT, manifest, args.upstream)
++    receipt = ROOT / 'docs/nodeaevor/dependency-revisions.json'
++    revisions = json.loads(receipt.read_text()) if receipt.is_file() and not args.upstream else None
++    errors = check(ROOT, manifest, args.upstream, revisions)
+     if errors:
+         print('\n'.join(errors), file=sys.stderr)
+         return 1
+     count = len(manifest['files'] if args.upstream else manifest['protected_paths'])
+-    print(f'{manifest["product"]}: {count} baseline paths verified')
++    print(f'{manifest["product"]}: {count} baseline paths verified' + ('; four exact dependency revision digests verified' if revisions else ''))
+     return 0
+ 
+ if __name__ == '__main__':
