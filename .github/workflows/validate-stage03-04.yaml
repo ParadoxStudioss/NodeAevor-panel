@@ -1,0 +1,306 @@
+name: NodeAevor Stage 03-04 persisted security qualification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/validate-stage03-04.yaml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  backend:
+    if: github.repository == 'ParadoxStudioss/NodeAevor-panel' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3']
+        database: ['mariadb:10.11', 'mariadb:11.4', 'mysql:8.0']
+    services:
+      database:
+        image: ${{ matrix.database }}
+        env:
+          MYSQL_ROOT_PASSWORD: nodeaevor-ci-fixture-only
+          MYSQL_DATABASE: testing
+          MYSQL_ROOT_HOST: "%"
+        ports: [3306/tcp]
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost || mariadb-admin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=15
+      redis:
+        image: redis:7.4
+        ports: [6379/tcp]
+        options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_URL: http://localhost/
+      APP_KEY: 'base64:bm9kZWFldm9yLWNpLWZpeHR1cmUta2V5LW9ubHkhISE='
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_DATABASE: testing
+      DB_USERNAME: root
+      DB_PASSWORD: nodeaevor-ci-fixture-only
+      NODEAEVOR_DISPOSABLE_DB: '1'
+      PTERODACTYL_TELEMETRY_ENABLED: 'false'
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      MAIL_MAILER: array
+      QUEUE_CONNECTION: sync
+      REDIS_HOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: bash .nodeaevor-import/reconstruct-ci.sh
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: composer-trial-locks
+          run-id: 49533173241
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/composer-trial
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: yarn-qualified-locks
+          run-id: 49534425534
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/yarn-qualified
+      - name: Reconstruct the exact remediated Panel tree
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: |
+          set -euo pipefail
+          (cd "$GITHUB_WORKSPACE" && sha256sum --check <<'CHECKSUM'
+          7711007255cd3f08032758b3fdc3881db37eadb25723ceb416d6bde41709b313  .nodeaevor-import/stage01-remediation.patch
+          CHECKSUM
+          )
+          git apply --index "$GITHUB_WORKSPACE/.nodeaevor-import/stage01-remediation.patch"
+          test "$(git write-tree)" = fda85ddcdf62a57d2969db515895ba541842c7eb
+          python3 "$GITHUB_WORKSPACE/.nodeaevor-import/targeted-source-repair.py"
+          cp "$GITHUB_WORKSPACE/.nodeaevor-import/normalized-migration-snapshot.php" tools/nodeaevor/migration_snapshot.php
+          git add tools/nodeaevor/migration_snapshot.php
+          test "$(git write-tree)" = 429db614da19854f05a1d4c3daecbe71cd98a949
+          git apply --index "$GITHUB_WORKSPACE/.nodeaevor-import/final-stage01.patch"
+          cp "$RUNNER_TEMP/composer-trial/composer.lock" composer.lock
+          cp "$RUNNER_TEMP/yarn-qualified/package.json" package.json
+          cp "$RUNNER_TEMP/yarn-qualified/yarn.lock" yarn.lock
+          sha256sum --check <<'CHECKSUM'
+          191ad8f23c2247b71739dc0cdb67e5e6340bd28111297c0004d085f707d70  composer.json
+          9659b5e787c5c8144d1227bf6e59f7edb70e4df3a13bc07d3ae8637498330854  composer.lock
+          bc8799cc12cffeefb6b0706ad85ab07112d44ca60e16085b2a593542e5cf9f70  package.json
+          55ed1d71c83b837070e9c3fe2e5fc994f0963b0f6ad66c65bdfa3e6fdcb07d57  yarn.lock
+          CHECKSUM
+          git add composer.lock package.json yarn.lock
+      - name: Apply exact Stage 02 source checkpoint
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: |
+          set -euo pipefail
+          test "$(git write-tree)" = e08084cd2532d48e3235e4a1f90ed9f967cda4fe
+          (cd "$GITHUB_WORKSPACE" && sha256sum --check <<'CHECKSUM'
+          f31cec98aa57c344364cbc971a92d1313323d3d9898054be9b5daf843ebe136c  .nodeaevor-import/stage02.patch.b64
+          CHECKSUM
+          )
+          base64 --decode "$GITHUB_WORKSPACE/.nodeaevor-import/stage02.patch.b64" | gzip --decompress > "$RUNNER_TEMP/stage02.patch"
+          printf '%s  %s\n' fa1d345d6f0ac1b89b3972c6c03f58e97287255bff03b70fd24d2855b9d71423 "$RUNNER_TEMP/stage02.patch" | sha256sum --check --strict
+          git apply --index --binary --whitespace=nowarn "$RUNNER_TEMP/stage02.patch"
+          test "$(git write-tree)" = 38b409f2b3260b6e1102e3b1bc98a8129e311c50
+      - name: Apply exact Stage 03 source checkpoint
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: |
+          set -euo pipefail
+          test "$(git write-tree)" = 38b409f2b3260b6e1102e3b1bc98a8129e311c50
+          (cd "$GITHUB_WORKSPACE" && sha256sum --check <<'CHECKSUM'
+          9acaff6cc75325ec59415ec2794557fb10463ddb534ac6b6b6570fc80290df86  .nodeaevor-import/stage03.patch.b64
+          CHECKSUM
+          )
+          base64 --decode "$GITHUB_WORKSPACE/.nodeaevor-import/stage03.patch.b64" | gzip --decompress > "$RUNNER_TEMP/stage03.patch"
+          printf '%s  %s\n' 3bf593b909b121601899af3ad4b96c9f2f8cf32e74b24b24a11b691cd5d58af7 "$RUNNER_TEMP/stage03.patch" | sha256sum --check --strict
+          git apply --index --binary --whitespace=nowarn "$RUNNER_TEMP/stage03.patch"
+          test "$(git write-tree)" = 917953ef9723caed7c48356e5a9f065f2c9e8473
+          (cd "$GITHUB_WORKSPACE" && sha256sum --check <<'CHECKSUM'
+          9359538bf6275e7042f28ae39e68007a15ebec91dd3af99866ff4bf315a83f49  .nodeaevor-import/stage03-test-correction.patch
+          CHECKSUM
+          )
+          git apply --index "$GITHUB_WORKSPACE/.nodeaevor-import/stage03-test-correction.patch"
+          test "$(git write-tree)" = f8bb7399533edc5dd95bc5f4a9a1518feb6c9dbf
+      - name: Apply exact Stage 04 foundation and continuation
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: |
+          set -euo pipefail
+          (cd "$GITHUB_WORKSPACE" && sha256sum --check <<'CHECKSUM'
+          4fa998ba7f0822bb2047d7ca80965c91a6f94cba89bb73532a0d0bb125a6ac22  .nodeaevor-import/stage04.patch.b64
+          eaa8daa8a245d838b9f9fbf0676562b4612dd43c52c621c0e412f766c91c5ada  .nodeaevor-import/stage03-04-continuation.patch.b64
+          CHECKSUM
+          )
+          base64 --decode "$GITHUB_WORKSPACE/.nodeaevor-import/stage04.patch.b64" | gzip --decompress > "$RUNNER_TEMP/stage04.patch"
+          printf '%s  %s\n' 7a9eb635737fb02129c3ee7450f21a9e0c1f9a79d7a1a8374eab93991e18afc2 "$RUNNER_TEMP/stage04.patch" | sha256sum --check --strict
+          git apply --index --binary --whitespace=nowarn "$RUNNER_TEMP/stage04.patch"
+          test "$(git write-tree)" = 8957d01aa00830f7897b1f78787fce83533487b4
+          base64 --decode "$GITHUB_WORKSPACE/.nodeaevor-import/stage03-04-continuation.patch.b64" | gzip --decompress > "$RUNNER_TEMP/stage03-04-continuation.patch"
+          printf '%s  %s\n' d61d860c21d566e6cf5baadd5b34c499a793e0a4ad3368ee37f3ca97ee0de4c0 "$RUNNER_TEMP/stage03-04-continuation.patch" | sha256sum --check --strict
+          git apply --index --binary --whitespace=nowarn "$RUNNER_TEMP/stage03-04-continuation.patch"
+          test "$(git write-tree)" = ff1e458a60271e379d41f415e09fca72538d6e03
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: bcmath, curl, gd, mbstring, pdo_mysql, posix, xml, zip
+          tools: composer:v2
+          coverage: none
+      - name: Set mapped fixture ports
+        env:
+          FIXTURE_DB_PORT: ${{ job.services.database.ports[3306] }}
+          FIXTURE_REDIS_PORT: ${{ job.services.redis.ports[6379] }}
+        run: |
+          echo "DB_PORT=$FIXTURE_DB_PORT" >> "$GITHUB_ENV"
+          echo "REDIS_PORT=$FIXTURE_REDIS_PORT" >> "$GITHUB_ENV"
+      - name: Install locked backend dependencies
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: |
+          cp .env.ci .env
+          python3 tools/nodeaevor/verify_protected.py
+          php tools/nodeaevor/check_safety.php
+          php tools/nodeaevor/test_brand.php
+          php tools/nodeaevor/test_session_policy.php
+          php tools/nodeaevor/test_permission_model.php
+          php tools/nodeaevor/test_role_storage_policy.php
+          php tools/nodeaevor/test_staff_credential_policy.php
+          composer install --no-interaction --no-progress --prefer-dist
+      - name: PHP unit tests
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        env:
+          DB_HOST: UNIT_NO_DB
+        run: vendor/bin/phpunit --bootstrap vendor/autoload.php tests/Unit
+      - name: Dedicated clean ownership fixture tests
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: vendor/bin/phpunit --fail-on-risky --fail-on-skipped tests/Integration/NodeAevor/OwnershipTest.php
+      - name: Two-process first Owner claim race
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: php tools/nodeaevor/test_owner_race.php
+      - name: Integration tests
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: vendor/bin/phpunit --fail-on-risky --exclude-group fresh-ownership tests/Integration
+      - name: Stock-to-candidate synthetic migration rehearsal
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        env:
+          FIXTURE_CONTAINER: ${{ job.services.database.id }}
+        run: bash tools/nodeaevor/migration_rehearsal.sh
+      - name: Locked dependency audit
+        if: always()
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: composer audit --locked
+  frontend:
+    if: github.repository == 'ParadoxStudioss/NodeAevor-panel' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: bash .nodeaevor-import/reconstruct-ci.sh
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: composer-trial-locks
+          run-id: 49533173241
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/composer-trial
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: yarn-qualified-locks
+          run-id: 49534425534
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/yarn-qualified
+      - name: Reconstruct the exact remediated Panel tree
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: |
+          set -euo pipefail
+          (cd "$GITHUB_WORKSPACE" && sha256sum --check <<'CHECKSUM'
+          7711007255cd3f08032758b3fdc3881db37eadb25723ceb416d6bde41709b313  .nodeaevor-import/stage01-remediation.patch
+          CHECKSUM
+          )
+          git apply --index "$GITHUB_WORKSPACE/.nodeaevor-import/stage01-remediation.patch"
+          test "$(git write-tree)" = fda85ddcdf62a57d2969db515895ba541842c7eb
+          python3 "$GITHUB_WORKSPACE/.nodeaevor-import/targeted-source-repair.py"
+          cp "$GITHUB_WORKSPACE/.nodeaevor-import/normalized-migration-snapshot.php" tools/nodeaevor/migration_snapshot.php
+          git add tools/nodeaevor/migration_snapshot.php
+          test "$(git write-tree)" = 429db614da19854f05a1d4c3daecbe71cd98a949
+          git apply --index "$GITHUB_WORKSPACE/.nodeaevor-import/final-stage01.patch"
+          cp "$RUNNER_TEMP/composer-trial/composer.lock" composer.lock
+          cp "$RUNNER_TEMP/yarn-qualified/package.json" package.json
+          cp "$RUNNER_TEMP/yarn-qualified/yarn.lock" yarn.lock
+          sha256sum --check <<'CHECKSUM'
+          191ad8f23c2247b71739dc0cdb67e5e6340bd28111297c0004d085f707d70  composer.json
+          9659b5e787c5c8144d1227bf6e59f7edb70e4df3a13bc07d3ae8637498330854  composer.lock
+          bc8799cc12cffeefb6b0706ad85ab07112d44ca60e16085b2a593542e5cf9f70  package.json
+          55ed1d71c83b837070e9c3fe2e5fc994f0963b0f6ad66c65bdfa3e6fdcb07d57  yarn.lock
+          CHECKSUM
+          git add composer.lock package.json yarn.lock
+      - name: Apply exact Stage 02 source checkpoint
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: |
+          set -euo pipefail
+          test "$(git write-tree)" = e08084cd2532d48e3235e4a1f90ed9f967cda4fe
+          (cd "$GITHUB_WORKSPACE" && sha256sum --check <<'CHECKSUM'
+          f31cec98aa57c344364cbc971a92d1313323d3d9898054be9b5daf843ebe136c  .nodeaevor-import/stage02.patch.b64
+          CHECKSUM
+          )
+          base64 --decode "$GITHUB_WORKSPACE/.nodeaevor-import/stage02.patch.b64" | gzip --decompress > "$RUNNER_TEMP/stage02.patch"
+          printf '%s  %s\n' fa1d345d6f0ac1b89b3972c6c03f58e97287255bff03b70fd24d2855b9d71423 "$RUNNER_TEMP/stage02.patch" | sha256sum --check --strict
+          git apply --index --binary --whitespace=nowarn "$RUNNER_TEMP/stage02.patch"
+          test "$(git write-tree)" = 38b409f2b3260b6e1102e3b1bc98a8129e311c50
+      - name: Apply exact Stage 03 source checkpoint
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: |
+          set -euo pipefail
+          test "$(git write-tree)" = 38b409f2b3260b6e1102e3b1bc98a8129e311c50
+          (cd "$GITHUB_WORKSPACE" && sha256sum --check <<'CHECKSUM'
+          9acaff6cc75325ec59415ec2794557fb10463ddb534ac6b6b6570fc80290df86  .nodeaevor-import/stage03.patch.b64
+          CHECKSUM
+          )
+          base64 --decode "$GITHUB_WORKSPACE/.nodeaevor-import/stage03.patch.b64" | gzip --decompress > "$RUNNER_TEMP/stage03.patch"
+          printf '%s  %s\n' 3bf593b909b121601899af3ad4b96c9f2f8cf32e74b24b24a11b691cd5d58af7 "$RUNNER_TEMP/stage03.patch" | sha256sum --check --strict
+          git apply --index --binary --whitespace=nowarn "$RUNNER_TEMP/stage03.patch"
+          test "$(git write-tree)" = 917953ef9723caed7c48356e5a9f065f2c9e8473
+          (cd "$GITHUB_WORKSPACE" && sha256sum --check <<'CHECKSUM'
+          9359538bf6275e7042f28ae39e68007a15ebec91dd3af99866ff4bf315a83f49  .nodeaevor-import/stage03-test-correction.patch
+          CHECKSUM
+          )
+          git apply --index "$GITHUB_WORKSPACE/.nodeaevor-import/stage03-test-correction.patch"
+          test "$(git write-tree)" = f8bb7399533edc5dd95bc5f4a9a1518feb6c9dbf
+      - name: Apply exact Stage 04 foundation and continuation
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: |
+          set -euo pipefail
+          (cd "$GITHUB_WORKSPACE" && sha256sum --check <<'CHECKSUM'
+          4fa998ba7f0822bb2047d7ca80965c91a6f94cba89bb73532a0d0bb125a6ac22  .nodeaevor-import/stage04.patch.b64
+          eaa8daa8a245d838b9f9fbf0676562b4612dd43c52c621c0e412f766c91c5ada  .nodeaevor-import/stage03-04-continuation.patch.b64
+          CHECKSUM
+          )
+          base64 --decode "$GITHUB_WORKSPACE/.nodeaevor-import/stage04.patch.b64" | gzip --decompress > "$RUNNER_TEMP/stage04.patch"
+          printf '%s  %s\n' 7a9eb635737fb02129c3ee7450f21a9e0c1f9a79d7a1a8374eab93991e18afc2 "$RUNNER_TEMP/stage04.patch" | sha256sum --check --strict
+          git apply --index --binary --whitespace=nowarn "$RUNNER_TEMP/stage04.patch"
+          test "$(git write-tree)" = 8957d01aa00830f7897b1f78787fce83533487b4
+          base64 --decode "$GITHUB_WORKSPACE/.nodeaevor-import/stage03-04-continuation.patch.b64" | gzip --decompress > "$RUNNER_TEMP/stage03-04-continuation.patch"
+          printf '%s  %s\n' d61d860c21d566e6cf5baadd5b34c499a793e0a4ad3368ee37f3ca97ee0de4c0 "$RUNNER_TEMP/stage03-04-continuation.patch" | sha256sum --check --strict
+          git apply --index --binary --whitespace=nowarn "$RUNNER_TEMP/stage03-04-continuation.patch"
+          test "$(git write-tree)" = ff1e458a60271e379d41f415e09fca72538d6e03
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack enable && corepack prepare yarn@1.22.22 --activate
+      - working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: |
+          python3 tools/nodeaevor/test_stage02_assets.py
+          node --test tools/nodeaevor/test_preferences.cjs
+          yarn install --frozen-lockfile
+      - working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: yarn tsc
+      - working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: yarn test --runInBand
+      - working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: yarn build:production
+      - name: Runtime dependency audit
+        if: always()
+        working-directory: ${{ runner.temp }}/nodeaevor-source
+        run: yarn audit --groups dependencies
