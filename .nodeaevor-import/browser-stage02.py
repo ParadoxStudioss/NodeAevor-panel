@@ -28,6 +28,8 @@ with sync_playwright() as pw:
         expect(page.locator('.na-shell')).to_be_visible(timeout=25000)
     normal=context(); page=normal.new_page(); errors=[]
     page.on('pageerror',lambda error: errors.append(str(error)))
+    page.on('console', lambda message: errors.append(message.text[:1600]) if message.type == 'error' else None)
+    page.on('requestfailed', lambda req: errors.append('request failed: '+req.url.split('?')[0]) if req.url.startswith(BASE+'/') else None)
     response=page.goto(BASE+'/auth/login',wait_until='domcontentloaded')
     try:
         expect(page.get_by_role('heading',name='Login to Continue')).to_be_visible(timeout=20000)
