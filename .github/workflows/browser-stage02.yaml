@@ -1,4 +1,4 @@
-name: NodeAevor Stage 02 disposable browser rehearsal
+name: NodeAevor Stage 02 browser diagnostic rehearsal
 on:
   push:
     branches: [main]
@@ -163,7 +163,7 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           for n in $(seq 1 30); do if curl -fsS http://127.0.0.1:8765/nodeaevor.webmanifest >/dev/null; then break; fi; sleep 1; done
           curl -fsS http://127.0.0.1:8765/nodeaevor.webmanifest >/dev/null
-          python3 "$GITHUB_WORKSPACE/.nodeaevor-import/browser-stage02.py"
+          python3 "$GITHUB_WORKSPACE/.nodeaevor-import/browser-stage02.py" || { tail -n 40 "$RUNNER_TEMP/nodeaevor-browser-server.log"; exit 1; }
       - name: Retain redacted synthetic screenshots
         if: always()
         uses: actions/upload-artifact@v4
