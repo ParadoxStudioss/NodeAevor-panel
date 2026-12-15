@@ -28,8 +28,17 @@ with sync_playwright() as pw:
         expect(page.locator('.na-shell')).to_be_visible(timeout=25000)
     normal=context(); page=normal.new_page(); errors=[]
     page.on('pageerror',lambda error: errors.append(str(error)))
-    page.goto(BASE+'/auth/login',wait_until='domcontentloaded')
-    expect(page.get_by_role('heading',name='Login to Continue')).to_be_visible(timeout=20000)
+    response=page.goto(BASE+'/auth/login',wait_until='domcontentloaded')
+    try:
+        expect(page.get_by_role('heading',name='Login to Continue')).to_be_visible(timeout=20000)
+    except AssertionError:
+        print('Fixture login HTTP:', response.status if response else 'none')
+        print('Page title:', page.title())
+        print('Page text:', page.locator('body').inner_text()[:1000])
+        print('Browser errors:', errors[:10])
+        print('App root:', page.locator('#app').count())
+        page.screenshot(path=str(OUT/'login-failure.png'),animations='disabled')
+        raise
     page.screenshot(path=str(OUT/'login-dark.png'),animations='disabled')
     login(page,'stage02-user@example.test')
     expect(page.locator('.na-page-heading h1')).to_have_text('Your servers')
