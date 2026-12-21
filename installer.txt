@@ -56,6 +56,8 @@ Fresh selections provision Pterodactyl 1.x first through the guided upstream ins
 Fresh Wings requires the node configuration from the Panel before the replacement can start.
 Combined actions run Panel first and Wings second. If Wings fails, the completed Panel stays installed.
 Panel builds reuse a local Yarn cache and default to two simultaneous downloads with a 10-minute timeout.
+Panel downloads use the npm registry by default. Set NODEAEVOR_YARN_REGISTRY to
+https://registry.yarnpkg.com to use the registry recorded in the lockfile.
 Set NODEAEVOR_PANEL_PATH, NODEAEVOR_WINGS_BIN, NODEAEVOR_WINGS_CONFIG,
 NODEAEVOR_WEB_USER, NODEAEVOR_QUEUE_UNIT, NODEAEVOR_PHP_UNIT or NODEAEVOR_WINGS_UNIT
 for custom service layouts. Fresh bootstrap uses the upstream default paths.
@@ -124,6 +126,23 @@ prepare_panel_php() {
     "$php_bin-intl" "$php_bin-mbstring" "$php_bin-mysql" "$php_bin-xml" "$php_bin-zip" mariadb-client
   if ! command -v composer >/dev/null; then install_packages composer; fi
   ln -s "$(command -v "$php_bin")" "$work/tools/bin/php"
+}
+
+install_panel_dependencies() {
+  local registry=${NODEAEVOR_YARN_REGISTRY:-https://registry.npmjs.org}
+  case "$registry" in
+    https://registry.npmjs.org)
+      # Use the same package versions and integrity records via npm's registry.
+      # This lockfile is inside the disposable checkout used for the build.
+      sed -i -E 's#^(  resolved ")https://registry\.yarnpkg\.com/#\1https://registry.npmjs.org/#' yarn.lock
+      ;;
+    https://registry.yarnpkg.com) ;;
+    *) die 'NODEAEVOR_YARN_REGISTRY must be https://registry.npmjs.org or https://registry.yarnpkg.com.' ;;
+  esac
+  printf 'Installing Panel dependencies from %s (two concurrent downloads, shared cache).\n' "$registry"
+  "$work/tools/bin/yarn" install --frozen-lockfile --non-interactive \
+    --registry "$registry" --prefer-offline --network-timeout 600000 --network-concurrency 2 \
+    --cache-folder /var/cache/nodeaevor/yarn
 }
 
 checkout() {
@@ -328,11 +347,8 @@ run_component() (
   if [[ $component == panel ]]; then
     install_packages build-essential zip
     install -d -m 0700 /var/cache/nodeaevor/yarn
-    printf 'Installing Panel dependencies (up to two downloads at a time; completed downloads are cached).\n'
     (cd "$work/build"
-      "$work/tools/bin/yarn" install --frozen-lockfile --non-interactive \
-        --prefer-offline --network-timeout 600000 --network-concurrency 2 \
-        --cache-folder /var/cache/nodeaevor/yarn
+      install_panel_dependencies
       "$work/tools/bin/yarn" run build:production
     )
     [[ -s $work/build/public/assets/manifest.json ]] || die 'The Panel build did not generate its asset manifest.'
