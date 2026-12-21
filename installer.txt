@@ -84,12 +84,13 @@ prepare_tools() {
       printf '%s  %s\n' "$digest" "$work/toolchain.tar.xz" | sha256sum -c -
       tar --no-same-owner --same-permissions -xJf "$work/toolchain.tar.xz" --strip-components=1 -C "$work/tools"
     fi
-    if [[ $(as_builder yarn --version 2>/dev/null || true) != 1.22.22 ]]; then
-      local yarn_dir="$work/home/yarn"
-      as_builder npm install --prefix "$yarn_dir" --no-audit --no-fund --ignore-scripts yarn@1.22.22
-      ln -s "$yarn_dir/node_modules/.bin/yarn" "$work/tools/bin/yarn"
-    fi
-    [[ $(as_builder yarn --version) == 1.22.22 ]] || die 'Yarn 1.22.22 is unavailable to the build account.'
+    # Debian's cmdtest also provides a command called yarn. Use the private
+    # package for both the top-level build and any nested yarn invocations.
+    local yarn_dir="$work/home/yarn"
+    as_builder npm install --prefix "$yarn_dir" --cache "$work/home/npm-cache" \
+      --no-audit --no-fund --ignore-scripts yarn@1.22.22
+    ln -s "$yarn_dir/node_modules/.bin/yarn" "$work/tools/bin/yarn"
+    [[ $(as_builder "$work/tools/bin/yarn" --version) == 1.22.22 ]] || die 'Yarn 1.22.22 is unavailable to the build account.'
   else
     if [[ $(as_builder env GOTOOLCHAIN=local go version 2>/dev/null || true) == 'go version go1.26.12 '* ]]; then
       return
@@ -332,7 +333,12 @@ printf 'Resolved %s source to %s\n' "$component" "$commit"
 prepare_tools "$arch"
 if [[ $component == panel ]]; then
   install_packages build-essential zip
-  (cd "$work/build"; as_builder yarn install --frozen-lockfile --non-interactive; as_builder yarn build:production)
+  (cd "$work/build"
+    as_builder "$work/tools/bin/yarn" install --frozen-lockfile --non-interactive \
+      --cache-folder "$work/home/yarn-cache"
+    as_builder "$work/tools/bin/yarn" run build:production
+  )
+  [[ -s $work/build/public/assets/manifest.json ]] || die 'The Panel build did not generate its asset manifest.'
   if [[ $action == fresh-panel ]]; then
     [[ $panel_path == /var/www/pterodactyl && ! -e $panel_path && ! -L $panel_path ]] || die 'Fresh Panel bootstrap needs the default unused install path.'
     fresh_bootstrap panel v1.15.3
