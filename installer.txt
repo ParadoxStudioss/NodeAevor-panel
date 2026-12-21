@@ -50,8 +50,8 @@ NodeAevor installer
   installer.txt --plan ACTION [GIT_REF] Validate input and show the target without changing it
 
 Actions: replace-panel, replace-wings, fresh-panel, fresh-wings
-Production hosts need a functioning systemd environment and an approved GitHub revision.
-Panel builds require Node 22+, Yarn 1, PHP and Composer. Wings builds require Go.
+Run as root on Debian or Ubuntu with systemd. Required packages are installed automatically.
+An explicit Git commit may be supplied. The default revision is main.
 Fresh selections provision Pterodactyl 1.x first through the guided upstream installer, then replace it.
 Fresh Wings requires the node configuration from the Panel before the replacement can start.
 Set NODEAEVOR_PANEL_PATH, NODEAEVOR_WINGS_BIN, NODEAEVOR_WINGS_CONFIG,
@@ -61,8 +61,64 @@ HELP
 }
 
 ask() { printf '%s' "$1" >/dev/tty; IFS= read -r "$2" </dev/tty; }
-as_builder() { runuser -u "$build_user" -- env HOME="$work/home" "$@"; }
-artisan() { (cd "$1"; shift; runuser -u "$web_user" -- php artisan "$@"); }
+as_builder() { runuser -u "$build_user" -- env HOME="$work/home" PATH="$PATH" "$@"; }
+artisan() { (cd "$1"; shift; runuser -u "$web_user" -- "$(command -v php)" artisan "$@"); }
+
+install_packages() {
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$@"
+}
+
+prepare_tools() {
+  local arch=$1 archive digest source
+  mkdir -p "$work/tools/bin"
+  chmod 0711 "$work"
+  export PATH="$work/tools/bin:$PATH"
+  if [[ $component == panel ]]; then
+    if ! command -v node >/dev/null || ! node -e 'process.exit(+process.versions.node.split(".")[0] < 22 ? 1 : 0)' || ! command -v npm >/dev/null; then
+      source=https://nodejs.org/dist/latest-v22.x
+      curl -fsSL "$source/SHASUMS256.txt" -o "$work/node-checksums"
+      read -r digest archive < <(awk -v suffix="-linux-$arch.tar.xz" 'index($2,suffix) && $2 ~ /^node-v[0-9.]+-linux-(x64|arm64)\.tar\.xz$/ {print $1, $2; exit}' "$work/node-checksums")
+      curl -fsSL "$source/$archive" -o "$work/toolchain.tar.xz"
+      printf '%s  %s\n' "$digest" "$work/toolchain.tar.xz" | sha256sum -c -
+      tar -xJf "$work/toolchain.tar.xz" --strip-components=1 -C "$work/tools"
+    fi
+    if ! command -v yarn >/dev/null || [[ $(yarn --version) != 1.22.22 ]]; then
+      local yarn_dir="$work/home/yarn"
+      as_builder npm install --prefix "$yarn_dir" --no-audit --no-fund --ignore-scripts yarn@1.22.22
+      ln -s "$yarn_dir/node_modules/.bin/yarn" "$work/tools/bin/yarn"
+    fi
+  else
+    if command -v go >/dev/null && [[ $(GOTOOLCHAIN=local go version) == 'go version go1.26.12 '* ]]; then
+      return
+    fi
+    [[ $arch != x64 ]] || arch=amd64
+    source=https://go.dev/dl
+    archive="go1.26.12.linux-$arch.tar.gz"
+    curl -fsSL "$source/?mode=json&include=all" -o "$work/go-downloads.json"
+    digest=$(python3 -c 'import json,sys; print(next(f["sha256"] for r in json.load(open(sys.argv[1])) for f in r["files"] if f["filename"] == sys.argv[2]))' "$work/go-downloads.json" "$archive")
+    curl -fsSL "$source/$archive" -o "$work/toolchain.tar.gz"
+    printf '%s  %s\n' "$digest" "$work/toolchain.tar.gz" | sha256sum -c -
+    tar -xzf "$work/toolchain.tar.gz" -C "$work/tools"
+    ln -s ../go/bin/go "$work/tools/bin/go"
+  fi
+}
+
+prepare_panel_php() {
+  local version php_bin
+  if [[ ${NODEAEVOR_PHP_UNIT:-} =~ ^php([0-9]+\.[0-9]+)-fpm(\.service)?$ ]]; then
+    version=${BASH_REMATCH[1]}
+  elif command -v php >/dev/null; then
+    version=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
+  else
+    version=$(apt-cache depends php-fpm | sed -nE 's/.*Depends: php([0-9]+\.[0-9]+)-fpm.*/\1/p')
+  fi
+  [[ $version == 8.2 || $version == 8.3 ]] || die 'Panel requires PHP 8.2 or 8.3. Set NODEAEVOR_PHP_UNIT to the matching installed FPM unit.'
+  php_bin="php$version"
+  install_packages "$php_bin-cli" "$php_bin-fpm" "$php_bin-bcmath" "$php_bin-curl" "$php_bin-gd" \
+    "$php_bin-mbstring" "$php_bin-mysql" "$php_bin-xml" "$php_bin-zip" mariadb-client
+  if ! command -v composer >/dev/null; then install_packages composer; fi
+  ln -s "$(command -v "$php_bin")" "$work/tools/bin/php"
+}
 
 checkout() {
   local component=$1
@@ -93,7 +149,7 @@ backup_db() {
   local dump=$1
   # PHP evaluates these variables in the old application's bootstrap.
   # shellcheck disable=SC2016
-  (cd "$panel_path"; runuser -u "$web_user" -- php -r '
+  (cd "$panel_path"; runuser -u "$web_user" -- "$(command -v php)" -r '
     require "vendor/autoload.php";
     $app = require "bootstrap/app.php";
     $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
@@ -248,7 +304,13 @@ esac
 printf '%s %s/NodeAevor-%s.git ref=%s target=%s\n' "$action" "$github" "$component" "$ref" "$target"
 $plan && exit 0
 ((EUID == 0)) || die 'Run on the intended Linux host as root.'
-for cmd in git curl runuser systemctl flock; do need "$cmd"; done
+[[ -r /etc/os-release ]] || die 'Distribution information is unavailable.'
+# shellcheck disable=SC1091
+source /etc/os-release
+[[ ${ID:-} == ubuntu || ${ID:-} == debian ]] || die 'Automatic installation supports Debian and Ubuntu.'
+case $(uname -m) in x86_64) arch=x64;; aarch64) arch=arm64;; *) die 'Supported architectures are amd64 and arm64.';; esac
+need flock
+need systemctl
 [[ $(id -u "$build_user") != 0 ]] || die 'The build account must be unprivileged.'
 exec 9>/run/lock/nodeaevor-installer.lock
 flock -n 9 || die 'Another NodeAevor installation is running.'
@@ -259,21 +321,18 @@ wings_phase=''
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+apt-get update
+install_packages ca-certificates curl git tar xz-utils unzip python3 util-linux
 checkout "$component"
 printf 'Resolved %s source to %s\n' "$component" "$commit"
-confirmation=''
-ask "Type the first 12 characters of the reviewed commit to proceed: " confirmation
-[[ $confirmation == "${commit:0:12}" ]] || die 'Installation cancelled.'
+prepare_tools "$arch"
 if [[ $component == panel ]]; then
-  need node; need yarn
-  node -e 'if (+process.versions.node.split(".")[0] < 22) process.exit(1)' || die 'Node 22 or newer is required.'
-  [[ $(yarn --version) == 1.* ]] || die 'Yarn 1 is required.'
   (cd "$work/build"; as_builder yarn install --frozen-lockfile --non-interactive; as_builder yarn build:production)
   if [[ $action == fresh-panel ]]; then
     [[ $panel_path == /var/www/pterodactyl && ! -e $panel_path && ! -L $panel_path ]] || die 'Fresh Panel bootstrap needs the default unused install path.'
     fresh_bootstrap panel v1.15.3
   fi
-  need php; need composer
+  prepare_panel_php
   replace_panel
 else
   need go
@@ -285,6 +344,13 @@ else
       ask "Save the node configuration from the Panel at $wings_config, then press Enter. " confirmation
     fi
   fi
-  need docker
+  if ! command -v docker >/dev/null; then
+    if dpkg-query -W -f='${db:Status-Status}' containerd.io 2>/dev/null | grep -qx installed; then
+      install_packages docker-ce docker-ce-cli
+    else
+      install_packages docker.io
+    fi
+    systemctl enable --now docker.service
+  fi
   replace_wings
 fi

@@ -61,7 +61,7 @@ The [NodeAevor installer](installer.txt) has fresh and replacement modes for Pan
 bash <(curl -fsSL https://raw.githubusercontent.com/ParadoxStudioss/NodeAevor-panel/main/installer.txt) --plan replace-panel
 ```
 
-An actual Panel replacement requires root on Linux, a reviewed Git revision and a compatible systemd installation. It saves the existing application tree, environment and database before migration. Keep independent backups and verify recovery on staging before using it on a live server.
+Panel replacement requires root on Debian or Ubuntu with systemd. The installer provisions dependencies and uses the selected Git ref, which defaults to `main`. Pass a commit SHA to pin the source. It saves the existing application tree, environment and database before migration. Keep independent backups and verify recovery on staging before using it on a live server.
 
 ## License
 
