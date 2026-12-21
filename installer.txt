@@ -55,6 +55,7 @@ An explicit Git commit may be supplied. The default revision is main.
 Fresh selections provision Pterodactyl 1.x first through the guided upstream installer, then replace it.
 Fresh Wings requires the node configuration from the Panel before the replacement can start.
 Combined actions run Panel first and Wings second. If Wings fails, the completed Panel stays installed.
+Panel builds reuse a local Yarn cache and default to two simultaneous downloads with a 10-minute timeout.
 Set NODEAEVOR_PANEL_PATH, NODEAEVOR_WINGS_BIN, NODEAEVOR_WINGS_CONFIG,
 NODEAEVOR_WEB_USER, NODEAEVOR_QUEUE_UNIT, NODEAEVOR_PHP_UNIT or NODEAEVOR_WINGS_UNIT
 for custom service layouts. Fresh bootstrap uses the upstream default paths.
@@ -87,8 +88,9 @@ prepare_tools() {
     # Debian's cmdtest also provides a command called yarn. Use the private
     # package for both the top-level build and any nested yarn invocations.
     local yarn_dir="$work/home/yarn"
-    npm install --prefix "$yarn_dir" --cache "$work/home/npm-cache" \
-      --no-audit --no-fund --ignore-scripts yarn@1.22.22
+    install -d -m 0700 /var/cache/nodeaevor /var/cache/nodeaevor/npm
+    npm install --prefix "$yarn_dir" --cache /var/cache/nodeaevor/npm \
+      --prefer-offline --fetch-timeout=600000 --no-audit --no-fund --ignore-scripts yarn@1.22.22
     ln -s "$yarn_dir/node_modules/.bin/yarn" "$work/tools/bin/yarn"
     [[ $("$work/tools/bin/yarn" --version) == 1.22.22 ]] || die 'Yarn 1.22.22 is unavailable.'
   else
@@ -325,9 +327,12 @@ run_component() (
   prepare_tools "$arch"
   if [[ $component == panel ]]; then
     install_packages build-essential zip
+    install -d -m 0700 /var/cache/nodeaevor/yarn
+    printf 'Installing Panel dependencies (up to two downloads at a time; completed downloads are cached).\n'
     (cd "$work/build"
       "$work/tools/bin/yarn" install --frozen-lockfile --non-interactive \
-        --cache-folder "$work/home/yarn-cache"
+        --prefer-offline --network-timeout 600000 --network-concurrency 2 \
+        --cache-folder /var/cache/nodeaevor/yarn
       "$work/tools/bin/yarn" run build:production
     )
     [[ -s $work/build/public/assets/manifest.json ]] || die 'The Panel build did not generate its asset manifest.'
