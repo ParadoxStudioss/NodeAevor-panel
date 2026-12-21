@@ -49,7 +49,10 @@ NodeAevor installer
   installer.txt ACTION [PANEL_REF [WINGS_REF]]  For a combined action
   installer.txt --plan ACTION [REF ...] Validate input and show targets without changing them
 
-Actions: replace-panel, replace-wings, replace-both, fresh-panel, fresh-wings, fresh-both
+Actions: fresh-panel, fresh-wings, fresh-both, replace-panel, replace-wings, replace-both,
+         repair-panel, repair-wings, repair-both, update-panel, update-wings, update-both
+Repair defaults to the installed commit (main for legacy installs without a version record).
+Update defaults to main. An explicit ref overrides either default.
 Run as root on Debian or Ubuntu with systemd. Required packages are installed automatically.
 An explicit Git commit may be supplied. The default revision is main.
 Fresh selections provision Pterodactyl 1.x first through the guided upstream installer, then replace it.
@@ -257,18 +260,19 @@ replace_panel() {
   systemctl start "$queue_unit"
   systemctl is-active --quiet "$queue_unit"
   artisan "$panel_path" up
+  record_version "$panel_path/version.txt"
   panel_phase='done'
   printf 'Panel migrated to %s. Recovery files: %s\n' "$commit" "$backup"
 }
 
 replace_wings() {
   local staged
-  [[ -x $wings_bin && ! -L $wings_bin && -f $wings_config ]] || die 'Existing Wings binary or configuration is missing.'
+  [[ ! -L $wings_bin && -f $wings_config ]] || die 'Existing Wings configuration is missing or the executable is a symlink.'
   [[ $(systemctl show -p ExecStart --value "$wings_unit") == *"path=$wings_bin ;"* ]] || die 'Wings unit binary does not match NODEAEVOR_WINGS_BIN.'
   docker info >/dev/null
   systemctl enable "$wings_unit"
   backup=$(mktemp -d -- "${wings_bin}.nodeaevor-backup.XXXXXXXX")
-  cp -a -- "$wings_bin" "$backup/previous-wings"
+  if [[ -f $wings_bin ]]; then cp -a -- "$wings_bin" "$backup/previous-wings"; fi
   cp -L -- "$wings_config" "$backup/config.yml"
   chmod 0600 "$backup/config.yml"
   staged="$backup/replacement"
@@ -280,6 +284,7 @@ replace_wings() {
   systemctl start "$wings_unit"
   sleep 2
   systemctl is-active --quiet "$wings_unit"
+  record_version "$wings_bin.version.txt"
   wings_phase='done'
   printf 'Wings started from %s. Recovery files: %s\n' "$commit" "$backup"
 }
@@ -305,14 +310,38 @@ cleanup() {
         printf 'Migration or startup failed. Panel stays in maintenance. Restore database.sql and the previous Panel together before rolling back. Recovery files: %s\n' "$backup" >&2 ;;
     esac
     if [[ $wings_phase == stopped ]]; then
-      cp -a -- "$backup/previous-wings" "$backup/restore-wings" &&
-      mv -T -- "$backup/restore-wings" "$wings_bin" &&
-      systemctl start "$wings_unit"
+      if [[ -f $backup/previous-wings ]]; then
+        cp -a -- "$backup/previous-wings" "$backup/restore-wings" &&
+        mv -T -- "$backup/restore-wings" "$wings_bin" &&
+        systemctl start "$wings_unit"
+      else
+        systemctl stop "$wings_unit"
+        rm -f -- "$wings_bin"
+      fi
     fi
     [[ -z $backup ]] || printf 'Recovery files: %s\n' "$backup" >&2
   fi
   rm -rf -- "$work"
   exit "$rc"
+}
+
+record_version() {
+  printf '%s\n' "$commit" >"$backup/version.txt"
+  chmod 0644 "$backup/version.txt"
+  mv -fT -- "$backup/version.txt" "$1"
+}
+
+select_ref() {
+  local requested=$1 marker=$2 installed
+  if [[ -n $requested ]]; then
+    printf '%s\n' "$requested"
+  elif [[ $mode == repair && -f $marker && ! -L $marker ]]; then
+    installed=$(cat -- "$marker")
+    [[ $installed =~ ^[a-f0-9]{40}$ ]] || die "Invalid version record: $marker. Supply an explicit Git ref."
+    printf '%s\n' "$installed"
+  else
+    printf '%s\n' main
+  fi
 }
 
 describe_target() {
@@ -384,30 +413,32 @@ if [[ ${1:-} == --plan ]]; then plan=true; shift; fi
 if (($# == 0)); then
   $plan && die 'Supply an action with --plan.'
   choice=''
-  ask $'1) Replace Panel\n2) Replace Wings\n3) Fresh Panel\n4) Fresh Wings\n5) Fresh Panel and Wings\n6) Replace Panel and Wings\nSelection: ' choice
+  ask $'1) Replace Panel\n2) Replace Wings\n3) Fresh Panel\n4) Fresh Wings\n5) Fresh Panel and Wings\n6) Replace Panel and Wings\n7) Repair Panel\n8) Repair Wings\n9) Repair Panel and Wings\n10) Update Panel\n11) Update Wings\n12) Update Panel and Wings\nSelection: ' choice
   case "$choice" in
     1) set -- replace-panel;; 2) set -- replace-wings;;
     3) set -- fresh-panel;; 4) set -- fresh-wings;;
     5) set -- fresh-both;; 6) set -- replace-both;;
+    7) set -- repair-panel;; 8) set -- repair-wings;; 9) set -- repair-both;;
+    10) set -- update-panel;; 11) set -- update-wings;; 12) set -- update-both;;
     *) die 'Invalid selection.';;
   esac
 fi
 action=$1
 mode=${action%-*}
 case "$action" in
-  replace-panel|fresh-panel) components=(panel);;
-  replace-wings|fresh-wings) components=(wings);;
-  replace-both|fresh-both) components=(panel wings);;
+  replace-panel|fresh-panel|repair-panel|update-panel) components=(panel);;
+  replace-wings|fresh-wings|repair-wings|update-wings) components=(wings);;
+  replace-both|fresh-both|repair-both|update-both) components=(panel wings);;
   *) usage; die 'Unknown action.';;
 esac
 (($# <= 1 + ${#components[@]})) || die 'Too many arguments.'
-panel_ref=${2:-main}
-wings_ref=${2:-main}
-if ((${#components[@]} == 2)); then wings_ref=${3:-main}; fi
+panel_ref=${2:-}
+wings_ref=${2:-}
+if ((${#components[@]} == 2)); then wings_ref=${3:-}; fi
 for component in "${components[@]}"; do
   case "$component" in
-    panel) describe_target "$action" panel "$panel_ref" "$panel_path";;
-    wings) describe_target "$action" wings "$wings_ref" "$wings_bin";;
+    panel) panel_ref=$(select_ref "$panel_ref" "$panel_path/version.txt"); describe_target "$action" panel "$panel_ref" "$panel_path";;
+    wings) wings_ref=$(select_ref "$wings_ref" "$wings_bin.version.txt"); describe_target "$action" wings "$wings_ref" "$wings_bin";;
   esac
 done
 $plan && exit 0
@@ -426,8 +457,8 @@ if [[ $mode == fresh ]]; then
 elif ((${#components[@]} == 2)); then
   [[ -f $panel_path/.env && -f $panel_path/artisan && -d $panel_path/storage ]] ||
     die 'Existing Panel layout is incomplete.'
-  [[ -x $wings_bin && ! -L $wings_bin && -f $wings_config ]] ||
-    die 'Existing Wings binary or configuration is missing.'
+  [[ ! -L $wings_bin && -f $wings_config ]] ||
+    die 'Existing Wings configuration is missing or the executable is a symlink.'
   [[ $(systemctl show -p ExecStart --value "$wings_unit") == *"path=$wings_bin ;"* ]] ||
     die 'Wings unit binary does not match NODEAEVOR_WINGS_BIN.'
 fi

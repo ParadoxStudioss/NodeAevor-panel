@@ -63,6 +63,8 @@ bash <(curl -fsSL https://raw.githubusercontent.com/ParadoxStudioss/NodeAevor-pa
 
 Use `fresh-both` or `replace-both` for both components on the same host. The installer runs Panel first and Wings second. Combined actions accept separate Panel and Wings Git refs, each defaulting to `main`. A completed Panel installation stays in place if Wings fails.
 
+Use `repair-panel`, `repair-wings`, or `repair-both` to rebuild from the installed commit. The installer records it in the Panel's `version.txt` and beside the Wings executable as `wings.version.txt`. Legacy installations without a marker use `main`. Use `update-panel`, `update-wings`, or `update-both` to install the latest code from `main`. You can supply an explicit ref for either operation.
+
 The installer requires root on Debian or Ubuntu with systemd. It provisions dependencies and enables the Panel PHP-FPM and queue units and the Docker and Wings units for their respective components. Panel replacement saves the existing application tree, environment and database before migration. Keep independent backups and verify recovery on staging before using it on a live server.
 
 ## License
