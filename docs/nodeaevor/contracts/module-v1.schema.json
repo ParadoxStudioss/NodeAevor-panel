@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NodeAevor first-party module declaration v1 (design only)",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema", "id", "version", "owning_stage", "default_enabled", "capabilities", "permissions", "dependencies"],
+  "properties": {
+    "schema": {"const": 1},
+    "id": {"type": "string", "pattern": "^nodeaevor\\.[a-z][a-z0-9-]{1,63}$"},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "owning_stage": {"type": "integer", "minimum": 2, "maximum": 20},
+    "default_enabled": {"const": false},
+    "capabilities": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]+$"}},
+    "permissions": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^nodeaevor\\.[a-z][a-z0-9_.-]+$"}},
+    "dependencies": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^nodeaevor\\.[a-z][a-z0-9-]{1,63}$"}}
+  }
+}

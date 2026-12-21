@@ -1,0 +1,42 @@
+/* Preserve AdminLTE's layout, sidebar controls, tables, widgets and form behavior. */
+.na-admin .main-header .logo, .na-admin .main-header .navbar { background: var(--surface); color: var(--text); border-bottom: 1px solid var(--border); }
+.na-admin .main-header .logo { display: flex; gap: 9px; align-items: center; justify-content: center; }
+.na-admin .main-header .logo img { width: 28px; height: 28px; object-fit: contain; }
+.na-admin .main-header .logo span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 16px; }
+.na-admin .main-header .navbar .nav > li > a, .na-admin .main-header .navbar .sidebar-toggle { color: var(--text); }
+.na-admin .main-header .navbar .nav > li > a:hover, .na-admin .main-header .navbar .sidebar-toggle:hover { background: var(--elevated); color: var(--text); }
+.na-admin .main-sidebar, .na-admin .wrapper { background: var(--surface); }
+.na-admin .sidebar-menu > li.header { background: transparent; color: var(--muted); font-size: 10px; letter-spacing: .08em; }
+.na-admin .sidebar-menu > li > a { color: var(--muted); border-left: 3px solid transparent; }
+.na-admin .sidebar-menu > li.active > a, .na-admin .sidebar-menu > li:hover > a { color: var(--text); background: var(--elevated); border-left-color: var(--accent); }
+.na-admin .main-footer { background: var(--surface); border-color: var(--border); color: var(--muted); }
+.na-admin .main-footer a { color: var(--text); }
+.na-admin .na-admin-pref { height: 50px; border: 0; background: transparent; padding: 0 10px; color: var(--text); }
+.na-admin .na-admin-pref:hover { background: var(--elevated); }
+.na-admin .content-wrapper { background: var(--na-brand-light-canvas,#F4F6F9); }
+.na-admin .box { border-top-width: 2px; box-shadow: none; border-radius: 8px; }
+.na-admin .box-header { border-bottom-color: #E5E7EB; }
+.na-admin .table > thead > tr > th { font-size: 12px; font-weight: 600; }
+.na-admin .btn { border-radius: 5px; }
+.na-admin .btn-primary { background: #2459B9; border-color: #2459B9; }
+@media (max-width: 767px) { .na-admin .main-header .logo { width: 100%; } }
+.na-admin-dialog { position: fixed; top: 10vh; max-height: 80vh; overflow: auto; margin: 0 auto; color: var(--text); z-index: 9999; }
+.na-admin-dialog::backdrop { background: rgba(8,10,14,.68); }
+.na-admin [hidden] { display: none !important; }
+
+/* AdminLTE's existing controls keep their semantics and layout under both palettes. */
+.na-admin .content-wrapper,.na-admin .right-side { background:var(--canvas); color:var(--text); }
+.na-admin .box,.na-admin .modal-content,.na-admin .dropdown-menu,.na-admin .nav-tabs-custom,.na-admin .nav-tabs-custom>.tab-content,.na-admin .well { background:var(--surface); color:var(--text); border-color:var(--border); }
+.na-admin .box-header,.na-admin .box-footer,.na-admin .modal-header,.na-admin .modal-footer { background:var(--surface); color:var(--text); border-color:var(--border); }
+.na-admin .form-control,.na-admin .select2-container--default .select2-selection--single,.na-admin .select2-container--default .select2-selection--multiple,.na-admin .input-group-addon { background:var(--canvas); color:var(--text); border-color:var(--border); }
+.na-admin .form-control:focus { border-color:var(--accent); }
+.na-admin .form-control[disabled],.na-admin .form-control[readonly] { background:var(--elevated); color:var(--muted); }
+.na-admin .table>thead>tr>th,.na-admin .table>tbody>tr>td,.na-admin .table>tbody>tr>th,.na-admin .table-bordered { border-color:var(--border); }
+.na-admin .table-striped>tbody>tr:nth-of-type(odd),.na-admin .table-hover>tbody>tr:hover { background:var(--elevated); }
+.na-admin .btn-default,.na-admin .pagination>li>a,.na-admin .pagination>li>span { background:var(--surface); color:var(--text); border-color:var(--border); }
+.na-admin .btn-primary,.na-admin .pagination>.active>a,.na-admin .pagination>.active>span { background:var(--accent); color:var(--onAccent); border-color:var(--accent); }
+.na-admin .dropdown-menu>li>a,.na-admin .select2-container--default .select2-selection--single .select2-selection__rendered,.na-admin .content-header>.breadcrumb>li>a,.na-admin .content-header>h1 { color:var(--text); }
+.na-admin .text-muted,.na-admin .help-block,.na-admin .content-header>h1>small,.na-admin .breadcrumb>.active { color:var(--muted); }
+.na-admin .nav-tabs-custom>.nav-tabs>li.active>a { background:var(--surface); color:var(--text); }
+.na-admin .nav-tabs-custom>.nav-tabs>li>a { color:var(--muted); }
+.na-admin .dropdown-menu>li>a:hover,.na-admin .btn-default:hover { background:var(--elevated); color:var(--text); }

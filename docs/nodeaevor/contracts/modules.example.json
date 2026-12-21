@@ -1,0 +1,5 @@
+[
+  {"schema":1,"id":"nodeaevor.telemetry","version":"0.1.0","owning_stage":11,"default_enabled":false,"capabilities":["node.metrics.v1"],"permissions":["nodeaevor.node.metrics.read"],"dependencies":[]},
+  {"schema":1,"id":"nodeaevor.notifications","version":"0.1.0","owning_stage":13,"default_enabled":false,"capabilities":[],"permissions":["nodeaevor.notifications.configure"],"dependencies":[]},
+  {"schema":1,"id":"nodeaevor.incidents","version":"0.1.0","owning_stage":14,"default_enabled":false,"capabilities":[],"permissions":["nodeaevor.incidents.manage"],"dependencies":["nodeaevor.telemetry","nodeaevor.notifications"]}
+]

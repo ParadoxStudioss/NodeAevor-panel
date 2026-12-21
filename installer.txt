@@ -1,0 +1,286 @@
+#!/bin/bash
+
+######################################################################################
+#                                                                                    #
+# Project 'pterodactyl-installer'                                                    #
+#                                                                                    #
+# Copyright (C) 2018 - 2026, Vilhelm Prytz, <vilhelm@prytznet.se>                    #
+#                                                                                    #
+#   This program is free software: you can redistribute it and/or modify             #
+#   it under the terms of the GNU General Public License as published by             #
+#   the Free Software Foundation, either version 3 of the License, or                #
+#   (at your option) any later version.                                              #
+#                                                                                    #
+#   This program is distributed in the hope that it will be useful,                  #
+#   but WITHOUT ANY WARRANTY; without even the implied warranty of                   #
+#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the                    #
+#   GNU General Public License for more details.                                     #
+#                                                                                    #
+#   You should have received a copy of the GNU General Public License                #
+#   along with this program.  If not, see <https://www.gnu.org/licenses/>.           #
+#                                                                                    #
+# https://github.com/pterodactyl-installer/pterodactyl-installer/blob/master/LICENSE #
+#                                                                                    #
+# This script is not associated with the official Pterodactyl Project.               #
+# https://github.com/pterodactyl-installer/pterodactyl-installer                     #
+#                                                                                    #
+######################################################################################
+
+# Run on the Linux host that owns the existing Pterodactyl service.
+set -Eeuo pipefail
+umask 077
+
+github=https://github.com/ParadoxStudioss
+bootstrap=https://raw.githubusercontent.com/pterodactyl-installer/pterodactyl-installer/9f87ad15293cc2ced54e1b80e2cd3fcf748036b0
+panel_path=${NODEAEVOR_PANEL_PATH:-/var/www/pterodactyl}
+wings_bin=${NODEAEVOR_WINGS_BIN:-/usr/local/bin/wings}
+wings_config=${NODEAEVOR_WINGS_CONFIG:-/etc/pterodactyl/config.yml}
+web_user=${NODEAEVOR_WEB_USER:-www-data}
+queue_unit=${NODEAEVOR_QUEUE_UNIT:-pteroq.service}
+wings_unit=${NODEAEVOR_WINGS_UNIT:-wings.service}
+build_user=${NODEAEVOR_BUILD_USER:-nobody}
+
+die() { printf '%s\n' "$*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null || die "Required executable unavailable: $1"; }
+usage() {
+  cat <<'HELP'
+NodeAevor installer
+  installer.txt                         Interactive menu
+  installer.txt ACTION [GIT_REF]        Use a GitHub branch, tag or commit from the chosen repo
+  installer.txt --plan ACTION [GIT_REF] Validate input and show the target without changing it
+
+Actions: replace-panel, replace-wings, fresh-panel, fresh-wings
+Production hosts need a functioning systemd environment and an approved GitHub revision.
+Panel builds require Node 22+, Yarn 1, PHP and Composer. Wings builds require Go.
+Fresh selections provision Pterodactyl 1.x first through the guided upstream installer, then replace it.
+Fresh Wings requires the node configuration from the Panel before the replacement can start.
+Set NODEAEVOR_PANEL_PATH, NODEAEVOR_WINGS_BIN, NODEAEVOR_WINGS_CONFIG,
+NODEAEVOR_WEB_USER, NODEAEVOR_QUEUE_UNIT, NODEAEVOR_PHP_UNIT or NODEAEVOR_WINGS_UNIT
+for custom service layouts. Fresh bootstrap uses the upstream default paths.
+HELP
+}
+
+ask() { printf '%s' "$1" >/dev/tty; IFS= read -r "$2" </dev/tty; }
+as_builder() { runuser -u "$build_user" -- env HOME="$work/home" "$@"; }
+artisan() { (cd "$1"; shift; runuser -u "$web_user" -- php artisan "$@"); }
+
+checkout() {
+  local component=$1
+  git init -q "$work/source"
+  git -C "$work/source" fetch --quiet --depth=1 "$github/NodeAevor-$component.git" "$ref"
+  commit=$(git -C "$work/source" rev-parse --verify 'FETCH_HEAD^{commit}')
+  mkdir "$work/build" "$work/home"
+  git -C "$work/source" archive "$commit" | tar -xf - -C "$work/build"
+  chown -R "$build_user" "$work/build" "$work/home"
+  chmod 0711 "$work"
+}
+
+fresh_bootstrap() (
+  local component=$1 version=$2
+  export GITHUB_SOURCE=9f87ad15293cc2ced54e1b80e2cd3fcf748036b0 SCRIPT_RELEASE=v1.4.0
+  export GITHUB_BASE_URL=${bootstrap%/*} PANEL_MAJOR_VERSION=1
+  if [[ $component == panel ]]; then export PTERODACTYL_PANEL_VERSION=$version
+  else export PTERODACTYL_WINGS_VERSION=$version; fi
+  # The upstream UI loads this pathname. Reserve it before downloading.
+  (set -o noclobber; : > /tmp/lib.sh) 2>/dev/null || die 'Upstream bootstrap needs an unused /tmp/lib.sh.'
+  trap 'rm -f -- /tmp/lib.sh' EXIT
+  curl -fsSL --proto '=https' "$bootstrap/lib/lib.sh" -o /tmp/lib.sh
+  curl -fsSL --proto '=https' "$bootstrap/ui/$component.sh" -o "$work/upstream-ui.sh"
+  bash "$work/upstream-ui.sh" </dev/tty
+)
+
+backup_db() {
+  local dump=$1
+  (cd "$panel_path"; runuser -u "$web_user" -- php -r '
+    require "vendor/autoload.php";
+    $app = require "bootstrap/app.php";
+    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    $cfg = $app->make("db")->connection()->getConfig();
+    $db = $cfg["database"] ?? "";
+    if (!in_array($cfg["driver"] ?? "", ["mysql", "mariadb"], true) ||
+        !preg_match("/^[A-Za-z0-9_][A-Za-z0-9_$-]*$/D", $db) || !config("app.key")) {
+      fwrite(STDERR, "A configured MySQL or MariaDB database and an existing APP_KEY are required.\n"); exit(1);
+    }
+    if (!empty($cfg["options"][PDO::MYSQL_ATTR_SSL_CA])) {
+      fwrite(STDERR, "TLS database backup needs a host-specific dump configuration.\n"); exit(1);
+    }
+    $args = [$argv[1], "--single-transaction", "--quick", "--hex-blob", "--no-tablespaces",
+        "--user=".$cfg["username"]];
+    if (!empty($cfg["unix_socket"])) {
+      $args[] = "--protocol=SOCKET"; $args[] = "--socket=".$cfg["unix_socket"];
+    } else {
+      $host = $cfg["host"] ?? "127.0.0.1";
+      if (!is_string($host)) exit(1);
+      $args[] = "--protocol=TCP"; $args[] = "--host=".$host; $args[] = "--port=".($cfg["port"] ?? 3306);
+    }
+    $args[] = "--databases"; $args[] = $db;
+    $env = getenv(); $env["MYSQL_PWD"] = $cfg["password"] ?? "";
+    $p = proc_open($args, [0=>STDIN, 1=>STDOUT, 2=>STDERR], $pipes, null, $env);
+    exit(is_resource($p) ? proc_close($p) : 1);
+  ' "$dump")
+}
+
+replace_panel() {
+  local dump group prepared php_unit
+  [[ -f $panel_path/.env && -f $panel_path/artisan && -d $panel_path/storage ]] || die 'Existing Panel layout is incomplete.'
+  [[ ! -L $panel_path && ! -L $panel_path/.env ]] || die 'Use a canonical Panel path with a regular .env.'
+  [[ ! -e $panel_path/storage/framework/down ]] || die 'Panel is already in maintenance mode.'
+  dump=$(command -v mariadb-dump || command -v mysqldump) || die 'Install mariadb-dump or mysqldump.'
+  group=$(id -gn "$web_user")
+  php_unit=${NODEAEVOR_PHP_UNIT:-php$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')-fpm.service}
+  systemctl is-active --quiet "$queue_unit" || die "Queue service must be active: $queue_unit"
+  systemctl is-active --quiet "$php_unit" || die "PHP service must be active: $php_unit"
+
+  (cd "$work/build"; as_builder composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts; as_builder composer check-platform-reqs --no-dev)
+  backup=$(mktemp -d -- "${panel_path}.nodeaevor-backup.XXXXXXXX")
+  prepared="$backup/replacement"
+  mkdir "$prepared"
+  tar -C "$work/build" --exclude=node_modules --exclude=storage --exclude=.env.ci -cf - . | tar -C "$prepared" -xf -
+  chown -R "$web_user:$group" "$prepared"
+  chmod 0755 "$prepared"
+  cp -a -- "$panel_path/.env" "$backup/panel.env"
+  chmod 0600 "$backup/panel.env"
+  printf 'Backup directory: %s\n' "$backup"
+
+  panel_phase=maintenance
+  artisan "$panel_path" down
+  [[ -f $panel_path/storage/framework/down ]] || die 'This installer requires Laravel file-backed maintenance mode.'
+  systemctl stop "$queue_unit"
+  backup_db "$dump" > "$backup/database.sql"
+  test -s "$backup/database.sql"
+  install -m 0600 -o "$web_user" -g "$group" "$backup/panel.env" "$prepared/.env"
+  cp -a -- "$panel_path/storage" "$prepared/storage"
+  # Carry the current maintenance marker through the directory exchange.
+  [[ -f $prepared/storage/framework/down ]]
+  mv -T -- "$panel_path" "$backup/previous-panel"
+  panel_phase=removed
+  mv -T -- "$prepared" "$panel_path"
+  panel_phase=switched
+  artisan "$panel_path" config:clear
+  artisan "$panel_path" view:clear
+  artisan "$panel_path" package:discover
+  # DDL can commit partially. After this boundary, retain maintenance mode on any failure.
+  panel_phase=migration
+  artisan "$panel_path" migrate --force
+  artisan "$panel_path" migrate:status
+  systemctl reload-or-restart "$php_unit"
+  artisan "$panel_path" queue:restart
+  systemctl start "$queue_unit"
+  systemctl is-active --quiet "$queue_unit"
+  artisan "$panel_path" up
+  panel_phase=done
+  printf 'Panel migrated to %s. Recovery files: %s\n' "$commit" "$backup"
+}
+
+replace_wings() {
+  local staged
+  [[ -x $wings_bin && ! -L $wings_bin && -f $wings_config ]] || die 'Existing Wings binary or configuration is missing.'
+  [[ $(systemctl show -p ExecStart --value "$wings_unit") == *"path=$wings_bin ;"* ]] || die 'Wings unit binary does not match NODEAEVOR_WINGS_BIN.'
+  docker info >/dev/null
+  backup=$(mktemp -d -- "${wings_bin}.nodeaevor-backup.XXXXXXXX")
+  cp -a -- "$wings_bin" "$backup/previous-wings"
+  cp -L -- "$wings_config" "$backup/config.yml"
+  chmod 0600 "$backup/config.yml"
+  staged="$backup/replacement"
+  install -m 0755 "$work/build/wings-nodeaevor" "$staged"
+  "$staged" version
+  wings_phase=stopped
+  systemctl stop "$wings_unit"
+  mv -T -- "$staged" "$wings_bin"
+  systemctl start "$wings_unit"
+  sleep 2
+  systemctl is-active --quiet "$wings_unit"
+  wings_phase=done
+  printf 'Wings started from %s. Recovery files: %s\n' "$commit" "$backup"
+}
+
+cleanup() {
+  local rc=$?
+  trap - EXIT
+  set +e
+  if ((rc != 0)); then
+    case "$panel_phase" in
+      switched)
+        mv -T -- "$panel_path" "$backup/failed-panel" &&
+        mv -T -- "$backup/previous-panel" "$panel_path" &&
+        artisan "$panel_path" up && systemctl start "$queue_unit" ;;
+      removed)
+        mv -T -- "$backup/previous-panel" "$panel_path" &&
+        artisan "$panel_path" up && systemctl start "$queue_unit" ;;
+      maintenance)
+        artisan "$panel_path" up && systemctl start "$queue_unit" ;;
+      migration)
+        systemctl stop "$queue_unit"
+        artisan "$panel_path" down
+        printf 'Migration or startup failed. Panel stays in maintenance. Restore database.sql and the previous Panel together before rolling back. Recovery files: %s\n' "$backup" >&2 ;;
+    esac
+    if [[ $wings_phase == stopped ]]; then
+      cp -a -- "$backup/previous-wings" "$backup/restore-wings" &&
+      mv -T -- "$backup/restore-wings" "$wings_bin" &&
+      systemctl start "$wings_unit"
+    fi
+    [[ -z $backup ]] || printf 'Recovery files: %s\n' "$backup" >&2
+  fi
+  rm -rf -- "$work"
+  exit "$rc"
+}
+
+if [[ ${1:-} == --help || ${1:-} == -h ]]; then usage; exit 0; fi
+plan=false
+if [[ ${1:-} == --plan ]]; then plan=true; shift; fi
+if (($# == 0)); then
+  ask $'1) Replace Panel\n2) Replace Wings\n3) Fresh Panel\n4) Fresh Wings\nSelection: ' choice
+  case "$choice" in 1) set -- replace-panel;; 2) set -- replace-wings;; 3) set -- fresh-panel;; 4) set -- fresh-wings;; *) die 'Invalid selection.';; esac
+fi
+(($# <= 2)) || die 'Too many arguments.'
+action=$1
+ref=${2:-main}
+[[ $ref =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ && $ref != *..* ]] || die 'Invalid Git ref.'
+case "$action" in
+  replace-panel|fresh-panel) component=panel; target=$panel_path ;;
+  replace-wings|fresh-wings) component=wings; target=$wings_bin ;;
+  *) usage; die 'Unknown action.' ;;
+esac
+[[ $target == /* && $target != / && $(realpath -ms -- "$target") == "$target" ]] || die 'Use an absolute, normalized install path.'
+printf '%s %s/NodeAevor-%s.git ref=%s target=%s\n' "$action" "$github" "$component" "$ref" "$target"
+$plan && exit 0
+((EUID == 0)) || die 'Run on the intended Linux host as root.'
+for cmd in git curl runuser systemctl flock; do need "$cmd"; done
+[[ $(id -u "$build_user") != 0 ]] || die 'The build account must be unprivileged.'
+exec 9>/run/lock/nodeaevor-installer.lock
+flock -n 9 || die 'Another NodeAevor installation is running.'
+work=$(mktemp -d /var/tmp/nodeaevor-install.XXXXXXXX)
+backup=''
+panel_phase=''
+wings_phase=''
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+checkout "$component"
+printf 'Resolved %s source to %s\n' "$component" "$commit"
+ask "Type the first 12 characters of the reviewed commit to proceed: " confirmation
+[[ $confirmation == "${commit:0:12}" ]] || die 'Installation cancelled.'
+if [[ $component == panel ]]; then
+  need node; need yarn
+  node -e 'if (+process.versions.node.split(".")[0] < 22) process.exit(1)' || die 'Node 22 or newer is required.'
+  [[ $(yarn --version) == 1.* ]] || die 'Yarn 1 is required.'
+  (cd "$work/build"; as_builder yarn install --frozen-lockfile --non-interactive; as_builder yarn build:production)
+  if [[ $action == fresh-panel ]]; then
+    [[ $panel_path == /var/www/pterodactyl && ! -e $panel_path && ! -L $panel_path ]] || die 'Fresh Panel bootstrap needs the default unused install path.'
+    fresh_bootstrap panel v1.15.3
+  fi
+  need php; need composer
+  replace_panel
+else
+  need go
+  (cd "$work/build"; as_builder env CGO_ENABLED=0 go build -mod=readonly -trimpath -o wings-nodeaevor .)
+  if [[ $action == fresh-wings ]]; then
+    [[ $wings_bin == /usr/local/bin/wings && $wings_config == /etc/pterodactyl/config.yml && ! -e $wings_bin && ! -e $wings_config ]] || die 'Fresh Wings bootstrap needs the default unused binary and configuration paths.'
+    fresh_bootstrap wings v1.13.6
+    if [[ ! -f $wings_config ]]; then
+      ask "Save the node configuration from the Panel at $wings_config, then press Enter. " confirmation
+    fi
+  fi
+  need docker
+  replace_wings
+fi

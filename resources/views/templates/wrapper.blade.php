@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>{{ $nodeaevorBrand['title'] }}</title>
+
+        @section('meta')
+            <meta charset="utf-8">
+            <meta http-equiv="X-UA-Compatible" content="IE=edge">
+            <meta content="width=device-width, initial-scale=1" name="viewport">
+            <meta name="csrf-token" content="{{ csrf_token() }}">
+            <meta name="robots" content="noindex">
+            @include('partials.nodeaevor.head')
+        @show
+
+        @section('user-data')
+            @if(!is_null(Auth::user()))
+                <script>
+                    window.PterodactylUser = @json(Auth::user()->toVueObject(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+                </script>
+            @endif
+            @if(!empty($siteConfiguration))
+                <script>
+                    window.SiteConfiguration = @json($siteConfiguration, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+                </script>
+            @endif
+        @show
+
+        @yield('assets')
+
+        @include('layouts.scripts')
+    </head>
+    <body class="na-client {{ $css['body'] ?? 'bg-neutral-50' }}">
+        @section('content')
+            @yield('above-container')
+            @yield('container')
+            @yield('below-container')
+        @show
+        @section('scripts')
+            {!! $asset->js('main.js') !!}
+        @show
+    </body>
+</html>

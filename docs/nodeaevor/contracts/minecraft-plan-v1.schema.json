@@ -1,0 +1,1009 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NodeAevor Stage 16 reviewed installer handoff (not an execution request)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "action",
+    "server",
+    "actor",
+    "revision",
+    "expires",
+    "current",
+    "target",
+    "runtime",
+    "paths",
+    "content",
+    "source_digests",
+    "requires",
+    "preserve",
+    "plan_digest"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "action": {
+      "enum": [
+        "version",
+        "content-install",
+        "content-update",
+        "content-remove",
+        "modpack-switch",
+        "world-import",
+        "java-change",
+        "properties-update",
+        "world-export"
+      ]
+    },
+    "server": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "actor": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "expires": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "current": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "game": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "loader": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "build": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "image": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "required": [
+        "family",
+        "game",
+        "kind",
+        "egg_id",
+        "egg_digest",
+        "launch_contract"
+      ],
+      "properties": {
+        "family": {
+          "enum": [
+            "vanilla",
+            "paper",
+            "purpur",
+            "fabric",
+            "forge",
+            "neoforge",
+            "quilt",
+            "bedrock",
+            "spigot"
+          ]
+        },
+        "game": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "kind": {
+          "enum": [
+            "server",
+            "installer",
+            "server-bootstrap",
+            "native-archive",
+            "buildtools",
+            "content"
+          ]
+        },
+        "egg_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "egg_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "launch_contract": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "build": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "loader": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "installer": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "channel": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "java": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "checksum": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "version_variable": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "loader_variable": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "build_variable": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "expected_file_checksum": {
+          "type": [
+            "string",
+            "integer",
+            "null",
+            "object"
+          ]
+        },
+        "pack_manifest": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "format": {
+              "const": 1
+            },
+            "family": {
+              "enum": [
+                "fabric",
+                "quilt",
+                "forge",
+                "neoforge"
+              ]
+            },
+            "game": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "loader": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "archives": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "provider": {
+                    "enum": [
+                      "modrinth",
+                      "curseforge"
+                    ]
+                  },
+                  "project": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 120
+                  },
+                  "version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 120
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^https://",
+                    "maxLength": 1800
+                  },
+                  "checksum": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "algorithm",
+                      "value"
+                    ],
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "algorithm": {
+                            "const": "sha1"
+                          },
+                          "value": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{40}$"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "algorithm": {
+                            "const": "sha256"
+                          },
+                          "value": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "algorithm": {
+                            "const": "sha512"
+                          },
+                          "value": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{128}$"
+                          }
+                        }
+                      }
+                    ],
+                    "properties": {
+                      "algorithm": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "manifest_sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "depth": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  }
+                },
+                "required": [
+                  "provider",
+                  "project",
+                  "version",
+                  "url",
+                  "checksum",
+                  "sha256",
+                  "manifest_sha256",
+                  "depth"
+                ]
+              }
+            },
+            "files": {
+              "type": "array",
+              "maxItems": 500,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "maxLength": 240,
+                    "minLength": 1
+                  },
+                  "kind": {
+                    "enum": [
+                      "download",
+                      "override"
+                    ]
+                  },
+                  "provider": {
+                    "enum": [
+                      "modrinth",
+                      "curseforge"
+                    ]
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^https://",
+                    "maxLength": 1800
+                  },
+                  "checksum": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "algorithm",
+                      "value"
+                    ],
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "algorithm": {
+                            "const": "sha1"
+                          },
+                          "value": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{40}$"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "algorithm": {
+                            "const": "sha256"
+                          },
+                          "value": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "algorithm": {
+                            "const": "sha512"
+                          },
+                          "value": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{128}$"
+                          }
+                        }
+                      }
+                    ],
+                    "properties": {
+                      "algorithm": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 536870912
+                  },
+                  "project": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 120
+                  },
+                  "version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 120
+                  },
+                  "archive_sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "entry": {
+                    "type": "string",
+                    "maxLength": 240,
+                    "minLength": 1
+                  },
+                  "layer": {
+                    "enum": [
+                      "overrides",
+                      "server-overrides"
+                    ]
+                  }
+                },
+                "required": [
+                  "path",
+                  "kind",
+                  "checksum"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "const": "download"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "provider",
+                        "url",
+                        "project",
+                        "version"
+                      ],
+                      "not": {
+                        "anyOf": [
+                          {
+                            "required": [
+                              "archive_sha256"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "entry"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "layer"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "else": {
+                      "required": [
+                        "archive_sha256",
+                        "entry",
+                        "layer",
+                        "size"
+                      ],
+                      "not": {
+                        "anyOf": [
+                          {
+                            "required": [
+                              "url"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "provider"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "project"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "version"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "skipped": {
+              "type": "array",
+              "maxItems": 500,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "maxLength": 240,
+                    "minLength": 1
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "path",
+                  "reason"
+                ]
+              }
+            }
+          },
+          "required": [
+            "format",
+            "family",
+            "game",
+            "loader",
+            "archives",
+            "files",
+            "skipped"
+          ]
+        },
+        "properties_edits": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 12,
+          "additionalProperties": false,
+          "properties": {
+            "difficulty": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "gamemode": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "max-players": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "view-distance": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "simulation-distance": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "pvp": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "hardcore": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "allow-flight": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "spawn-protection": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "white-list": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "enforce-whitelist": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "level-name": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        },
+        "world": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "major",
+        "image"
+      ],
+      "properties": {
+        "major": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 255
+        }
+      }
+    },
+    "paths": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "maxLength": 240
+      }
+    },
+    "content": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "provider": {},
+          "project": {},
+          "version": {},
+          "kind": {},
+          "filename": {},
+          "url": {},
+          "checksum": {},
+          "license": {},
+          "restricted": {},
+          "compatible": {},
+          "channel": {},
+          "dependencies": {}
+        },
+        "required": [
+          "provider",
+          "project",
+          "version",
+          "kind",
+          "filename",
+          "restricted",
+          "compatible",
+          "dependencies"
+        ]
+      }
+    },
+    "source_digests": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "sha256"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "pattern": "^https://",
+            "maxLength": 1800
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "request": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "modIds"
+                ],
+                "properties": {
+                  "modIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "fileIds"
+                ],
+                "properties": {
+                  "fileIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "archive": {
+            "const": true
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "request"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "archive"
+                ]
+              },
+              "oneOf": [
+                {
+                  "properties": {
+                    "url": {
+                      "const": "https://api.curseforge.com/v1/mods"
+                    },
+                    "request": {
+                      "required": [
+                        "modIds"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "url": {
+                      "const": "https://api.curseforge.com/v1/mods/files"
+                    },
+                    "request": {
+                      "required": [
+                        "fileIds"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "archive"
+              ]
+            },
+            "then": {
+              "properties": {
+                "url": {
+                  "pattern": "^https://(?:cdn\\.modrinth\\.com|edge\\.forgecdn\\.net|media\\.forgecdn\\.net)/"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "requires": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "type": "string"
+      },
+      "allOf": [
+        {
+          "contains": {
+            "const": "stopped"
+          }
+        },
+        {
+          "contains": {
+            "const": "verified_backup"
+          }
+        },
+        {
+          "contains": {
+            "const": "maintenance"
+          }
+        },
+        {
+          "contains": {
+            "const": "permission_recheck"
+          }
+        },
+        {
+          "contains": {
+            "const": "exact_artifact_verification"
+          }
+        },
+        {
+          "contains": {
+            "const": "reviewed_eula"
+          }
+        },
+        {
+          "contains": {
+            "const": "verified_installed_inventory"
+          }
+        }
+      ]
+    },
+    "preserve": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "plan_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "const": "modpack-switch"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "required": [
+              "pack_manifest"
+            ]
+          },
+          "content": {
+            "minItems": 1,
+            "maxItems": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "target": {
+            "not": {
+              "required": [
+                "pack_manifest"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "const": "properties-update"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "required": [
+              "properties_edits",
+              "expected_file_checksum"
+            ]
+          },
+          "paths": {
+            "const": [
+              "server.properties"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "target": {
+            "not": {
+              "required": [
+                "properties_edits"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "const": "world-export"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "required": [
+              "world"
+            ]
+          },
+          "paths": {
+            "minItems": 1,
+            "maxItems": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "target": {
+            "not": {
+              "required": [
+                "world"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

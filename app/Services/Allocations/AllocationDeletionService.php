@@ -1,0 +1,34 @@
+<?php
+
+namespace Pterodactyl\Services\Allocations;
+
+use Pterodactyl\Models\Allocation;
+use Pterodactyl\Contracts\Repository\AllocationRepositoryInterface;
+use Pterodactyl\Exceptions\Service\Allocation\ServerUsingAllocationException;
+
+class AllocationDeletionService
+{
+    /**
+     * AllocationDeletionService constructor.
+     */
+    public function __construct(private AllocationRepositoryInterface $repository)
+    {
+    }
+
+    /**
+     * Delete an allocation from the database only if it does not have a server
+     * that is actively attached to it.
+     *
+     * @throws ServerUsingAllocationException
+     */
+    public function handle(Allocation $allocation): int
+    {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($allocation) {
+            $current = Allocation::query()->whereKey($allocation->id)->lockForUpdate()->firstOrFail();
+            if ($current->server_id !== null || \Pterodactyl\Models\Server::query()->where('allocation_id',$current->id)->exists()) {
+                throw new ServerUsingAllocationException(trans('exceptions.allocations.server_using'));
+            }
+            return $this->repository->delete($current->id);
+        },5);
+    }
+}

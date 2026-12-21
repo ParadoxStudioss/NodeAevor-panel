@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "purpose": "Pinned security remediation and exact React 16 renderer alignment; original manifest unchanged",
+  "status": "RENDERER_COMPATIBILITY_CANDIDATE_CI_PENDING",
+  "evidence": {
+    "composer": "https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49533173241",
+    "frontend": "https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49534425534",
+    "database": "https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49534618091",
+    "stage02-browser-failure": "https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49545679563",
+    "stage03_identity_trial": "https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49558784676"
+  },
+  "files": {
+    "composer.json": {
+      "upstream_sha256": "191ad8f23c2247b71739dc0cdb67e5e65e6340bd28111297c0004d085f707d70",
+      "candidate_sha256": "8a5ae7570203234e348016479ef259b4dd83445a9834209c1894bec09c59cc80"
+    },
+    "composer.lock": {
+      "upstream_sha256": "6fd284a6155fbfbb3324fa44075714b914c21f9e2b920a1c336ff51526e856a1",
+      "candidate_sha256": "e0ca06e5bb974e5658a871c5bc1d3b1b80283873c2431bfcb2f3ef0830f470f8"
+    },
+    "package.json": {
+      "upstream_sha256": "840d636e2ec77e4b6c020303b3cfd1b107248ad2ee68da2ab9beadb321e428c1",
+      "candidate_sha256": "d98368a16da0bff623c2a889662c482ce222157df685ef437ee6a7b448e309b6"
+    },
+    "yarn.lock": {
+      "upstream_sha256": "41bbc8c34d9f097d669952e5267a7eb139bc7382eaaf355c4cfd99ae1dd3fd9a",
+      "candidate_sha256": "20718314592e41be36d174aa85614fc818746a38ac7f381a9dbd09b20696f49c"
+    }
+  }
+}
