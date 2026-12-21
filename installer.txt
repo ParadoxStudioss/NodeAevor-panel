@@ -46,13 +46,15 @@ usage() {
 NodeAevor installer
   installer.txt                         Interactive menu
   installer.txt ACTION [GIT_REF]        Use a GitHub branch, tag or commit from the chosen repo
-  installer.txt --plan ACTION [GIT_REF] Validate input and show the target without changing it
+  installer.txt ACTION [PANEL_REF [WINGS_REF]]  For a combined action
+  installer.txt --plan ACTION [REF ...] Validate input and show targets without changing them
 
-Actions: replace-panel, replace-wings, fresh-panel, fresh-wings
+Actions: replace-panel, replace-wings, replace-both, fresh-panel, fresh-wings, fresh-both
 Run as root on Debian or Ubuntu with systemd. Required packages are installed automatically.
 An explicit Git commit may be supplied. The default revision is main.
 Fresh selections provision Pterodactyl 1.x first through the guided upstream installer, then replace it.
 Fresh Wings requires the node configuration from the Panel before the replacement can start.
+Combined actions run Panel first and Wings second. If Wings fails, the completed Panel stays installed.
 Set NODEAEVOR_PANEL_PATH, NODEAEVOR_WINGS_BIN, NODEAEVOR_WINGS_CONFIG,
 NODEAEVOR_WEB_USER, NODEAEVOR_QUEUE_UNIT, NODEAEVOR_PHP_UNIT or NODEAEVOR_WINGS_UNIT
 for custom service layouts. Fresh bootstrap uses the upstream default paths.
@@ -135,6 +137,7 @@ checkout() {
 fresh_bootstrap() (
   local component=$1 version=$2
   umask 022
+  unset INSTALL_SETTINGS
   export GITHUB_SOURCE=9f87ad15293cc2ced54e1b80e2cd3fcf748036b0 SCRIPT_RELEASE=v1.4.0
   export GITHUB_BASE_URL=${bootstrap%/*} PANEL_MAJOR_VERSION=1
   if [[ $component == panel ]]; then export PTERODACTYL_PANEL_VERSION=$version
@@ -190,6 +193,7 @@ replace_panel() {
   php_unit=${NODEAEVOR_PHP_UNIT:-php$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')-fpm.service}
   systemctl is-active --quiet "$queue_unit" || die "Queue service must be active: $queue_unit"
   systemctl is-active --quiet "$php_unit" || die "PHP service must be active: $php_unit"
+  systemctl enable "$php_unit" "$queue_unit"
 
   (cd "$work/build"
     export COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_HOME="$work/home/composer"
@@ -241,6 +245,7 @@ replace_wings() {
   [[ -x $wings_bin && ! -L $wings_bin && -f $wings_config ]] || die 'Existing Wings binary or configuration is missing.'
   [[ $(systemctl show -p ExecStart --value "$wings_unit") == *"path=$wings_bin ;"* ]] || die 'Wings unit binary does not match NODEAEVOR_WINGS_BIN.'
   docker info >/dev/null
+  systemctl enable "$wings_unit"
   backup=$(mktemp -d -- "${wings_bin}.nodeaevor-backup.XXXXXXXX")
   cp -a -- "$wings_bin" "$backup/previous-wings"
   cp -L -- "$wings_config" "$backup/config.yml"
@@ -289,25 +294,101 @@ cleanup() {
   exit "$rc"
 }
 
+describe_target() {
+  local action=$1 component=$2 ref=$3 target=$4
+  [[ $ref =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ && $ref != *..* ]] || die 'Invalid Git ref.'
+  [[ $target == /* && $target != / && $(realpath -ms -- "$target") == "$target" ]] || die 'Use an absolute, normalized install path.'
+  printf '%s %s/NodeAevor-%s.git ref=%s target=%s\n' "$action" "$github" "$component" "$ref" "$target"
+}
+
+check_fresh_target() {
+  case "$1" in
+    panel) [[ $panel_path == /var/www/pterodactyl && ! -e $panel_path && ! -L $panel_path ]] ||
+      die 'Fresh Panel bootstrap needs the default unused install path.' ;;
+    wings) [[ $wings_bin == /usr/local/bin/wings && $wings_config == /etc/pterodactyl/config.yml &&
+      ! -e $wings_bin && ! -L $wings_bin && ! -e $wings_config && ! -L $wings_config ]] ||
+      die 'Fresh Wings bootstrap needs the default unused binary and configuration paths.' ;;
+  esac
+}
+
+run_component() (
+  local component=$1 ref=$2 mode=$3
+  work=$(mktemp -d /var/tmp/nodeaevor-install.XXXXXXXX)
+  backup=''
+  panel_phase=''
+  wings_phase=''
+  trap cleanup EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  checkout "$component"
+  printf 'Resolved %s source to %s\n' "$component" "$commit"
+  prepare_tools "$arch"
+  if [[ $component == panel ]]; then
+    install_packages build-essential zip
+    (cd "$work/build"
+      "$work/tools/bin/yarn" install --frozen-lockfile --non-interactive \
+        --cache-folder "$work/home/yarn-cache"
+      "$work/tools/bin/yarn" run build:production
+    )
+    [[ -s $work/build/public/assets/manifest.json ]] || die 'The Panel build did not generate its asset manifest.'
+    if [[ $mode == fresh ]]; then
+      fresh_bootstrap panel v1.15.3
+    fi
+    prepare_panel_php
+    replace_panel
+  else
+    need go
+    (cd "$work/build"; CGO_ENABLED=0 go build -mod=readonly -trimpath -o wings-nodeaevor .)
+    if [[ $mode == fresh ]]; then
+      fresh_bootstrap wings v1.13.6
+      if [[ ! -f $wings_config ]]; then
+        ask "Save the node configuration from the Panel at $wings_config, then press Enter. " confirmation
+      fi
+    fi
+    if ! command -v docker >/dev/null; then
+      if dpkg-query -W -f='${db:Status-Status}' containerd.io 2>/dev/null | grep -qx installed; then
+        install_packages docker-ce docker-ce-cli
+      else
+        install_packages docker.io
+      fi
+    fi
+    systemctl enable --now docker.service
+    replace_wings
+  fi
+)
+
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then usage; exit 0; fi
 plan=false
 if [[ ${1:-} == --plan ]]; then plan=true; shift; fi
 if (($# == 0)); then
+  $plan && die 'Supply an action with --plan.'
   choice=''
-  ask $'1) Replace Panel\n2) Replace Wings\n3) Fresh Panel\n4) Fresh Wings\nSelection: ' choice
-  case "$choice" in 1) set -- replace-panel;; 2) set -- replace-wings;; 3) set -- fresh-panel;; 4) set -- fresh-wings;; *) die 'Invalid selection.';; esac
+  ask $'1) Replace Panel\n2) Replace Wings\n3) Fresh Panel\n4) Fresh Wings\n5) Fresh Panel and Wings\n6) Replace Panel and Wings\nSelection: ' choice
+  case "$choice" in
+    1) set -- replace-panel;; 2) set -- replace-wings;;
+    3) set -- fresh-panel;; 4) set -- fresh-wings;;
+    5) set -- fresh-both;; 6) set -- replace-both;;
+    *) die 'Invalid selection.';;
+  esac
 fi
-(($# <= 2)) || die 'Too many arguments.'
 action=$1
-ref=${2:-main}
-[[ $ref =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ && $ref != *..* ]] || die 'Invalid Git ref.'
+mode=${action%-*}
 case "$action" in
-  replace-panel|fresh-panel) component=panel; target=$panel_path ;;
-  replace-wings|fresh-wings) component=wings; target=$wings_bin ;;
-  *) usage; die 'Unknown action.' ;;
+  replace-panel|fresh-panel) components=(panel);;
+  replace-wings|fresh-wings) components=(wings);;
+  replace-both|fresh-both) components=(panel wings);;
+  *) usage; die 'Unknown action.';;
 esac
-[[ $target == /* && $target != / && $(realpath -ms -- "$target") == "$target" ]] || die 'Use an absolute, normalized install path.'
-printf '%s %s/NodeAevor-%s.git ref=%s target=%s\n' "$action" "$github" "$component" "$ref" "$target"
+(($# <= 1 + ${#components[@]})) || die 'Too many arguments.'
+panel_ref=${2:-main}
+wings_ref=${2:-main}
+if ((${#components[@]} == 2)); then wings_ref=${3:-main}; fi
+for component in "${components[@]}"; do
+  case "$component" in
+    panel) describe_target "$action" panel "$panel_ref" "$panel_path";;
+    wings) describe_target "$action" wings "$wings_ref" "$wings_bin";;
+  esac
+done
 $plan && exit 0
 ((EUID == 0)) || die 'Run on the intended Linux host as root.'
 [[ -r /etc/os-release ]] || die 'Distribution information is unavailable.'
@@ -319,49 +400,21 @@ need flock
 need systemctl
 exec 9>/run/lock/nodeaevor-installer.lock
 flock -n 9 || die 'Another NodeAevor installation is running.'
-work=$(mktemp -d /var/tmp/nodeaevor-install.XXXXXXXX)
-backup=''
-panel_phase=''
-wings_phase=''
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+if [[ $mode == fresh ]]; then
+  for component in "${components[@]}"; do check_fresh_target "$component"; done
+elif ((${#components[@]} == 2)); then
+  [[ -f $panel_path/.env && -f $panel_path/artisan && -d $panel_path/storage ]] ||
+    die 'Existing Panel layout is incomplete.'
+  [[ -x $wings_bin && ! -L $wings_bin && -f $wings_config ]] ||
+    die 'Existing Wings binary or configuration is missing.'
+  [[ $(systemctl show -p ExecStart --value "$wings_unit") == *"path=$wings_bin ;"* ]] ||
+    die 'Wings unit binary does not match NODEAEVOR_WINGS_BIN.'
+fi
 apt-get update
 install_packages ca-certificates curl git tar xz-utils unzip python3 util-linux
-checkout "$component"
-printf 'Resolved %s source to %s\n' "$component" "$commit"
-prepare_tools "$arch"
-if [[ $component == panel ]]; then
-  install_packages build-essential zip
-  (cd "$work/build"
-    "$work/tools/bin/yarn" install --frozen-lockfile --non-interactive \
-      --cache-folder "$work/home/yarn-cache"
-    "$work/tools/bin/yarn" run build:production
-  )
-  [[ -s $work/build/public/assets/manifest.json ]] || die 'The Panel build did not generate its asset manifest.'
-  if [[ $action == fresh-panel ]]; then
-    [[ $panel_path == /var/www/pterodactyl && ! -e $panel_path && ! -L $panel_path ]] || die 'Fresh Panel bootstrap needs the default unused install path.'
-    fresh_bootstrap panel v1.15.3
-  fi
-  prepare_panel_php
-  replace_panel
-else
-  need go
-  (cd "$work/build"; CGO_ENABLED=0 go build -mod=readonly -trimpath -o wings-nodeaevor .)
-  if [[ $action == fresh-wings ]]; then
-    [[ $wings_bin == /usr/local/bin/wings && $wings_config == /etc/pterodactyl/config.yml && ! -e $wings_bin && ! -e $wings_config ]] || die 'Fresh Wings bootstrap needs the default unused binary and configuration paths.'
-    fresh_bootstrap wings v1.13.6
-    if [[ ! -f $wings_config ]]; then
-      ask "Save the node configuration from the Panel at $wings_config, then press Enter. " confirmation
-    fi
-  fi
-  if ! command -v docker >/dev/null; then
-    if dpkg-query -W -f='${db:Status-Status}' containerd.io 2>/dev/null | grep -qx installed; then
-      install_packages docker-ce docker-ce-cli
-    else
-      install_packages docker.io
-    fi
-    systemctl enable --now docker.service
-  fi
-  replace_wings
-fi
+for component in "${components[@]}"; do
+  case "$component" in
+    panel) run_component panel "$panel_ref" "$mode";;
+    wings) run_component wings "$wings_ref" "$mode";;
+  esac
+done
