@@ -64,31 +64,34 @@ ask() { printf '%s' "$1" >/dev/tty; IFS= read -r "$2" </dev/tty; }
 as_builder() { runuser -u "$build_user" -- env HOME="$work/home" PATH="$PATH" "$@"; }
 artisan() { (cd "$1"; shift; runuser -u "$web_user" -- "$(command -v php)" artisan "$@"); }
 
-install_packages() {
+install_packages() (
+  umask 022
   DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$@"
-}
+)
 
 prepare_tools() {
   local arch=$1 archive digest source
-  mkdir -p "$work/tools/bin"
+  # Executable directories must be traversable by the build account.
+  install -d -m 0755 "$work/tools" "$work/tools/bin"
   chmod 0711 "$work"
   export PATH="$work/tools/bin:$PATH"
   if [[ $component == panel ]]; then
-    if ! command -v node >/dev/null || ! node -e 'process.exit(+process.versions.node.split(".")[0] < 22 ? 1 : 0)' || ! command -v npm >/dev/null; then
+    if ! as_builder node -e 'process.exit(+process.versions.node.split(".")[0] < 22 ? 1 : 0)' >/dev/null 2>&1 || ! as_builder npm --version >/dev/null 2>&1; then
       source=https://nodejs.org/dist/latest-v22.x
       curl -fsSL "$source/SHASUMS256.txt" -o "$work/node-checksums"
       read -r digest archive < <(awk -v suffix="-linux-$arch.tar.xz" 'index($2,suffix) && $2 ~ /^node-v[0-9.]+-linux-(x64|arm64)\.tar\.xz$/ {print $1, $2; exit}' "$work/node-checksums")
       curl -fsSL "$source/$archive" -o "$work/toolchain.tar.xz"
       printf '%s  %s\n' "$digest" "$work/toolchain.tar.xz" | sha256sum -c -
-      tar -xJf "$work/toolchain.tar.xz" --strip-components=1 -C "$work/tools"
+      tar --no-same-owner --same-permissions -xJf "$work/toolchain.tar.xz" --strip-components=1 -C "$work/tools"
     fi
-    if ! command -v yarn >/dev/null || [[ $(yarn --version) != 1.22.22 ]]; then
+    if [[ $(as_builder yarn --version 2>/dev/null || true) != 1.22.22 ]]; then
       local yarn_dir="$work/home/yarn"
       as_builder npm install --prefix "$yarn_dir" --no-audit --no-fund --ignore-scripts yarn@1.22.22
       ln -s "$yarn_dir/node_modules/.bin/yarn" "$work/tools/bin/yarn"
     fi
+    [[ $(as_builder yarn --version) == 1.22.22 ]] || die 'Yarn 1.22.22 is unavailable to the build account.'
   else
-    if command -v go >/dev/null && [[ $(GOTOOLCHAIN=local go version) == 'go version go1.26.12 '* ]]; then
+    if [[ $(as_builder env GOTOOLCHAIN=local go version 2>/dev/null || true) == 'go version go1.26.12 '* ]]; then
       return
     fi
     [[ $arch != x64 ]] || arch=amd64
@@ -98,7 +101,7 @@ prepare_tools() {
     digest=$(python3 -c 'import json,sys; print(next(f["sha256"] for r in json.load(open(sys.argv[1])) for f in r["files"] if f["filename"] == sys.argv[2]))' "$work/go-downloads.json" "$archive")
     curl -fsSL "$source/$archive" -o "$work/toolchain.tar.gz"
     printf '%s  %s\n' "$digest" "$work/toolchain.tar.gz" | sha256sum -c -
-    tar -xzf "$work/toolchain.tar.gz" -C "$work/tools"
+    tar --no-same-owner --same-permissions -xzf "$work/toolchain.tar.gz" -C "$work/tools"
     ln -s ../go/bin/go "$work/tools/bin/go"
   fi
 }
@@ -115,7 +118,7 @@ prepare_panel_php() {
   [[ $version == 8.2 || $version == 8.3 ]] || die 'Panel requires PHP 8.2 or 8.3. Set NODEAEVOR_PHP_UNIT to the matching installed FPM unit.'
   php_bin="php$version"
   install_packages "$php_bin-cli" "$php_bin-fpm" "$php_bin-bcmath" "$php_bin-curl" "$php_bin-gd" \
-    "$php_bin-mbstring" "$php_bin-mysql" "$php_bin-xml" "$php_bin-zip" mariadb-client
+    "$php_bin-intl" "$php_bin-mbstring" "$php_bin-mysql" "$php_bin-xml" "$php_bin-zip" mariadb-client
   if ! command -v composer >/dev/null; then install_packages composer; fi
   ln -s "$(command -v "$php_bin")" "$work/tools/bin/php"
 }
@@ -133,6 +136,7 @@ checkout() {
 
 fresh_bootstrap() (
   local component=$1 version=$2
+  umask 022
   export GITHUB_SOURCE=9f87ad15293cc2ced54e1b80e2cd3fcf748036b0 SCRIPT_RELEASE=v1.4.0
   export GITHUB_BASE_URL=${bootstrap%/*} PANEL_MAJOR_VERSION=1
   if [[ $component == panel ]]; then export PTERODACTYL_PANEL_VERSION=$version
@@ -327,6 +331,7 @@ checkout "$component"
 printf 'Resolved %s source to %s\n' "$component" "$commit"
 prepare_tools "$arch"
 if [[ $component == panel ]]; then
+  install_packages build-essential zip
   (cd "$work/build"; as_builder yarn install --frozen-lockfile --non-interactive; as_builder yarn build:production)
   if [[ $action == fresh-panel ]]; then
     [[ $panel_path == /var/www/pterodactyl && ! -e $panel_path && ! -L $panel_path ]] || die 'Fresh Panel bootstrap needs the default unused install path.'
