@@ -91,6 +91,8 @@ fresh_bootstrap() (
 
 backup_db() {
   local dump=$1
+  # PHP evaluates these variables in the old application's bootstrap.
+  # shellcheck disable=SC2016
   (cd "$panel_path"; runuser -u "$web_user" -- php -r '
     require "vendor/autoload.php";
     $app = require "bootstrap/app.php";
@@ -168,7 +170,7 @@ replace_panel() {
   systemctl start "$queue_unit"
   systemctl is-active --quiet "$queue_unit"
   artisan "$panel_path" up
-  panel_phase=done
+  panel_phase='done'
   printf 'Panel migrated to %s. Recovery files: %s\n' "$commit" "$backup"
 }
 
@@ -190,7 +192,7 @@ replace_wings() {
   systemctl start "$wings_unit"
   sleep 2
   systemctl is-active --quiet "$wings_unit"
-  wings_phase=done
+  wings_phase='done'
   printf 'Wings started from %s. Recovery files: %s\n' "$commit" "$backup"
 }
 
@@ -229,6 +231,7 @@ if [[ ${1:-} == --help || ${1:-} == -h ]]; then usage; exit 0; fi
 plan=false
 if [[ ${1:-} == --plan ]]; then plan=true; shift; fi
 if (($# == 0)); then
+  choice=''
   ask $'1) Replace Panel\n2) Replace Wings\n3) Fresh Panel\n4) Fresh Wings\nSelection: ' choice
   case "$choice" in 1) set -- replace-panel;; 2) set -- replace-wings;; 3) set -- fresh-panel;; 4) set -- fresh-wings;; *) die 'Invalid selection.';; esac
 fi
@@ -258,6 +261,7 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 checkout "$component"
 printf 'Resolved %s source to %s\n' "$component" "$commit"
+confirmation=''
 ask "Type the first 12 characters of the reviewed commit to proceed: " confirmation
 [[ $confirmation == "${commit:0:12}" ]] || die 'Installation cancelled.'
 if [[ $component == panel ]]; then
