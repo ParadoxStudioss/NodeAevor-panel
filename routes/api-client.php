@@ -23,6 +23,7 @@ Route::get('/nodeaevor/notifications',[Client\NotificationCenterController::clas
 Route::post('/nodeaevor/notifications',[Client\NotificationCenterController::class,'change'])->middleware('throttle:30,1');
 Route::put('/nodeaevor/notifications/preferences',[Client\NotificationCenterController::class,'preferences'])->middleware('throttle:10,1');
 
+Route::get('/nodeaevor/staff/nodes/{id}', [Client\StaffInspectionController::class, 'node'])->whereNumber('id')->middleware('throttle:30,1');
 Route::get('/nodeaevor/staff/servers/{id}', [Client\StaffInspectionController::class, 'server'])->whereNumber('id');
 
 Route::prefix('/account')->middleware(AccountSubject::class)->group(function () {
@@ -37,6 +38,9 @@ Route::prefix('/account')->middleware(AccountSubject::class)->group(function () 
         ->middleware('throttle')
         ->name('api:client.account.update-email');
     Route::put('/password', [Client\AccountController::class, 'updatePassword'])->name('api:client.account.update-password');
+
+    Route::get('/workspace-preferences', [Client\WorkspacePreferencesController::class, 'show'])->middleware('throttle:20,1');
+    Route::put('/workspace-preferences', [Client\WorkspacePreferencesController::class, 'update'])->middleware('throttle:10,1');
 
     Route::get('/staff-credentials', [Client\StaffCredentialController::class, 'index']);
     Route::post('/staff-credentials', [Client\StaffCredentialController::class, 'create'])->middleware('throttle:6,1');
@@ -90,6 +94,11 @@ Route::group([
     Route::get('/resources', Client\Servers\ResourceUtilizationController::class)->name('api:client:server.resources');
     Route::get('/activity', Client\Servers\ActivityLogController::class)->name('api:client:server.activity');
 
+    Route::get('/console-snapshots', [Client\Servers\ConsoleSnapshotController::class, 'index'])->middleware('throttle:20,1');
+    Route::post('/console-snapshots', [Client\Servers\ConsoleSnapshotController::class, 'create'])->middleware('throttle:3,1');
+    Route::get('/console-snapshots/{snapshot}', [Client\Servers\ConsoleSnapshotController::class, 'show'])->whereUuid('snapshot')->middleware('throttle:20,1');
+    Route::delete('/console-snapshots/{snapshot}', [Client\Servers\ConsoleSnapshotController::class, 'destroy'])->whereUuid('snapshot')->middleware('throttle:6,1');
+
     Route::post('/command', [Client\Servers\CommandController::class, 'index']);
     Route::post('/power', [Client\Servers\PowerController::class, 'index']);
 
@@ -110,6 +119,12 @@ Route::group([
     Route::group(['prefix' => '/files'], function () {
         Route::get('/list', [Client\Servers\FileController::class, 'directory']);
         Route::get('/contents', [Client\Servers\FileController::class, 'contents']);
+        Route::get('/preview', Client\Servers\FilePreviewController::class)->middleware('throttle:20,1');
+        Route::get('/editor-snapshot', [Client\Servers\GuardedFileController::class, 'snapshot'])->middleware('throttle:60,1');
+        Route::post('/editor-search', [Client\Servers\GuardedFileController::class, 'search'])->middleware('throttle:30,1');
+        Route::get('/editor-history', [Client\Servers\GuardedFileController::class, 'history'])->middleware('throttle:20,1');
+        Route::get('/editor-history/{version}', [Client\Servers\GuardedFileController::class, 'version'])->whereUuid('version')->middleware('throttle:20,1');
+        Route::post('/editor-write', [Client\Servers\GuardedFileController::class, 'write'])->middleware('throttle:20,1');
         Route::get('/download', [Client\Servers\FileController::class, 'download']);
         Route::put('/rename', [Client\Servers\FileController::class, 'rename']);
         Route::post('/copy', [Client\Servers\FileController::class, 'copy']);
@@ -182,6 +197,9 @@ Route::group([
             ->post('/{backup}/restore', [Client\Servers\BackupController::class, 'restore']);
         Route::delete('/{backup}', [Client\Servers\BackupController::class, 'delete']);
     });
+
+    Route::get('/game-toolkit', [Client\Servers\GameToolkitController::class,'show'])->middleware('throttle:10,1');
+    Route::get('/game-toolkit/resources', [Client\Servers\GameToolkitController::class,'resources'])->middleware('throttle:10,1');
 
     Route::prefix('/minecraft')->middleware('throttle:10,1')->group(function () {
         Route::get('/capability',[Client\Servers\MinecraftPlanController::class,'capability']);

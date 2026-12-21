@@ -19,15 +19,18 @@ class DaemonPowerRepository extends DaemonRepository
      *
      * @throws DaemonConnectionException
      */
-    public function send(string $action): ResponseInterface
+    public function send(string $action, bool $strictTls = false): ResponseInterface
     {
         Assert::isInstanceOf($this->server, Server::class);
+        if($strictTls&&$this->node->scheme!=='https')throw new \RuntimeException('Verified HTTPS Wings is required.');
 
         try {
-            return $this->getHttpClient()->post(
+            $response = $this->getHttpClient()->post(
                 sprintf('/api/servers/%s/power', $this->server->uuid),
-                ['json' => ['action' => $action]]
+                ['json' => ['action' => $action]] + ($strictTls ? ['verify'=>true,'allow_redirects'=>false,'timeout'=>12,'connect_timeout'=>4] : [])
             );
+            if ($strictTls && $response->getStatusCode() !== 202) throw new \RuntimeException('Unexpected power response; acceptance is not confirmed.');
+            return $response;
         } catch (TransferException $exception) {
             throw new DaemonConnectionException($exception);
         }

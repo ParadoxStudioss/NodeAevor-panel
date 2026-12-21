@@ -5,6 +5,7 @@ namespace Pterodactyl\Services\NodeAevor\Permissions;
 final class StaffCredentialPolicy
 {
     public const PREFIX = 'na_staff_';
+    public const MCP_PREFIX = 'na_mcp_';
     public const MAX_MINUTES = 1440;
 
     public static function normalizeIp(?string $ip): ?string
@@ -14,9 +15,25 @@ final class StaffCredentialPolicy
         return inet_ntop(inet_pton($ip));
     }
 
-    public static function validToken(?string $secret): bool
+    public static function prefix(string $audience): string
     {
-        return is_string($secret) && preg_match('/\Ana_staff_[a-f0-9]{64}\z/', $secret) === 1;
+        return match($audience) {'staff'=>self::PREFIX, 'mcp'=>self::MCP_PREFIX, default=>throw new \InvalidArgumentException('Invalid audience.')};
+    }
+
+    public static function validToken(?string $secret, string $audience = 'staff'): bool
+    {
+        return in_array($audience,['staff','mcp'],true) && is_string($secret)
+            && preg_match('/\A'.self::prefix($audience).'[a-f0-9]{64}\z/', $secret) === 1;
+    }
+
+    public static function binding(object $target): string
+    {
+        return hash('sha256',implode(':',[(int)$target->id,(string)$target->uuid,(int)$target->owner_id,(int)$target->node_id,(int)$target->location_id]));
+    }
+
+    public static function powerAction(mixed $action): bool
+    {
+        return is_string($action) && in_array($action,['start','stop','restart'],true);
     }
 
     public static function usable(object $row, int $server, int $now, string $stamp, string $head, ?string $ip): bool

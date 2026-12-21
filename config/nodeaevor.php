@@ -2,7 +2,10 @@
 
 return [
     // Opt-in cutover: existing sessions require fresh login when enabled.
-    'roles' => ['inspection_enabled' => env('NODEAEVOR_STAFF_INSPECTION', false)],
+    'stage18' => ['game_toolkits'=>env('NODEAEVOR_GAME_TOOLKITS',false),'game_profiles'=>[],'mcp'=>env('NODEAEVOR_MCP',false),'mcp_power'=>env('NODEAEVOR_MCP_POWER',false)],
+    'stage06' => ['console_snapshots'=>env('NODEAEVOR_CONSOLE_SNAPSHOTS',false)],
+    'stage07' => ['file_history'=>env('NODEAEVOR_FILE_HISTORY',false)],
+    'roles' => ['inspection_enabled' => env('NODEAEVOR_STAFF_INSPECTION', false), 'customer_groups' => env('NODEAEVOR_CUSTOMER_GROUPS', false), 'scoped_power'=>env('NODEAEVOR_SCOPED_POWER',false)],
     'account' => [
         'external_identities' => env('NODEAEVOR_EXTERNAL_IDENTITIES', false),
         'passkeys' => env('NODEAEVOR_PASSKEYS', false),

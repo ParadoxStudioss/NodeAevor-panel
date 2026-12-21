@@ -34,6 +34,50 @@ class DaemonServerRepository extends DaemonRepository
         return json_decode($response->getBody()->__toString(), true);
     }
 
+    /** Bounded TLS-only server metrics for remote MCP; never forward full daemon/server configuration. */
+    public function mcpResources():array
+    {
+        Assert::isInstanceOf($this->server,Server::class);
+        if($this->node->scheme!=='https')throw new \RuntimeException('Verified HTTPS Wings is required.');
+        $response=$this->getHttpClient()->get('/api/servers/'.$this->server->uuid,[
+            'verify'=>true,'allow_redirects'=>false,'stream'=>true,'timeout'=>8,'connect_timeout'=>3,
+        ]);
+        if($response->getStatusCode()!==200)throw new \RuntimeException('Unexpected metrics response.');
+        $body=$response->getBody();$raw='';
+        try{
+            while(!$body->eof()&&strlen($raw)<=65536){
+                $chunk=$body->read(min(8192,65537-strlen($raw)));if($chunk===''&&!$body->eof())throw new \RuntimeException('Incomplete metrics.');
+                $raw.=$chunk;
+            }
+            if(strlen($raw)>65536||!$body->eof())throw new \RuntimeException('Metrics response exceeded limit.');
+            return json_decode($raw,true,12,JSON_THROW_ON_ERROR);
+        }finally{$body->close();}
+    }
+
+    /** Fetch a bounded copy of the existing daemon log tail, not an unbounded archive. */
+    public function consoleTail(): array
+    {
+        Assert::isInstanceOf($this->server, Server::class);
+        $response=$this->getHttpClient()->get('/api/servers/'.$this->server->uuid.'/logs',[
+            'query'=>['size'=>100], 'stream'=>true, 'allow_redirects'=>false, 'timeout'=>12, 'connect_timeout'=>4,
+        ]);
+        $body=$response->getBody();$raw='';
+        try {
+            while(!$body->eof() && strlen($raw)<=524288) {
+                $chunk=$body->read(min(65536,524289-strlen($raw)));
+                if($chunk===''&&!$body->eof())throw new \RuntimeException('Incomplete log response.');
+                $raw.=$chunk;
+            }
+            if(strlen($raw)>524288||!$body->eof())throw new \RuntimeException('Log response too large.');
+            $data=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
+            $lines=$data['data']??[];
+            if($lines===null)$lines=[];
+            if(!is_array($lines)||!array_is_list($lines)||count($lines)>500)throw new \RuntimeException('Invalid log response.');
+            foreach($lines as $line)if(!is_string($line))throw new \RuntimeException('Invalid log response.');
+            return array_slice($lines,-100);
+        } finally { $body->close(); }
+    }
+
     /** Bounded read-only Minecraft status observation, no caller-selected endpoint. */
     public function minecraftStatus(): ?array
     {

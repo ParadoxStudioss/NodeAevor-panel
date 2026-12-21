@@ -5,6 +5,9 @@ use Pterodactyl\Http\Controllers\Admin;
 use Pterodactyl\Http\Middleware\Admin\Servers\ServerInstalled;
 
 Route::get('/', [Admin\BaseController::class, 'index'])->name('admin.index');
+Route::get('/nodeaevor/mcp', [Admin\McpReviewController::class,'index'])->name('admin.nodeaevor.mcp');
+Route::post('/nodeaevor/mcp', [Admin\McpReviewController::class,'review'])->middleware('throttle:5,1')->name('admin.nodeaevor.mcp.review');
+Route::get('/nodeaevor/workspaces', Admin\WorkspaceDirectoryController::class)->name('admin.nodeaevor.workspaces');
 Route::get('/nodeaevor/public-status',[Admin\PublicStatusAdminController::class,'index'])->middleware('throttle:30,1')->name('admin.nodeaevor.public-status');
 Route::post('/nodeaevor/public-status',[Admin\PublicStatusAdminController::class,'change'])->middleware('throttle:6,1')->name('admin.nodeaevor.public-status.change');
 Route::get('/nodeaevor/communications',[Admin\CommunicationsController::class,'index'])->name('admin.nodeaevor.communications');
@@ -38,6 +41,8 @@ Route::post('/nodeaevor/brand/preview', [Admin\BrandStudioController::class, 'li
 Route::post('/nodeaevor/brand', [Admin\BrandStudioController::class, 'change'])->middleware('throttle:10,1')->name('admin.nodeaevor.brand.change');
 Route::get('/nodeaevor/roles', [Admin\RoleWorkspaceController::class, 'index'])->name('admin.nodeaevor.roles');
 Route::post('/nodeaevor/roles', [Admin\RoleWorkspaceController::class, 'change'])->middleware('throttle:6,1')->name('admin.nodeaevor.roles.change');
+Route::post('/nodeaevor/roles/customer-groups', [Admin\RoleWorkspaceController::class, 'customerGroups'])->middleware('throttle:6,1')->name('admin.nodeaevor.roles.groups');
+Route::post('/nodeaevor/roles/preview', [Admin\RoleWorkspaceController::class, 'preview'])->middleware('throttle:10,1')->name('admin.nodeaevor.roles.preview');
 Route::get('/nodeaevor/roles/audit', [Admin\RoleWorkspaceController::class, 'export'])->middleware('throttle:10,1')->name('admin.nodeaevor.roles.audit');
 
 /*
@@ -190,7 +195,7 @@ Route::group(['prefix' => 'nodes'], function () {
     Route::get('/view/{node:id}/configuration', [Admin\Nodes\NodeViewController::class, 'configuration'])->name('admin.nodes.view.configuration');
     Route::get('/view/{node:id}/allocation', [Admin\Nodes\NodeViewController::class, 'allocations'])->name('admin.nodes.view.allocation');
     Route::get('/view/{node:id}/servers', [Admin\Nodes\NodeViewController::class, 'servers'])->name('admin.nodes.view.servers');
-    Route::get('/view/{node:id}/system-information', Admin\Nodes\SystemInformationController::class);
+    Route::get('/view/{node:id}/system-information', Admin\Nodes\SystemInformationController::class)->name('admin.nodes.system-information')->middleware('throttle:120,1');
 
     Route::post('/new', [Admin\NodesController::class, 'store']);
     Route::post('/view/{node:id}/allocation', [Admin\NodesController::class, 'createAllocation']);

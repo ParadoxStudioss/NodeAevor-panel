@@ -49,6 +49,31 @@ class DaemonFileRepository extends DaemonRepository
         return $response->getBody()->__toString();
     }
 
+    /** Bounded streaming text read for the revision-aware editor. */
+    public function getBoundedEditorContent(string $path, int $limit): string
+    {
+        Assert::isInstanceOf($this->server, Server::class);
+        try {
+            $response = $this->getHttpClient()->get(sprintf('/api/servers/%s/files/contents', $this->server->uuid), [
+                'query'=>['file'=>$path], 'stream'=>true, 'allow_redirects'=>false, 'timeout'=>15, 'connect_timeout'=>5,
+            ]);
+            if ($response->getStatusCode() !== 200) throw new \RuntimeException('Unexpected file response.');
+            $body = $response->getBody();
+            try {
+                $raw = '';
+                while (!$body->eof() && strlen($raw) <= $limit) {
+                    $chunk = $body->read(min(65536, $limit + 1 - strlen($raw)));
+                    if ($chunk === '' && !$body->eof()) throw new \RuntimeException('Incomplete file read.');
+                    $raw .= $chunk;
+                }
+                if (strlen($raw) > $limit || !$body->eof()) throw new FileSizeTooLargeException();
+                return $raw;
+            } finally { $body->close(); }
+        } catch (TransferException $exception) {
+            throw new DaemonConnectionException($exception);
+        }
+    }
+
     /** Fixed path, bounded streaming read; the caller projects only safe gameplay fields. */
     public function getMinecraftProperties():string {
         Assert::isInstanceOf($this->server,Server::class);
@@ -100,6 +125,28 @@ class DaemonFileRepository extends DaemonRepository
         }
 
         return json_decode($response->getBody(), true);
+    }
+
+    /** Bounded directory metadata for an operator-reviewed game profile. */
+    public function getBoundedGameDirectory(string $path): array
+    {
+        Assert::isInstanceOf($this->server, Server::class);
+        $response=$this->getHttpClient()->get('/api/servers/'.$this->server->uuid.'/files/list-directory',[
+            'query'=>['directory'=>$path],'stream'=>true,'timeout'=>6,'connect_timeout'=>3,'allow_redirects'=>false,'verify'=>true,
+        ]);
+        if($response->getStatusCode()!==200)throw new \RuntimeException('Unexpected directory response.');
+        $body=$response->getBody();$raw='';
+        try {
+            while(!$body->eof()&&strlen($raw)<=524288){
+                $chunk=$body->read(min(65536,524289-strlen($raw)));
+                if($chunk===''&&!$body->eof())throw new \RuntimeException('Incomplete directory response.');
+                $raw.=$chunk;
+            }
+            abort_unless(strlen($raw)<=524288&&$body->eof(),422,'Directory exceeds inventory limit.');
+            $data=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+            abort_unless(is_array($data)&&array_is_list($data),502,'Invalid directory response.');
+            return $data;
+        } finally {$body->close();}
     }
 
     /**

@@ -30,6 +30,7 @@
         "i18next": "26.3.4",
         "i18next-http-backend": "4.0.4",
         "i18next-multiload-backend-adapter": "^2.3.0",
+        "js-yaml": "4.3.3",
         "pathe": "^2.0.3",
         "qrcode.react": "^1.0.1",
         "react": "^16.14.0",

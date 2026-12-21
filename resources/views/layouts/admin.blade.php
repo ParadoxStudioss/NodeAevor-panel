@@ -26,7 +26,7 @@
             <![endif]-->
         @show
         @include('partials.nodeaevor.head')
-        <link rel="stylesheet" href="/nodeaevor/admin.css?v=3">
+        <link rel="stylesheet" href="/nodeaevor/admin.css?v=5">
         <script defer src="/nodeaevor/admin.js?v=2"></script>
         @if(config('nodeaevor.stage13.enabled'))<script defer src="/nodeaevor/admin-notifications.js?v=1"></script>@endif
     </head>
@@ -70,6 +70,9 @@
             <aside class="main-sidebar">
                 <section class="sidebar">
                     <ul class="sidebar-menu">
+                        <li class="header">NODEAEVOR</li>
+                        <li><a href="{{ route('admin.nodeaevor.workspaces') }}"><i class="fa fa-th-large"></i> <span>Workspaces</span></a></li>
+                        @if(config('nodeaevor.stage09.staff_overview'))<li><a href="{{ route('nodeaevor.staff.overview') }}"><i class="fa fa-dashboard"></i> <span>Staff inventory</span></a></li>@endif
                         <li class="header">BASIC ADMINISTRATION</li>
                         @if(\Pterodactyl\Services\NodeAevor\Stage14\Incidents::enabled())<li><a href="{{ route('nodeaevor.staff.incidents') }}"><i class="fa fa-exclamation-triangle"></i> <span>Incidents</span></a></li>@endif
                         @if(config('nodeaevor.stage15.enabled'))<li><a href="{{ route('admin.nodeaevor.public-status') }}"><i class="fa fa-signal"></i> <span>Public status</span></a></li>@endif
@@ -97,6 +100,7 @@
                         @endif
                         @if(config('nodeaevor.stage09.admin_operations'))<li><a href="{{ route('admin.nodeaevor.staff-accounts') }}"><i class="fa fa-users"></i> <span>Staff accounts</span></a></li>@endif
                         @if(config('nodeaevor.stage09.admin_operations'))<li><a href="{{ route('admin.nodeaevor.operations') }}"><i class="fa fa-clock-o"></i> <span>Administrative operations</span></a></li>@endif
+                        @if(config('nodeaevor.stage18.mcp'))<li><a href="{{ route('admin.nodeaevor.mcp') }}"><i class="fa fa-plug"></i> <span>MCP integrations</span></a></li>@endif
                         @if(config('nodeaevor.stage09.module_manager'))<li><a href="{{ route('admin.nodeaevor.modules') }}"><i class="fa fa-puzzle-piece"></i> <span>Modules</span></a></li>@endif
                         @if(config('nodeaevor.stage09.templates_enabled'))<li><a href="{{ route('admin.nodeaevor.templates') }}"><i class="fa fa-cubes"></i> <span>Provisioning templates</span></a></li>@endif
                         @if(config('nodeaevor.stage09.settings_audit'))<li><a href="{{ route('admin.nodeaevor.settings-history') }}"><i class="fa fa-history"></i> <span>Settings history</span></a></li>@endif

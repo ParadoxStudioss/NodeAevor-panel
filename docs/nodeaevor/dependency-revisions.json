@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "purpose": "Pinned security remediation and exact React 16 renderer alignment; original manifest unchanged",
-  "status": "RENDERER_COMPATIBILITY_CANDIDATE_CI_PENDING",
+  "status": "RECOVERY_CONTINUATION_CANDIDATE",
   "evidence": {
     "composer": "https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49533173241",
     "frontend": "https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49534425534",
@@ -20,11 +20,11 @@
     },
     "package.json": {
       "upstream_sha256": "840d636e2ec77e4b6c020303b3cfd1b107248ad2ee68da2ab9beadb321e428c1",
-      "candidate_sha256": "d98368a16da0bff623c2a889662c482ce222157df685ef437ee6a7b448e309b6"
+      "candidate_sha256": "317b381e9d8e0153df3f9fc119b80bd5b4c1013b2ccaa7ebdf79aa94359f1d95"
     },
     "yarn.lock": {
       "upstream_sha256": "41bbc8c34d9f097d669952e5267a7eb139bc7382eaaf355c4cfd99ae1dd3fd9a",
-      "candidate_sha256": "20718314592e41be36d174aa85614fc818746a38ac7f381a9dbd09b20696f49c"
+      "candidate_sha256": "c8804b3b54cb8e7503bb465e02c7850937ebb9fc64ab7f03f4fc3c879aa0dd2e"
     }
   }
 }

@@ -1,5 +1,6 @@
 import React from 'react';
 import MinecraftPlanner from './MinecraftPlanner';
+import GameToolkit from './GameToolkit';
 import TitledGreyBox from '@/components/elements/TitledGreyBox';
 import { ServerContext } from '@/state/server';
 import { useStoreState } from 'easy-peasy';
@@ -82,6 +83,7 @@ export default () => {
                     </Can>
                 </div>
             </div>
+            <Can action={'file.read-content'}><GameToolkit key={uuid}/></Can>
             <Can action={'minecraft.version'}><MinecraftPlanner key={uuid} /></Can>
         </ServerContentBlock>
     );

@@ -30,6 +30,10 @@ class Kernel extends ConsoleKernel
     {
         // https://laravel.com/docs/10.x/upgrade#redis-cache-tags
         $schedule->command('cache:prune-stale-tags')->hourly();
+        $schedule->call(fn()=>\Pterodactyl\Services\NodeAevor\Stage06\ConsoleSnapshots::prune())->hourly()->name('nodeaevor:console-snapshot-retention')->withoutOverlapping();
+        // Retention remains active even when the version feature is disabled.
+        $schedule->call(fn()=>\Pterodactyl\Services\NodeAevor\Stage07\FileHistory::prune())->hourly()->name('nodeaevor:file-history-retention')->withoutOverlapping();
+        $schedule->call(fn()=>\Pterodactyl\Services\NodeAevor\Stage18\McpApprovals::prune())->daily()->name('nodeaevor:mcp-retention')->withoutOverlapping();
         if (config('nodeaevor.roles.inspection_enabled')) {
             $schedule->call(fn () => app(\Pterodactyl\Services\NodeAevor\Permissions\StaffCredentialStore::class)->prune())->daily()->name('nodeaevor:prune-staff-credentials')->withoutOverlapping();
         }

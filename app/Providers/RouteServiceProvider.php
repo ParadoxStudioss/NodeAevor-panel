@@ -36,6 +36,7 @@ class RouteServiceProvider extends ServiceProvider
         Route::model('database', Database::class);
 
         $this->routes(function () {
+            Route::match(['get','post','delete'],'/mcp',\Pterodactyl\Http\Controllers\Api\McpController::class)->middleware('throttle:30,1')->name('nodeaevor.mcp');
             // Public status is stateless: no session, authentication, cookies or client API middleware.
             Route::prefix('status')->name('nodeaevor.status.')->group(function () {
                 $controller = \Pterodactyl\Http\Controllers\Base\PublicStatusController::class;
@@ -92,9 +93,11 @@ class RouteServiceProvider extends ServiceProvider
 
             Route::get('/api/nodeaevor/v1/metrics', [\Pterodactyl\Http\Controllers\Admin\NodeMonitoringController::class,'export'])->middleware('throttle:30,1');
 
-            // Dedicated read-only credential API; never authenticate these credentials as legacy API keys.
+            // Dedicated scoped credential API; never authenticate these credentials as legacy API keys.
             Route::get('/api/nodeaevor/v1/servers/{id}', [\Pterodactyl\Http\Controllers\Api\Client\StaffCredentialController::class, 'inspect'])
                 ->whereNumber('id')->middleware('throttle:api.client');
+
+            Route::post('/api/nodeaevor/v1/servers/{id}/power', [\Pterodactyl\Http\Controllers\Api\Client\StaffCredentialController::class, 'power'])->whereNumber('id')->middleware('throttle:6,1');
 
             Route::post('/api/nodeaevor/v1/enroll/{id}', \Pterodactyl\Http\Controllers\Api\Remote\NodeEnrollmentController::class)->whereNumber('id')->middleware('throttle:6,1');
 
