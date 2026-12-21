@@ -38,7 +38,6 @@ wings_config=${NODEAEVOR_WINGS_CONFIG:-/etc/pterodactyl/config.yml}
 web_user=${NODEAEVOR_WEB_USER:-www-data}
 queue_unit=${NODEAEVOR_QUEUE_UNIT:-pteroq.service}
 wings_unit=${NODEAEVOR_WINGS_UNIT:-wings.service}
-build_user=${NODEAEVOR_BUILD_USER:-nobody}
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null || die "Required executable unavailable: $1"; }
@@ -61,7 +60,6 @@ HELP
 }
 
 ask() { printf '%s' "$1" >/dev/tty; IFS= read -r "$2" </dev/tty; }
-as_builder() { runuser -u "$build_user" -- env HOME="$work/home" PATH="$PATH" "$@"; }
 artisan() { (cd "$1"; shift; runuser -u "$web_user" -- "$(command -v php)" artisan "$@"); }
 
 install_packages() (
@@ -71,12 +69,12 @@ install_packages() (
 
 prepare_tools() {
   local arch=$1 archive digest source
-  # Executable directories must be traversable by the build account.
+  # The Panel service account uses the selected PHP binary during migration.
   install -d -m 0755 "$work/tools" "$work/tools/bin"
   chmod 0711 "$work"
   export PATH="$work/tools/bin:$PATH"
   if [[ $component == panel ]]; then
-    if ! as_builder node -e 'process.exit(+process.versions.node.split(".")[0] < 22 ? 1 : 0)' >/dev/null 2>&1 || ! as_builder npm --version >/dev/null 2>&1; then
+    if ! node -e 'process.exit(+process.versions.node.split(".")[0] < 22 ? 1 : 0)' >/dev/null 2>&1 || ! npm --version >/dev/null 2>&1; then
       source=https://nodejs.org/dist/latest-v22.x
       curl -fsSL "$source/SHASUMS256.txt" -o "$work/node-checksums"
       read -r digest archive < <(awk -v suffix="-linux-$arch.tar.xz" 'index($2,suffix) && $2 ~ /^node-v[0-9.]+-linux-(x64|arm64)\.tar\.xz$/ {print $1, $2; exit}' "$work/node-checksums")
@@ -87,12 +85,12 @@ prepare_tools() {
     # Debian's cmdtest also provides a command called yarn. Use the private
     # package for both the top-level build and any nested yarn invocations.
     local yarn_dir="$work/home/yarn"
-    as_builder npm install --prefix "$yarn_dir" --cache "$work/home/npm-cache" \
+    npm install --prefix "$yarn_dir" --cache "$work/home/npm-cache" \
       --no-audit --no-fund --ignore-scripts yarn@1.22.22
     ln -s "$yarn_dir/node_modules/.bin/yarn" "$work/tools/bin/yarn"
-    [[ $(as_builder "$work/tools/bin/yarn" --version) == 1.22.22 ]] || die 'Yarn 1.22.22 is unavailable to the build account.'
+    [[ $("$work/tools/bin/yarn" --version) == 1.22.22 ]] || die 'Yarn 1.22.22 is unavailable.'
   else
-    if [[ $(as_builder env GOTOOLCHAIN=local go version 2>/dev/null || true) == 'go version go1.26.12 '* ]]; then
+    if [[ $(GOTOOLCHAIN=local go version 2>/dev/null || true) == 'go version go1.26.12 '* ]]; then
       return
     fi
     [[ $arch != x64 ]] || arch=amd64
@@ -131,7 +129,6 @@ checkout() {
   commit=$(git -C "$work/source" rev-parse --verify 'FETCH_HEAD^{commit}')
   mkdir "$work/build" "$work/home"
   git -C "$work/source" archive "$commit" | tar -xf - -C "$work/build"
-  chown -R "$build_user" "$work/build" "$work/home"
   chmod 0711 "$work"
 }
 
@@ -194,7 +191,11 @@ replace_panel() {
   systemctl is-active --quiet "$queue_unit" || die "Queue service must be active: $queue_unit"
   systemctl is-active --quiet "$php_unit" || die "PHP service must be active: $php_unit"
 
-  (cd "$work/build"; as_builder composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts; as_builder composer check-platform-reqs --no-dev)
+  (cd "$work/build"
+    export COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_HOME="$work/home/composer"
+    composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+    composer check-platform-reqs --no-dev
+  )
   backup=$(mktemp -d -- "${panel_path}.nodeaevor-backup.XXXXXXXX")
   prepared="$backup/replacement"
   mkdir "$prepared"
@@ -316,7 +317,6 @@ source /etc/os-release
 case $(uname -m) in x86_64) arch=x64;; aarch64) arch=arm64;; *) die 'Supported architectures are amd64 and arm64.';; esac
 need flock
 need systemctl
-[[ $(id -u "$build_user") != 0 ]] || die 'The build account must be unprivileged.'
 exec 9>/run/lock/nodeaevor-installer.lock
 flock -n 9 || die 'Another NodeAevor installation is running.'
 work=$(mktemp -d /var/tmp/nodeaevor-install.XXXXXXXX)
@@ -334,9 +334,9 @@ prepare_tools "$arch"
 if [[ $component == panel ]]; then
   install_packages build-essential zip
   (cd "$work/build"
-    as_builder "$work/tools/bin/yarn" install --frozen-lockfile --non-interactive \
+    "$work/tools/bin/yarn" install --frozen-lockfile --non-interactive \
       --cache-folder "$work/home/yarn-cache"
-    as_builder "$work/tools/bin/yarn" run build:production
+    "$work/tools/bin/yarn" run build:production
   )
   [[ -s $work/build/public/assets/manifest.json ]] || die 'The Panel build did not generate its asset manifest.'
   if [[ $action == fresh-panel ]]; then
@@ -347,7 +347,7 @@ if [[ $component == panel ]]; then
   replace_panel
 else
   need go
-  (cd "$work/build"; as_builder env CGO_ENABLED=0 go build -mod=readonly -trimpath -o wings-nodeaevor .)
+  (cd "$work/build"; CGO_ENABLED=0 go build -mod=readonly -trimpath -o wings-nodeaevor .)
   if [[ $action == fresh-wings ]]; then
     [[ $wings_bin == /usr/local/bin/wings && $wings_config == /etc/pterodactyl/config.yml && ! -e $wings_bin && ! -e $wings_config ]] || die 'Fresh Wings bootstrap needs the default unused binary and configuration paths.'
     fresh_bootstrap wings v1.13.6
