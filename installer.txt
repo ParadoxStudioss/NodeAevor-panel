@@ -255,9 +255,18 @@ replace_panel() {
   panel_phase=migration
   artisan "$panel_path" migrate --force
   artisan "$panel_path" migrate:status
-  systemctl reload-or-restart "$php_unit"
+  if [[ ${mode:-replace} == fresh ]]; then
+    systemctl reload-or-restart "$php_unit"
+  else
+    systemctl restart "$php_unit"
+  fi
   artisan "$panel_path" queue:restart
-  systemctl start "$queue_unit"
+  if [[ ${mode:-replace} == fresh ]]; then
+    systemctl start "$queue_unit"
+  else
+    systemctl restart "$queue_unit"
+  fi
+  systemctl is-active --quiet "$php_unit"
   systemctl is-active --quiet "$queue_unit"
   artisan "$panel_path" up
   record_version "$panel_path/version.txt"
