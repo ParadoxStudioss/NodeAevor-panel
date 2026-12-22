@@ -31,7 +31,7 @@ return [
     |
     */
 
-    'lifetime' => env('SESSION_LIFETIME', 720),
+    'lifetime' => (int) env('SESSION_LIFETIME', env('NODEAEVOR_TRACKED_SESSIONS', false) ? 10080 : 720),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
@@ -168,7 +168,7 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    'secure' => env('SESSION_SECURE_COOKIE', env('NODEAEVOR_TRACKED_SESSIONS', false) ? true : null),
 
     /*
     |--------------------------------------------------------------------------

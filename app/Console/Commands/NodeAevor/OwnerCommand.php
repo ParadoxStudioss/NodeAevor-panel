@@ -3,6 +3,7 @@
 namespace Pterodactyl\Console\Commands\NodeAevor;
 
 use Illuminate\Console\Command;
+use Pterodactyl\Models\User;
 use Pterodactyl\Services\NodeAevor\OwnershipService;
 
 final class OwnerCommand extends Command
@@ -20,6 +21,18 @@ final class OwnerCommand extends Command
             case 'status':
                 $state = $owners->locked(fn ($state) => $state);
                 $this->table(['State', 'Owner account ID', 'Revision'], [[$state->state, $state->owner_id ?? 'Not selected', $state->revision]]);
+                $owner = $state->owner_id ? User::query()->find($state->owner_id) : null;
+                if ($owner) {
+                    $this->line('Designated Owner: ' . $owner->username);
+                    $this->line('Administrator: ' . ($owner->root_admin ? 'yes' : 'no'));
+                    $this->line('Two-factor authentication: ' . ($owner->use_totp ? 'enabled' : 'disabled'));
+                }
+                $this->line('Tracked sessions: ' . (config('nodeaevor.sessions.enabled') ? 'enabled' : 'disabled'));
+                $this->line('Secure session cookie: ' . (config('session.secure') === true ? 'enabled' : 'disabled'));
+                $this->line('Session idle lifetime (minutes): ' . config('session.lifetime'));
+                if (config('nodeaevor.sessions.enabled') && parse_url((string) config('app.url'), PHP_URL_SCHEME) !== 'https') {
+                    $this->warn('Set APP_URL to the HTTPS address users open in their browser. Tracked sessions require HTTPS.');
+                }
                 break;
             case 'recover':
                 $current = $this->positiveId($this->ask('Designated Owner numeric ID (see status)'));

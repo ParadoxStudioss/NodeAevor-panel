@@ -17,8 +17,11 @@ final class BrandStudioController extends Controller
     {
         abort_unless(config('nodeaevor.stage09.branding_studio'),404);
         $actor=$request->user();
-        abort_unless($actor && $actor->use_totp && $this->sessions->current($request,$actor),403);
+        abort_unless($actor,403);
         $this->roles->assertOwner($actor->id);
+        abort_unless($actor->use_totp,403,'Enable two-factor authentication on the designated Owner account.');
+        abort_unless(config('nodeaevor.sessions.enabled'),403,'Branding requires tracked sessions. Enable NODEAEVOR_TRACKED_SESSIONS and sign in over HTTPS.');
+        abort_unless($this->sessions->current($request,$actor),403,'The Owner needs an active browser session. Sign in with two-factor authentication over HTTPS.');
     }
     public function index(Request $request): \Illuminate\View\View
     {

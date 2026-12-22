@@ -13,8 +13,13 @@ final class RequireTrackedSession
     public function handle(Request $request, \Closure $next): mixed
     {
         if (!$this->sessions->enabled() || !$request->hasSession()) { return $next($request); }
-        if (!app()->environment('testing') && (!$request->isSecure() || config('session.secure') !== true)) {
-            abort(403, 'Tracked sessions require HTTPS and secure cookies.');
+        if (!app()->environment('testing')) {
+            if (!$request->isSecure()) {
+                return $this->forbidden($request, 'Open the Panel using its HTTPS address. Tracked sessions require HTTPS.');
+            }
+            if (config('session.secure') !== true) {
+                return $this->forbidden($request, 'Tracked sessions require secure cookies. Set SESSION_SECURE_COOKIE=true and clear the Panel configuration cache.');
+            }
         }
         $guard = Auth::guard('web');
         $user = $guard->user();
@@ -25,5 +30,12 @@ final class RequireTrackedSession
         return $request->expectsJson() || $request->is('api/*')
             ? response()->json(['errors' => [['detail' => 'Browser session expired. Sign in again.']]], 401)
             : redirect()->route('auth.login');
+    }
+
+    private function forbidden(Request $request, string $message): mixed
+    {
+        return $request->expectsJson() || $request->is('api/*')
+            ? response()->json(['errors' => [['detail' => $message]]], 403)
+            : response($message, 403, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 }
