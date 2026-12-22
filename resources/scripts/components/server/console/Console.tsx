@@ -12,13 +12,14 @@ import { usePermissions } from '@/plugins/usePermissions';
 import { theme as th } from 'twin.macro';
 import useEventListener from '@/plugins/useEventListener';
 import { debounce } from 'debounce';
-import { usePersistedState } from '@/plugins/usePersistedState';
+
 import { SocketEvent, SocketRequest } from '@/components/server/events';
 import classNames from 'classnames';
 import { ChevronDoubleRightIcon } from '@heroicons/react/solid';
 
 import 'xterm/css/xterm.css';
 import styles from './style.module.css';
+import { appendLog, exportLogs, filterLogs, LogLevel, LogLine, pinCommand, redact, compileSafePattern, filterPattern, newLogView, updateLogView } from '@/nodeaevor/consoleBuffer';
 
 const theme = {
     background: th`colors.black`.toString(),
@@ -56,26 +57,65 @@ export default () => {
     const TERMINAL_PRELUDE = '\u001b[1m\u001b[33mcontainer@pterodactyl~ \u001b[0m';
     const ref = useRef<HTMLDivElement>(null);
     const terminal = useMemo(() => new Terminal({ ...terminalProps }), []);
-    const fitAddon = new FitAddon();
-    const searchAddon = new SearchAddon();
-    const searchBar = new SearchBarAddon({ searchAddon });
-    const webLinksAddon = new WebLinksAddon();
-    const unicode11Addon = new Unicode11Addon();
-    const scrollDownHelperAddon = new ScrollDownHelperAddon();
+    const fitAddon = useMemo(() => new FitAddon(), []);
+    const searchAddon = useMemo(() => new SearchAddon(), []);
+    const searchBar = useMemo(() => new SearchBarAddon({ searchAddon }), [searchAddon]);
+    const webLinksAddon = useMemo(() => new WebLinksAddon(), []);
+    const unicode11Addon = useMemo(() => new Unicode11Addon(), []);
+    const scrollDownHelperAddon = useMemo(() => new ScrollDownHelperAddon(), []);
     const { connected, instance } = ServerContext.useStoreState((state) => state.socket);
     const [canSendCommands] = usePermissions(['control.console']);
-    const serverId = ServerContext.useStoreState((state) => state.server.data!.id);
     const isTransferring = ServerContext.useStoreState((state) => state.server.data!.isTransferring);
-    const [history, setHistory] = usePersistedState<string[]>(`${serverId}:command_history`, []);
+    const [history, setHistory] = useState<string[]>([]);
     const [historyIndex, setHistoryIndex] = useState(-1);
+    const container = useRef<HTMLDivElement>(null);
+    const commandInput = useRef<HTMLInputElement>(null);
+    const buffer = useRef<LogLine[]>([]);
+    const [snapshot, setSnapshot] = useState<LogLine[]>([]);
+    const [logViews, setLogViews] = useState(() => [newLogView(1)]);
+    const [activeLogView, setActiveLogView] = useState(1);
+    const nextLogView = useRef(2);
+    const currentLogView = logViews.find(v => v.id === activeLogView) || logViews[0];
+    const {level, query, regex} = currentLogView;
+    const changeView = (patch: Partial<Pick<typeof currentLogView,'level'|'query'|'regex'>>) => setLogViews(views => updateLogView(views,currentLogView.id,patch));
+    const [view, setView] = useState<'terminal' | 'logs'>('terminal');
+    const [paused, setPaused] = useState(false);
+    const [presets, setPresets] = useState<string[]>([]);
+    const [lastStatus, setLastStatus] = useState('Unknown');
+    const [fullscreenError, setFullscreenError] = useState('');
+    const [showExportWarning, setShowExportWarning] = useState(false);
+    // Secondary log viewer holds only the most recent bounded, masked lines in memory.
+    useEffect(() => {
+        if (paused || !connected || view !== 'logs') return;
+        setSnapshot(buffer.current.slice());
+        const timer = window.setInterval(() => setSnapshot(buffer.current.slice()), 500);
+        return () => window.clearInterval(timer);
+    }, [paused, connected, view]);
+    useEffect(() => {
+        if (!connected) { buffer.current = []; setSnapshot([]); setLastStatus('Unknown'); setPresets([]); setHistory([]); setHistoryIndex(-1); setLogViews([newLogView(1)]); setActiveLogView(1); setShowExportWarning(false); }
+    }, [connected]);
+    useEffect(() => { if (!canSendCommands) { setPresets([]); setHistory([]); setHistoryIndex(-1); } }, [canSendCommands]);
+    useEffect(() => () => { terminal.dispose(); }, [terminal]);
+    const pattern = useMemo(() => regex ? compileSafePattern(query) : null, [regex,query]);
+    const invalidPattern = regex && !!query && !pattern;
+    const filtered = useMemo(() => invalidPattern ? [] : pattern ? filterPattern(snapshot,level,pattern) : filterLogs(snapshot,level,query), [snapshot,level,query,pattern,invalidPattern]);
+    const exportVisible = () => {
+        if (!connected || !showExportWarning) return;
+        const url = URL.createObjectURL(new Blob([exportLogs(filtered)], {type:'text/plain;charset=utf-8'}));
+        const link = document.createElement('a'); link.href = url; link.download = 'nodeaevor-console.txt'; link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setShowExportWarning(false);
+    };
     // SearchBarAddon has hardcoded z-index: 999 :(
     const zIndex = `
     .xterm-search-bar__addon {
         z-index: 10;
     }`;
 
-    const handleConsoleOutput = (line: string, prelude = false) =>
+    const handleConsoleOutput = (line: string, prelude = false) => {
+        appendLog(buffer.current, line);
         terminal.writeln((prelude ? TERMINAL_PRELUDE : '') + line.replace(/(?:\r\n|\r|\n)$/im, '') + '\u001b[0m');
+    };
 
     const handleTransferStatus = (status: string) => {
         switch (status) {
@@ -86,13 +126,17 @@ export default () => {
         }
     };
 
-    const handleDaemonErrorOutput = (line: string) =>
-        terminal.writeln(
-            TERMINAL_PRELUDE + '\u001b[1m\u001b[41m' + line.replace(/(?:\r\n|\r|\n)$/im, '') + '\u001b[0m'
-        );
+    const handleDaemonErrorOutput = (line: string) => {
+        appendLog(buffer.current, line, 'error');
+        terminal.writeln(TERMINAL_PRELUDE + '\u001b[1m\u001b[41m' + line.replace(/(?:\r\n|\r|\n)$/im, '') + '\u001b[0m');
+    };
 
-    const handlePowerChangeEvent = (state: string) =>
-        terminal.writeln(TERMINAL_PRELUDE + 'Server marked as ' + state + '...\u001b[0m');
+    const handlePowerChangeEvent = (state: string) => {
+        const known = ['offline','starting','running','stopping'].includes(state) ? state : 'Unknown';
+        setLastStatus(known);
+        appendLog(buffer.current, 'Server marked as ' + known, 'lifecycle');
+        terminal.writeln(TERMINAL_PRELUDE + 'Server marked as ' + known + '...\u001b[0m');
+    };
 
     const handleCommandKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'ArrowUp') {
@@ -114,8 +158,8 @@ export default () => {
         }
 
         const command = e.currentTarget.value;
-        if (e.key === 'Enter' && command.length > 0) {
-            setHistory((prevHistory) => [command, ...prevHistory!].slice(0, 32));
+        if (e.key === 'Enter' && command.length > 0 && connected && instance && canSendCommands) {
+            if (redact(command) === command && command.length <= 512) setHistory((prevHistory) => [command, ...prevHistory].slice(0, 32));
             setHistoryIndex(-1);
 
             instance && instance.send('send command', command);
@@ -199,18 +243,52 @@ export default () => {
     }, [connected, instance]);
 
     return (
-        <div className={classNames(styles.terminal, 'relative')}>
+        <div ref={container} className={classNames(styles.terminal, 'relative bg-neutral-900')}>
+            <div className={'flex flex-wrap gap-3 p-3 items-center text-sm'} aria-label={'Console tools'}>
+                <button type={'button'} aria-pressed={view === 'terminal'} onClick={() => { setView('terminal'); window.requestAnimationFrame(() => { if (terminal.element) fitAddon.fit(); }); }}>Live terminal</button>
+                <button type={'button'} aria-pressed={view === 'logs'} onClick={() => setView('logs')}>Filtered logs</button>
+                <button type={'button'} onClick={() => { if (document.fullscreenElement) document.exitFullscreen().catch(() => setFullscreenError('Unable to exit fullscreen.')); else if (container.current?.requestFullscreen) container.current.requestFullscreen().catch(() => setFullscreenError('Fullscreen is unavailable.')); else setFullscreenError('Fullscreen is unavailable.'); }}>Fullscreen</button>
+                <span role={'status'}>{connected ? lastStatus : 'Disconnected'}</span>
+                {fullscreenError && <span role={'alert'}>{fullscreenError}</span>}
+            </div>
+            {view === 'logs' && connected && <section className={'p-3'} aria-label={'Filtered session log'}>
+                <div className={'flex flex-wrap gap-3 mb-3'} aria-label={'Independent log views'}>
+                    {logViews.map(v => <span key={v.id}><button type={'button'} aria-pressed={currentLogView.id === v.id} onClick={() => { setActiveLogView(v.id); setShowExportWarning(false); }}>View {v.id}</button>{logViews.length > 1 && <button type={'button'} aria-label={`Close log view ${v.id}`} onClick={() => { const remaining = logViews.filter(x => x.id !== v.id); setLogViews(remaining); if(activeLogView === v.id) setActiveLogView(remaining[0].id); setShowExportWarning(false); }}> ×</button>}</span>)}
+                    <button type={'button'} disabled={logViews.length >= 5} onClick={() => { const id = nextLogView.current++; setLogViews(v => [...v,newLogView(id)]); setActiveLogView(id); setShowExportWarning(false); }}>New log view</button>
+                </div>
+                <div className={'flex flex-wrap gap-3 items-center mb-3'}>
+                    <label>Severity <select className={'bg-neutral-800'} value={level} onChange={e => changeView({level:e.currentTarget.value as LogLevel | 'all'})}>
+                        {['all','info','warning','error','lifecycle'].map(v => <option key={v} value={v}>{v}</option>)}
+                    </select></label>
+                    <label>Find <input className={'bg-neutral-800 p-1'} maxLength={120} value={query} onChange={e => changeView({query:e.currentTarget.value})} placeholder={regex ? 'Fixed-width pattern' : 'Literal text'}/></label>
+                    <label><input type={'checkbox'} checked={regex} onChange={e => changeView({regex:e.currentTarget.checked})}/> Safe regex subset</label>
+                    <button type={'button'} aria-pressed={paused} onClick={() => setPaused(v => !v)}>{paused ? 'Resume' : 'Pause view'}</button>
+                    <button type={'button'} onClick={() => { buffer.current = []; setSnapshot([]); }}>Clear view</button>
+                    <button type={'button'} onClick={() => setShowExportWarning(v => !v)}>Export visible logs</button>
+                </div>
+                {regex && <p className={'text-xs'}>Supports character classes, anchors, dot and character escapes; groups, alternation and repetition are disabled.</p>}
+                {invalidPattern && <p role={'alert'}>Unsupported or invalid pattern.</p>}
+                {showExportWarning && <div role={'alert'} className={'mb-2'}>Automatic masking is best-effort only. Review logs for secrets before sharing. <button type={'button'} onClick={exportVisible}>Download text</button> <button type={'button'} onClick={() => setShowExportWarning(false)}>Cancel</button></div>}
+                <p className={'text-xs text-neutral-400'}>{filtered.length} matching lines · last 500 received lines maximum · session only</p>
+                <pre className={'overflow-auto whitespace-pre-wrap break-words p-2 text-xs'} style={{maxHeight: '28rem'}} tabIndex={0}>{exportLogs(filtered) || 'No matching lines.'}</pre>
+            </section>}
             <SpinnerOverlay visible={!connected} size={'large'} />
             <div
+                style={view === 'logs' ? {display:'none'} : undefined}
                 className={classNames(styles.container, styles.overflows_container, { 'rounded-b': !canSendCommands })}
             >
                 <div className={'h-full'}>
                     <div id={styles.terminal} ref={ref} />
                 </div>
             </div>
+            {canSendCommands && connected && <div className={'flex flex-wrap gap-3 p-2 text-xs'}>
+                <button type={'button'} onClick={() => setPresets(p => pinCommand(p, commandInput.current?.value || ''))}>Pin typed command (session only; avoid secrets)</button>
+                {presets.map(command => <span key={command}><button type={'button'} onClick={() => { if (commandInput.current) { commandInput.current.value = command; commandInput.current.focus(); } }}>{command}</button> <button type={'button'} aria-label={'Remove preset'} onClick={() => setPresets(p => p.filter(v => v !== command))}>×</button></span>)}
+            </div>}
             {canSendCommands && (
                 <div className={classNames('relative', styles.overflows_container)}>
                     <input
+                        ref={commandInput}
                         className={classNames('peer', styles.command_input)}
                         type={'text'}
                         placeholder={'Type a command...'}

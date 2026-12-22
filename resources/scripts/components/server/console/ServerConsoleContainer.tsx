@@ -5,6 +5,7 @@ import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import isEqual from 'react-fast-compare';
 import Spinner from '@/components/elements/Spinner';
 import Features from '@feature/Features';
+import ConsoleSnapshots from './ConsoleSnapshots';
 import Console from '@/components/server/console/Console';
 import StatGraphs from '@/components/server/console/StatGraphs';
 import PowerButtons from '@/components/server/console/PowerButtons';
@@ -58,6 +59,7 @@ const ServerConsoleContainer = () => {
                     <StatGraphs />
                 </Spinner.Suspense>
             </div>
+            <ConsoleSnapshots />
             <Features enabled={eggFeatures} />
         </ServerContentBlock>
     );

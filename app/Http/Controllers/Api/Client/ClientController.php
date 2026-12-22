@@ -61,6 +61,16 @@ class ClientController extends ClientApiController
             $builder = $builder->whereIn('servers.id', $user->accessibleServers()->pluck('id')->all());
         }
 
+        // Optional personal view: never substitute this selection for the upstream membership filter.
+        try { $workspace = \Pterodactyl\Services\NodeAevor\Stage05\WorkspaceFilter::ids($request->query('workspace_ids')); }
+        catch (\InvalidArgumentException $e) { abort(422, 'Invalid workspace selection.'); }
+        if ($workspace !== null) {
+            $builder->whereIn('servers.uuid', $workspace);
+            if ($workspace && $request->query('workspace_order') === 'recent') {
+                $cases = implode(' ', array_map(fn ($index) => 'WHEN ? THEN '.(int)$index, array_keys($workspace)));
+                $builder->orderByRaw('CASE servers.uuid '.$cases.' ELSE '.count($workspace).' END', $workspace);
+            }
+        }
         $servers = $builder->paginate(min($request->query('per_page', 50), 100))->appends($request->query());
 
         return $this->fractal->transformWith($transformer)->collection($servers)->toArray();

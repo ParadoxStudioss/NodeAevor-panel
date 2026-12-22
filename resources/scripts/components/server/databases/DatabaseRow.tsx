@@ -183,19 +183,10 @@ export default ({ database, className }: Props) => {
                         <Button type={'button'} isSecondary disabled={snapshotBusy} onClick={async()=>{setSnapshotBusy(true);setSnapshotStatus('');try{const {data}=await http.post(`/api/client/servers/${uuid}/databases/${database.id}/snapshot/export`,null,{responseType:'blob'});const url=URL.createObjectURL(data);const link=document.createElement('a');link.href=url;link.download=`${database.name}-data.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setSnapshotStatus('Snapshot exported.');}catch{setSnapshotStatus('Snapshot unavailable or unsupported.');}finally{setSnapshotBusy(false);}}}>Export data</Button>
                         <Can action={'database.update'}>
                             <label css={tw`block mt-4 text-sm`}>Snapshot JSON<input type='file' accept='.json,application/json' onChange={e=>setSnapshotFile(e.target.files?.[0])}/></label>
-                            <label css={tw`block mt-2 text-sm`}>
-                                Type {database.name} to confirm an empty destination
-                                <Input value={snapshotConfirm} onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSnapshotConfirm(event.currentTarget.value)} />
-                            </label>
+                            <label css={tw`block mt-2 text-sm`}>Type {database.name} to confirm an empty destination<Input value={snapshotConfirm} onChange={(e: React.ChangeEvent<HTMLInputElement>)=>setSnapshotConfirm(e.target.value)}/></label>
                             <Button type={'button'} isSecondary disabled={snapshotBusy||snapshotConfirm!==database.name||!snapshotFile||snapshotFile.size>4194304} onClick={async()=>{if(!snapshotFile)return;setSnapshotBusy(true);setSnapshotStatus('');try{const {data}=await http.post(`/api/client/servers/${uuid}/databases/${database.id}/snapshot/restore`,await snapshotFile.text(),{headers:{'Content-Type':'application/json','X-Confirm-Database':database.name}});setSnapshotStatus(`${data.rows} rows restored.`);setSnapshotConfirm('');setSnapshotFile(undefined);}catch{setSnapshotStatus('Restore failed or is unconfirmed. Verify destination before retrying.');}finally{setSnapshotBusy(false);}}}>Restore data</Button>
-                            <label css={tw`block mt-4 text-sm`}>
-                                Destination database ID (same server)
-                                <Input value={copyTarget} onChange={(event: React.ChangeEvent<HTMLInputElement>) => setCopyTarget(event.currentTarget.value)} />
-                            </label>
-                            <label css={tw`block mt-2 text-sm`}>
-                                Exact empty destination database name
-                                <Input value={copyConfirm} onChange={(event: React.ChangeEvent<HTMLInputElement>) => setCopyConfirm(event.currentTarget.value)} />
-                            </label>
+                            <label css={tw`block mt-4 text-sm`}>Destination database ID (same server)<Input value={copyTarget} onChange={(e: React.ChangeEvent<HTMLInputElement>)=>setCopyTarget(e.target.value)}/></label>
+                            <label css={tw`block mt-2 text-sm`}>Exact empty destination database name<Input value={copyConfirm} onChange={(e: React.ChangeEvent<HTMLInputElement>)=>setCopyConfirm(e.target.value)}/></label>
                             <label css={tw`block mt-2 text-sm`}><input type='checkbox' checked={createSchema} onChange={e=>setCreateSchema(e.target.checked)}/> Create supported tables in an empty schema (DDL is not transactional)</label>
                             <Button type={'button'} isSecondary disabled={snapshotBusy||!copyTarget||!copyConfirm||copyTarget===database.id} onClick={async()=>{setSnapshotBusy(true);try{const {data}=await http.post(`/api/client/servers/${uuid}/databases/${database.id}/snapshot/copy`,{destination:copyTarget,confirm:copyConfirm,create_schema:createSchema});setSnapshotStatus(`${data.rows} rows copied; source preserved.`);setCopyTarget('');setCopyConfirm('');}catch{setSnapshotStatus('Copy failed or is unconfirmed. Source was not deleted.');}finally{setSnapshotBusy(false);}}}>Copy to destination database</Button>
                         </Can>

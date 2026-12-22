@@ -60,6 +60,35 @@ final class RoleWorkspaceController extends Controller
         return redirect()->route('admin.nodeaevor.roles')->with('status','Role workspace updated. Legacy authorization remains unchanged.');
     }
 
+    public function customerGroups(Request $request, RoleStore $roles, SessionRegistry $sessions): \Illuminate\Http\RedirectResponse
+    {
+        $actor=$request->user(); abort_unless($actor,403);
+        $roles->assertOwner($actor->id);
+        $v=$request->validate(['operation'=>'required|in:create,assign,remove','group_id'=>'nullable|integer|min:1','user_id'=>'nullable|integer|min:1','expected_group'=>'nullable|integer|min:1','name'=>'nullable|string|max:80','current_password'=>'required|string|max:4096','reviewed'=>'accepted']);
+        $sessions->stepUp($request,$actor,$v['current_password'],true);
+        try { $roles->changeCustomerGroup($actor->id,$v['operation'],isset($v['group_id'])?(int)$v['group_id']:null,isset($v['user_id'])?(int)$v['user_id']:null,isset($v['expected_group'])?(int)$v['expected_group']:null,$v['name']??null); }
+        catch (\InvalidArgumentException $e) { throw ValidationException::withMessages(['group_id'=>'Invalid customer group or membership request.']); }
+        return redirect()->route('admin.nodeaevor.roles')->with('status','Customer group changed. Scoped credentials must be reissued.');
+    }
+
+    /** Owner-only read-only preview: evaluate live role grants against authoritative target ancestry. */
+    public function preview(Request $request, RoleStore $roles, SessionRegistry $sessions): \Illuminate\View\View
+    {
+        $actor = $request->user();
+        abort_unless($actor && $actor->use_totp && $sessions->current($request, $actor), 403);
+        $roles->assertOwner($actor->id);
+        $v = $request->validate(['user_id'=>'required|integer|min:1','server_id'=>'required|integer|min:1',
+            'action'=>'required|string|max:100']);
+        $spec = \Pterodactyl\Services\NodeAevor\Permissions\PermissionCatalog::actions()[$v['action']] ?? null;
+        abort_unless($spec && $spec['required'] === ['server_id'], 422, 'Select a server-scoped non-file action.');
+        $subject = \Pterodactyl\Models\User::query()->findOrFail($v['user_id']);
+        $target = DB::table('servers as s')->join('nodes as n','s.node_id','=','n.id')->where('s.id',$v['server_id'])
+            ->select('s.id','s.node_id','n.location_id')->first();
+        abort_unless($target,404);
+        $decision = $roles->decide($subject,$v['action'],['server_id'=>(int)$target->id,'node_id'=>(int)$target->node_id,'location_id'=>(int)$target->location_id]);
+        return view('admin.nodeaevor.roles', $roles->workspace($actor->id) + ['preview'=>['user_id'=>(int)$subject->id,'server_id'=>(int)$target->id,'action'=>$v['action'],'decision'=>$decision,'legacy_admin'=>(bool)$subject->root_admin]]);
+    }
+
     public function export(Request $request, RoleStore $roles, SessionRegistry $sessions): \Illuminate\Http\JsonResponse
     {
         $actor = $request->user();

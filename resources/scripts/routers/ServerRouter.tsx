@@ -19,11 +19,13 @@ import { useLocation } from 'react-router';
 import ConflictStateRenderer from '@/components/server/ConflictStateRenderer';
 import PermissionRoute from '@/components/elements/PermissionRoute';
 import routes from '@/routers/routes';
+import { markRecent } from '@/nodeaevor/workspacePreferences';
 
 export default () => {
     const match = useRouteMatch<{ id: string }>();
     const location = useLocation();
 
+    const accountUuid = useStoreState((state) => state.user.data!.uuid);
     const rootAdmin = useStoreState((state) => state.user.data!.rootAdmin);
     const [error, setError] = useState('');
 
@@ -34,6 +36,8 @@ export default () => {
     const serverId = ServerContext.useStoreState((state) => state.server.data?.internalId);
     const getServer = ServerContext.useStoreActions((actions) => actions.server.getServer);
     const clearServerState = ServerContext.useStoreActions((actions) => actions.clearServerState);
+
+    useEffect(() => { if (uuid && id && !error) markRecent(`${accountUuid}:nodeaevor:workspace:v1`, uuid); }, [uuid, id, accountUuid, error]);
 
     const to = (value: string, url = false) => {
         if (value === '/') {

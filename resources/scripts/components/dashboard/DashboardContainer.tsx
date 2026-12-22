@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Server } from '@/api/server/getServer';
 import getServers from '@/api/getServers';
 import ServerRow from '@/components/dashboard/ServerRow';
@@ -10,29 +10,69 @@ import { usePersistedState } from '@/plugins/usePersistedState';
 import Switch from '@/components/elements/Switch';
 import tw from 'twin.macro';
 import useSWR from 'swr';
-import { PaginatedResult } from '@/api/http';
+import http, { PaginatedResult, httpErrorToHuman } from '@/api/http';
 import Pagination from '@/components/elements/Pagination';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import StatePanel from '@/components/nodeaevor/StatePanel';
+import { defaults, loadPreferences, persistPreferences, normalize, visibleServers, workspaceSelection, WorkspacePreferences, saveView, applyView } from '@/nodeaevor/workspacePreferences';
 
 export default () => {
     const { search } = useLocation();
     const defaultPage = Number(new URLSearchParams(search).get('page') || '1');
 
+    const [searchText,setSearchText] = useState('');
+    const [serverQuery,setServerQuery] = useState('');
     const [page, setPage] = useState(!isNaN(defaultPage) && defaultPage > 0 ? defaultPage : 1);
     const { clearFlashes, clearAndAddHttpError } = useFlash();
     const uuid = useStoreState((state) => state.user.data!.uuid);
     const rootAdmin = useStoreState((state) => state.user.data!.rootAdmin);
+    const preferencesKey = `${uuid}:nodeaevor:workspace:v1`;
+    const [preferences, setPreferences] = useState(() => loadPreferences(preferencesKey));
+    const [preferenceOwner, setPreferenceOwner] = useState(preferencesKey);
+    useEffect(() => { setPreferences(loadPreferences(preferencesKey)); setPreferenceOwner(preferencesKey); }, [preferencesKey]);
+    const prefs = preferenceOwner === preferencesKey ? preferences : defaults();
+    const updatePrefs = (fn: (value: WorkspacePreferences) => WorkspacePreferences) => {
+        setPreferences(previous => { const next = normalize(fn(preferenceOwner === preferencesKey ? previous : defaults())); persistPreferences(preferencesKey, next); return next; });
+        setPreferenceOwner(preferencesKey);
+    };
+    const [syncStatus, setSyncStatus] = useState('');
+    const [revision, setRevision] = useState<number|null>(null);
+    const [syncBusy, setSyncBusy] = useState(false);
+    const sync = async (direction: 'pull'|'push') => {
+        if (syncBusy) return;
+        setSyncBusy(true); setSyncStatus('');
+        try {
+            if (direction === 'pull') {
+                const {data} = await http.get('/api/client/account/workspace-preferences');
+                if (data.preferences !== null && window.confirm('Replace local workspace preferences with the saved account copy?')) {
+                    const value = normalize(data.preferences);
+                    setPreferences(value); persistPreferences(preferencesKey,value);
+                    setSyncStatus('Account preferences loaded.');
+                } else if (data.preferences === null) setSyncStatus('No account copy exists yet. Save preferences to sync this device.');
+                else {setSyncStatus('Local preferences unchanged.');return;}
+                setRevision(data.revision);
+            } else {
+                if (revision === null) {setSyncStatus('Load account preferences first to review their current revision.');return;}
+                const {data} = await http.put('/api/client/account/workspace-preferences',{revision,preferences:normalize(prefs)});
+                setRevision(data.revision); setSyncStatus('Preferences saved to your account.');
+            }
+        } catch (e) {setSyncStatus(httpErrorToHuman(e));}
+        finally {setSyncBusy(false);}
+    };
+    const [viewName, setViewName] = useState('');
+    const [inspector, setInspector] = useState<string | null>(null);
+    const inspectorButton = useRef<HTMLButtonElement | null>(null);
     const [showOnlyAdmin, setShowOnlyAdmin] = usePersistedState(`${uuid}:show_all_servers`, false);
 
+    const selection = workspaceSelection(prefs);
     const { data: servers, error, revalidate } = useSWR<PaginatedResult<Server>>(
-        ['/api/client/servers', showOnlyAdmin && rootAdmin, page],
-        () => getServers({ page, type: showOnlyAdmin && rootAdmin ? 'admin' : undefined })
+        ['/api/client/servers', uuid, showOnlyAdmin && rootAdmin, page, selection || '', prefs.view, serverQuery],
+        () => getServers({ page, query: serverQuery || undefined, type: showOnlyAdmin && rootAdmin ? 'admin' : undefined, workspace_ids: selection, workspace_order: prefs.view === 'recent' ? 'recent' : undefined })
     );
 
     useEffect(() => {
         setPage(1);
-    }, [showOnlyAdmin]);
+    }, [showOnlyAdmin, selection, prefs.view, serverQuery]);
 
     useEffect(() => {
         if (!servers) return;
@@ -53,12 +93,43 @@ export default () => {
         if (!error) clearFlashes('dashboard');
     }, [error]);
 
+    const inspected = !error && servers ? visibleServers(servers.items, prefs).find(server => server.uuid === inspector) : undefined;
+    useEffect(() => { setInspector(null); }, [uuid, page, selection, showOnlyAdmin]);
+    const closeInspector = () => { setInspector(null); inspectorButton.current?.focus(); };
     return (
         <PageContentBlock title={'Servers'} showFlashKey={'dashboard'}>
             <div className={'na-page-heading'}>
-                <div><small>Workspace</small><h1>Your servers</h1><p>Manage your available game servers and applications.</p></div>
-                <div className={'na-stat'}><small>Accessible in this view</small><strong>{servers ? servers.pagination.total : '—'}</strong></div>
+                <div><h1>Your servers</h1><p>Manage your game servers and applications.</p></div><button className='na-button' type='button' onClick={()=>revalidate()}>Refresh inventory</button>
+
             </div>
+            <form className="na-dashboard-search" onSubmit={e=>{e.preventDefault();setServerQuery(searchText.trim());setPage(1);}}>
+                <label htmlFor="na-server-search">Search servers</label><input id="na-server-search" type="search" value={searchText} maxLength={100} placeholder="Name, description or identifier" onChange={e=>setSearchText(e.currentTarget.value)}/><button type="submit" className="na-button">Search</button>{serverQuery&&<button type="button" className="na-button" onClick={()=>{setSearchText('');setServerQuery('');}}>Clear</button>}
+            </form>
+            <section className={'na-dashboard-controls mb-4'} aria-label={'Personal workspace preferences'}>
+                <div className={'flex flex-wrap items-center gap-3'}>
+                    <label>View <select className={'bg-neutral-800 p-2'} value={prefs.view} onChange={e => { const view = e.currentTarget.value as WorkspacePreferences['view']; updatePrefs(p => ({...p, view})); }}><option value={'all'}>All</option><option value={'favorites'}>Favorites</option><option value={'recent'}>Recent</option></select></label>
+                    <label>Layout <select className={'bg-neutral-800 p-2'} value={prefs.layout} onChange={e => { const layout = e.currentTarget.value as WorkspacePreferences['layout']; updatePrefs(p => ({...p, layout})); }}><option value={'list'}>List</option><option value={'grid'}>Grid</option></select></label>
+                    <label>Group <select className={'bg-neutral-800 p-2'} value={prefs.group} onChange={e => { const group = e.currentTarget.value; updatePrefs(p => ({...p, group})); }}><option value={''}>All groups</option>{Array.from(new Set(Object.values(prefs.groups))).map(group => <option key={group}>{group}</option>)}</select></label>
+                    <button type={'button'} onClick={() => updatePrefs(() => defaults())}>Reset preferences</button>
+                    {(['summary','navigation','inventory'] as const).map(widget => <label key={widget}><input type={'checkbox'} checked={prefs.widgets.includes(widget)} onChange={() => updatePrefs(p => ({...p, widgets: p.widgets.includes(widget) ? p.widgets.filter(x => x !== widget) : [...p.widgets, widget]}))}/> {widget}</label>)}
+                    {prefs.widgets.length > 1 && <button type={'button'} onClick={() => updatePrefs(p => ({...p, widgets:[...p.widgets].reverse()}))}>Swap widget order</button>}
+                </div>
+                <div className={'flex flex-wrap gap-3 mt-3 items-center'}>
+                    <label>Saved view name <input className={'bg-neutral-800 p-2'} value={viewName} maxLength={40} onChange={e => setViewName(e.currentTarget.value)}/></label>
+                    <button type={'button'} disabled={!viewName.trim()} onClick={() => { if (prefs.saved.some(v => v.name === viewName.trim()) && !window.confirm('Replace this saved view?')) return; updatePrefs(p => saveView(p,viewName)); setViewName(''); }}>Save current view</button>
+                    {prefs.saved.map(v => <span key={v.name}><button type={'button'} onClick={() => updatePrefs(p => applyView(p,v.name))}>{v.name}</button> <button type={'button'} aria-label={`Delete saved view ${v.name}`} onClick={() => updatePrefs(p => ({...p,saved:p.saved.filter(x => x.name !== v.name)}))}>×</button></span>)}
+                </div>
+                <p className={'text-xs text-neutral-400 mt-2'}>Personal views filter the authorized server inventory across pages. Preferences are stored locally; optionally sync them to your account.</p>
+                <div className="flex flex-wrap gap-3 mt-2 items-center"><button type="button" disabled={syncBusy} onClick={() => sync('pull')}>Load account preferences</button><button type="button" disabled={syncBusy || revision === null} onClick={() => sync('push')}>Save to account</button><span role="status">{syncStatus}</span></div>
+            </section>
+            <div className={'grid grid-cols-1 md:grid-cols-2 gap-3 mb-4'}>
+                {prefs.widgets.map(widget => widget === 'summary' ? <div key={widget} className={'na-stat'}><small>Accessible in this view</small><strong>{servers && !error ? servers.pagination.total : '—'}</strong></div> : widget === 'inventory' ? <div key={widget} className={'na-stat'}><small>Displayed on current page</small><strong>{servers && !error ? visibleServers(servers.items,prefs).length : '—'}</strong></div> : <div key={widget} className={'rounded bg-neutral-900 p-3 flex flex-wrap gap-4 items-center'}><Link to={'/account'}>Account</Link><Link to={'/account/notifications'}>Notifications</Link><Link to={'/account/api'}>API credentials</Link></div>)}
+            </div>
+            {inspected && <section className={'na-workspace-inspector mb-4 rounded bg-neutral-900 p-4'} aria-label={'Server inspector'} onKeyDown={e => { if(e.key === 'Escape') closeInspector(); }}>
+                <div className={'flex justify-between'}><h2 className={'text-lg'}>{inspected.name}</h2><button type={'button'} onClick={closeInspector} autoFocus>Close</button></div>
+                <p>{inspected.description || 'No description'}</p><p>Node: {inspected.node} · {inspected.isNodeUnderMaintenance ? 'Maintenance' : inspected.status || 'No administrative restriction reported'}</p>
+                <Link to={`/server/${inspected.id}`}>Open server workspace</Link>
+            </section>}
             {rootAdmin && (
                 <div css={tw`mb-2 flex justify-end items-center`}>
                     <p css={tw`uppercase text-xs text-neutral-400 mr-2`}>
@@ -71,8 +142,7 @@ export default () => {
                     />
                 </div>
             )}
-            {error && servers && <StatePanel title={'Server list may be stale'} description={'The last refresh failed. Previously loaded servers are shown below.'} retry={() => { revalidate(); }} />}
-            {error && !servers ? (
+            {error ? (
                 <StatePanel title={'Unable to load servers'} description={'Check your connection and try again.'} retry={() => { revalidate(); }} />
             ) : !servers ? (
                 <Spinner centered size={'large'} />
@@ -80,11 +150,23 @@ export default () => {
                 <Pagination data={servers} onPageSelect={setPage}>
                     {({ items }) =>
                         items.length > 0 ? (
-                            items.map((server, index) => (
-                                <ServerRow key={server.uuid} server={server} css={index > 0 ? tw`mt-2` : undefined} />
-                            ))
+                            <div className={prefs.layout === 'grid' ? 'grid grid-cols-1 xl:grid-cols-2 gap-3' : 'space-y-3'}>
+                                {visibleServers(items, prefs).map(server => (
+                                    <div key={server.uuid} className={'na-server-card min-w-0'}>
+                                        <div className={'na-server-actions flex flex-wrap items-center gap-3 mb-1 text-xs'}>
+                                            <button type={'button'} aria-expanded={inspector === server.uuid} onClick={e => { inspectorButton.current = e.currentTarget; setInspector(server.uuid); }}>Inspect</button>
+                                            <button type={'button'} aria-pressed={prefs.favorites.includes(server.uuid)} onClick={() => updatePrefs(p => ({...p, favorites: p.favorites.includes(server.uuid) ? p.favorites.filter(id => id !== server.uuid) : [server.uuid, ...p.favorites]}))}>{prefs.favorites.includes(server.uuid) ? '★ Favorite' : '☆ Favorite'}</button>
+                                            <label>Group <input className={'bg-neutral-800 px-2 py-1'} maxLength={40} defaultValue={prefs.groups[server.uuid] || ''} key={`${server.uuid}:${prefs.groups[server.uuid] || ''}`} onBlur={e => { const group = e.currentTarget.value; updatePrefs(p => ({...p, groups: {...p.groups, [server.uuid]: group}})); }}/></label>
+                                        </div>
+                                        <div onClick={() => updatePrefs(p => ({...p, recent: [server.uuid, ...p.recent.filter(id => id !== server.uuid)]}))} onKeyDown={e => { if (e.key === 'Enter') updatePrefs(p => ({...p, recent: [server.uuid, ...p.recent.filter(id => id !== server.uuid)]})); }}>
+                                            <ServerRow server={server} />
+                                        </div>
+                                    </div>
+                                ))}
+                                {visibleServers(items, prefs).length === 0 && <StatePanel title={'No matching servers'} description={'Change your personal view or group filter.'}/>}
+                            </div>
                         ) : (
-                            <StatePanel title={'No servers'} description={showOnlyAdmin ? 'There are no other servers to display.' : 'There are no servers associated with your account.'} />
+                            <StatePanel title={'No servers'} description={selection !== undefined ? 'No authorized servers match your personal filters.' : showOnlyAdmin ? 'There are no other servers to display.' : 'There are no servers associated with your account.'} />
                         )
                     }
                 </Pagination>

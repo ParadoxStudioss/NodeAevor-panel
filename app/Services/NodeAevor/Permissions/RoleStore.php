@@ -49,7 +49,23 @@ final class RoleStore
     {
         $tables = ['node_id'=>'nodes','location_id'=>'locations','server_id'=>'servers','user_id'=>'users'];
         foreach ($grants as $grant) {
-            foreach ($grant['scope'] as $dimension => $id) {
+            $scope = $grant['scope'];
+            if (isset($scope['customer_group_id']) && (!CustomerGroupScope::enabled() || !DB::table('nodeaevor_customer_groups')->where('id',$scope['customer_group_id'])->exists())) {
+                throw new \InvalidArgumentException('Unknown or disabled customer group scope.');
+            }
+            if (isset($scope['server_id'])) {
+                $server = DB::table('servers as s')->join('nodes as n', 's.node_id', '=', 'n.id')
+                    ->where('s.id', $scope['server_id'])->select('s.node_id', 'n.location_id')->first();
+                if (!$server || (isset($scope['node_id']) && (int) $server->node_id !== $scope['node_id'])
+                    || (isset($scope['location_id']) && (int) $server->location_id !== $scope['location_id'])) {
+                    throw new \InvalidArgumentException('Server scope ancestry does not match.');
+                }
+            }
+            if (isset($scope['node_id'], $scope['location_id']) && !DB::table('nodes')
+                ->where('id', $scope['node_id'])->where('location_id', $scope['location_id'])->exists()) {
+                throw new \InvalidArgumentException('Node scope ancestry does not match.');
+            }
+            foreach ($scope as $dimension => $id) {
                 if (isset($tables[$dimension]) && !DB::table($tables[$dimension])->where('id',$id)->exists()) {
                     throw new \InvalidArgumentException('A grant references an unknown scope target.');
                 }
@@ -59,7 +75,7 @@ final class RoleStore
 
     public function save(int $actor, ?int $id, int $revision, string $name, string $description, string $color, array $grants): int
     {
-        $definition = RoleDefinition::normalize($name, $description, $color, $grants);
+        $definition = RoleDefinition::normalize($name, $description, $color, $grants, CustomerGroupScope::enabled());
         return $this->owners->locked(function ($state) use ($actor,$id,$revision,$definition) {
             $this->owner($state,$actor);
             $this->verifyScopes($definition['grants']);
@@ -143,13 +159,46 @@ final class RoleStore
         });
     }
 
+    /** Group mutations share the Owner lock and role audit head, invalidating scoped tokens on every change. */
+    public function changeCustomerGroup(int $actor, string $op, ?int $group, ?int $user, ?int $expected, ?string $name): void
+    {
+        if (!CustomerGroupScope::enabled()) throw new AccessDeniedHttpException('Customer groups are disabled.');
+        $this->owners->locked(function ($state) use ($actor,$op,$group,$user,$expected,$name) {
+            $this->owner($state,$actor);
+            if ($op === 'create') {
+                if (!$name || !preg_match('/\A[\pL\pN ._-]{1,80}\z/u',$name) || DB::table('nodeaevor_customer_groups')->where('name',$name)->exists()) throw new \InvalidArgumentException('Invalid or duplicate group name.');
+                $group=(int) DB::table('nodeaevor_customer_groups')->insertGetId(['name'=>$name,'created_at'=>now(),'updated_at'=>now()]);
+                $this->audit($actor,0,'group.create',['group_id'=>$group,'name'=>$name]);
+                return;
+            }
+            if (!in_array($op,['assign','remove'],true) || !$user) throw new \InvalidArgumentException('Invalid group operation.');
+            $account=User::query()->lockForUpdate()->findOrFail($user);
+            if ($account->root_admin) throw new AccessDeniedHttpException('Administrator accounts are not customer group members.');
+            $membership=DB::table('nodeaevor_customer_group_members')->where('user_id',$user)->lockForUpdate()->first();
+            $before=$membership ? (int)$membership->group_id : null;
+            if ($before !== $expected) throw new ConflictHttpException('Customer membership changed; review again.');
+            if ($op==='assign') {
+                if (!$group || !DB::table('nodeaevor_customer_groups')->where('id',$group)->exists()) throw new \InvalidArgumentException('Unknown group.');
+                DB::table('nodeaevor_customer_group_members')->updateOrInsert(['user_id'=>$user],['group_id'=>$group]);
+            } else {
+                $group=null;
+                DB::table('nodeaevor_customer_group_members')->where('user_id',$user)->delete();
+            }
+            $this->audit($actor,0,'group.membership',['user_id'=>$user,'before'=>$before,'after'=>$group]);
+        });
+    }
+
     public function workspace(int $actor): array
     {
         $this->assertOwner($actor);
         return ['roles'=>DB::table('nodeaevor_roles')->orderBy('name')->paginate(20),
             'memberships'=>DB::table('nodeaevor_role_memberships')->orderBy('role_id')->orderBy('user_id')->limit(200)->get(),
             'events'=>DB::table('nodeaevor_role_events')->orderByDesc('id')->limit(50)->get(),
-            'catalog'=>PermissionCatalog::actions(), 'templates'=>PermissionCatalog::templates()];
+            'legacyAdmins'=>User::query()->where('root_admin',true)->orderBy('id')->limit(200)->get(['id','username','use_totp']),
+            'catalog'=>PermissionCatalog::actions(), 'templates'=>PermissionCatalog::templates(),
+            'customerGroupsEnabled'=>CustomerGroupScope::enabled(),
+            'customerGroups'=>CustomerGroupScope::enabled()?DB::table('nodeaevor_customer_groups')->orderBy('id')->limit(200)->get():collect(),
+            'customerMembers'=>CustomerGroupScope::enabled()?DB::table('nodeaevor_customer_group_members')->orderBy('user_id')->limit(200)->get():collect()];
     }
 
     public function grants(int $actor, int $now): array
@@ -178,6 +227,7 @@ final class RoleStore
         $fresh = User::query()->findOrFail($actor->id);
         $owner = $fresh->root_admin && DB::table('nodeaevor_ownership')->where('id',1)->where('state','claimed')->where('owner_id',$fresh->id)->exists();
         if (!$fresh->use_totp) { return ['allowed'=>false,'reason'=>'mfa_required']; }
-        return $this->policy->decide($owner,$owner ? [] : $this->grants($fresh->id,time()),$action,$trustedTarget,time());
+        $target = CustomerGroupScope::trustedTarget($action, $trustedTarget);
+        return $this->policy->decide($owner,$owner ? [] : $this->grants($fresh->id,time()),$action,$target,time());
     }
 }

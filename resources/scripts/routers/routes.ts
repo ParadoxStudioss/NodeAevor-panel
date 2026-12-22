@@ -21,6 +21,7 @@ import ServerActivityLogContainer from '@/components/server/ServerActivityLogCon
 //
 // These specific lazy loaded routes are to avoid loading in heavy screens
 // for the server dashboard when they're only needed for specific instances.
+const TabbedFileWorkspace = lazy(() => import('@/components/server/files/TabbedFileWorkspace'));
 const FileEditContainer = lazy(() => import('@/components/server/files/FileEditContainer'));
 const WorkflowDesigner = lazy(() => import('@/components/server/schedules/WorkflowDesigner'));
 const ScheduleEditContainer = lazy(() => import('@/components/server/schedules/ScheduleEditContainer'));
@@ -89,6 +90,7 @@ export default {
             name: 'Files',
             component: FileManagerContainer,
         },
+        { path: '/editor', permission: 'file.read-content', name: 'Tabbed editor', component: TabbedFileWorkspace },
         {
             path: '/files/:action(edit|new)',
             permission: 'file.*',

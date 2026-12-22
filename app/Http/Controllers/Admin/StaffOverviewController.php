@@ -17,12 +17,15 @@ final class StaffOverviewController extends Controller
         abort_unless($actor && $actor->use_totp && $sessions->current($request,$actor),403);
         $decision=$roles->decide($actor,'dashboard.read',[]);
         abort_unless($decision['allowed'],403);
-        $clauses=$decision['reason']==='designated_owner' ? [['global'=>true]] : StaffInventory::clauses($roles->grants($actor->id,time()),time());
+        $groups=\Pterodactyl\Services\NodeAevor\Permissions\CustomerGroupScope::enabled();
+        $clauses=$decision['reason']==='designated_owner' ? [['global'=>true]] : StaffInventory::clauses($roles->grants($actor->id,time()),time(),$groups);
         $query=DB::table('servers')->join('nodes','nodes.id','=','servers.node_id');
+        if ($groups) $query->leftJoin('nodeaevor_customer_group_members as cg','cg.user_id','=','servers.owner_id');
         if ($clauses!==[['global'=>true]]) {
-            $query->where(function($q) use($clauses){
+            $query->where(function($q) use($clauses,$groups){
                 $q->whereRaw('1 = 0');
                 $columns=['server_id'=>'servers.id','node_id'=>'servers.node_id','location_id'=>'nodes.location_id'];
+                if ($groups) $columns['customer_group_id']='cg.group_id';
                 foreach($clauses as $scope) $q->orWhere(function($inner)use($scope,$columns){foreach($scope as $key=>$id)$inner->where($columns[$key],$id);});
             });
         }

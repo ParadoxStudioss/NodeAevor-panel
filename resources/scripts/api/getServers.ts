@@ -5,6 +5,8 @@ interface QueryParams {
     query?: string;
     page?: number;
     type?: string;
+    workspace_ids?: string;
+    workspace_order?: 'recent';
 }
 
 export default ({ query, ...params }: QueryParams): Promise<PaginatedResult<Server>> => {

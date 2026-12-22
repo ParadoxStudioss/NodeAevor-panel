@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "purpose": "Pinned security remediation and exact React 16 renderer alignment; original manifest unchanged",
-  "status": "RECOVERY_CONTINUATION_CANDIDATE",
+  "status": "CUMULATIVE_BUILD_HOTFIX_CANDIDATE",
   "evidence": {
     "composer": "https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49533173241",
     "frontend": "https://github.com/ParadoxStudioss/NodeAevor-panel/actions/runs/49534425534",

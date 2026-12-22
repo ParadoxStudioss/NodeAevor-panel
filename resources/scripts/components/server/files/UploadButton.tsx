@@ -140,7 +140,7 @@ export default ({ className }: WithClassname) => {
 
                     onFileSubmission(e.currentTarget.files);
                     if (fileUploadInput.current) {
-                        fileUploadInput.current.files = null;
+                        fileUploadInput.current.value = '';
                     }
                 }}
                 multiple

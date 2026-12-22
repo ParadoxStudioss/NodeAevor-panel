@@ -19,8 +19,13 @@ function Sidebar({ rootAdmin, close }: { rootAdmin: boolean; close?: () => void 
         <Link to={'/'} onClick={close} style={{ textDecoration: 'none' }}><BrandMark /></Link>
         <div className={'na-nav-label'}>Workspace</div>
         <NavLink exact to={'/'} className={'na-nav-link'} onClick={close}><FontAwesomeIcon icon={faLayerGroup} />Servers</NavLink>
-        <NavLink to={'/account'} className={'na-nav-link'} onClick={close}><FontAwesomeIcon icon={faUser} />Account</NavLink>
-        {rootAdmin && <><div className={'na-nav-label'}>Management</div><a className={'na-nav-link'} href={'/admin'}><FontAwesomeIcon icon={faCogs} />Administration</a></>}
+        <NavLink exact to={'/account'} className={'na-nav-link'} onClick={close}><FontAwesomeIcon icon={faUser} />Account</NavLink>
+        <div className={'na-nav-label'}>Account security</div>
+        <NavLink to={'/account/sessions'} className={'na-nav-link'} onClick={close}>Sessions &amp; devices</NavLink>
+        <NavLink to={'/account/api'} className={'na-nav-link'} onClick={close}>API credentials</NavLink>
+        <NavLink to={'/account/ssh'} className={'na-nav-link'} onClick={close}>SSH keys</NavLink>
+        <NavLink to={'/account/activity'} className={'na-nav-link'} onClick={close}>Activity</NavLink>
+        {rootAdmin && <><div className={'na-nav-label'}>Management</div><a className={'na-nav-link'} href={'/admin'}><FontAwesomeIcon icon={faCogs} />Administration</a><a className={'na-nav-link'} href={'/admin/nodeaevor/workspaces'}>Feature workspaces</a></>}
         <div className={'na-sidebar-bottom'}><small>Based on Pterodactyl Panel</small></div>
     </nav>;
 }

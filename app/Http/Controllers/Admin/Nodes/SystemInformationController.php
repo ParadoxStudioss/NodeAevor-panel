@@ -29,6 +29,7 @@ class SystemInformationController extends Controller
 
         return new JsonResponse([
             'version' => $data['version'] ?? '',
+            'nodeaevor_metrics' => \Pterodactyl\Services\NodeAevor\Stage12\AdminNodeMetrics::for($node),
             'system' => [
                 'type' => Str::title($data['os'] ?? 'Unknown'),
                 'arch' => $data['architecture'] ?? '--',

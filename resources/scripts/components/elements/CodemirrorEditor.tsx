@@ -107,6 +107,7 @@ const EditorContainer = styled.div`
 
 export interface Props {
     style?: React.CSSProperties;
+    readOnly?: boolean;
     initialContent?: string;
     mode: string;
     filename?: string;
@@ -153,6 +154,7 @@ export default ({
     onContentSaved,
     onModeChanged,
     onContentChanged,
+    readOnly = false,
 }: Props) => {
     const [editor, setEditor] = useState<CodeMirror.Editor>();
 
@@ -200,6 +202,8 @@ export default ({
         editor && editor.setOption('mode', mode);
     }, [editor, mode]);
 
+    useEffect(() => { editor?.setOption('readOnly', readOnly); }, [editor, readOnly]);
+
     useEffect(() => {
         if (editor) {
             editor.setValue(initialContent || '');
@@ -212,12 +216,14 @@ export default ({
     useEffect(() => {
         if (!editor || !onContentChanged) return;
 
-        const onChange = () => onContentChanged(editor.getValue());
+        const onChange = (_: CodeMirror.Editor, change: CodeMirror.EditorChange) => {
+            if (change.origin !== 'setValue') onContentChanged(editor.getValue(initialContent?.includes('\r\n') ? '\r\n' : '\n'));
+        };
 
         editor.on('change', onChange);
 
         return () => editor.off('change', onChange);
-    }, [editor, onContentChanged]);
+    }, [editor, onContentChanged, initialContent]);
 
     useEffect(() => {
         if (!editor) {
@@ -225,13 +231,11 @@ export default ({
             return;
         }
 
-        editor.addKeyMap({
-            'Ctrl-S': () => onContentSaved(),
-            'Cmd-S': () => onContentSaved(),
-        });
-
-        fetchContent(() => Promise.resolve(editor.getValue()));
-    }, [editor, fetchContent, onContentSaved]);
+        const keys = { 'Ctrl-S': () => onContentSaved(), 'Cmd-S': () => onContentSaved() };
+        editor.addKeyMap(keys);
+        fetchContent(() => Promise.resolve(editor.getValue(initialContent?.includes('\r\n') ? '\r\n' : '\n')));
+        return () => editor.removeKeyMap(keys);
+    }, [editor, fetchContent, onContentSaved, initialContent]);
 
     return (
         <EditorContainer style={style}>

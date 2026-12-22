@@ -4,6 +4,7 @@ import { encodePathSegments } from '@/helpers';
 import { differenceInHours, format, formatDistanceToNow } from 'date-fns';
 import React, { memo } from 'react';
 import { FileObject } from '@/api/server/files/loadDirectory';
+import ImagePreview from './ImagePreview';
 import FileDropdownMenu from '@/components/server/files/FileDropdownMenu';
 import { ServerContext } from '@/state/server';
 import { NavLink, useRouteMatch } from 'react-router-dom';
@@ -62,6 +63,7 @@ const FileObjectRow = ({ file }: { file: FileObject }) => (
                     : formatDistanceToNow(file.modifiedAt, { addSuffix: true })}
             </div>
         </Clickable>
+        <ImagePreview file={file} />
         <FileDropdownMenu file={file} />
     </div>
 );

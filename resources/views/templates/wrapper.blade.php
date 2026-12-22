@@ -29,6 +29,7 @@
 
         @include('layouts.scripts')
     </head>
+    @php($clientReady = \Pterodactyl\Services\NodeAevor\ClientAssets::ready(public_path('assets')))
     <body class="na-client {{ $css['body'] ?? 'bg-neutral-50' }}">
         @section('content')
             @yield('above-container')
@@ -36,7 +37,12 @@
             @yield('below-container')
         @show
         @section('scripts')
-            {!! $asset->js('main.js') !!}
+            @unless(request()->query('basic') === '1')
+                @if($clientReady)
+                    {!! $asset->js('main.js') !!}
+                @endif
+            @endunless
+            <script defer src="/nodeaevor/client-recovery.js?v=1"></script>
         @show
     </body>
 </html>
