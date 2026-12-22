@@ -4,6 +4,34 @@
     const refresh = document.getElementById('na-node-refresh'), live = document.getElementById('na-node-live'), status = document.getElementById('na-node-refresh-state');
     if (!refresh || !live || !status) return;
     let pending = false;
+    let activeFilter = 'all';
+    const filters = document.querySelector('.na-fleet-filters');
+    const visibleStatus = document.getElementById('na-fleet-visible');
+    const empty = document.getElementById('na-fleet-empty');
+
+    function renderFilter() {
+        let visible = 0;
+        for (const node of nodes) {
+            const reachable = node.querySelector('[data-health-state]').dataset.healthState === 'ok';
+            node.hidden = activeFilter !== 'all' && (activeFilter === 'ok') !== reachable;
+            if (!node.hidden) visible++;
+        }
+        if (visibleStatus) visibleStatus.textContent = visible + ' of ' + nodes.length + ' on this page';
+        if (empty) empty.hidden = visible > 0;
+    }
+
+    if (filters && nodes.length) {
+        filters.hidden = false;
+        const buttons = filters.querySelectorAll('button[data-fleet-filter]');
+        for (const button of buttons) {
+            button.addEventListener('click', () => {
+                activeFilter = button.dataset.fleetFilter;
+                for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+                renderFilter();
+            });
+        }
+        renderFilter();
+    }
     function metrics(node, data) {
         for(const name of ['cpu','memory','filesystem']){
             const value=data?.[name],valid=typeof value==='number'&&Number.isFinite(value);
@@ -30,6 +58,7 @@
         // At most four concurrent requests; never disclose daemon authorization tokens.
         for(let i=0;i<nodes.length;i+=4) await Promise.all(nodes.slice(i,i+4).map(probe));
         status.textContent='Checked '+new Date().toLocaleTimeString();pending=false;refresh.disabled=false;
+        if (nodes.length) renderFilter();
     }
     refresh.onclick=update;update();setInterval(()=>{if(live.checked)update();},30000);
 })();

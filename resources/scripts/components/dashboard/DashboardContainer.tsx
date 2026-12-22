@@ -98,7 +98,20 @@ export default () => {
     const closeInspector = () => { setInspector(null); inspectorButton.current?.focus(); };
     return (
         <PageContentBlock title={'Servers'} showFlashKey={'dashboard'}>
-            <div className="na-page-heading na-inventory-hero">
+            <div
+                className="na-page-heading na-inventory-hero"
+                onPointerMove={event => {
+                    if (event.pointerType !== 'mouse') return;
+                    const hero = event.currentTarget;
+                    const bounds = hero.getBoundingClientRect();
+                    hero.style.setProperty('--na-pointer-x', `${event.clientX - bounds.left}px`);
+                    hero.style.setProperty('--na-pointer-y', `${event.clientY - bounds.top}px`);
+                }}
+                onPointerLeave={event => {
+                    event.currentTarget.style.removeProperty('--na-pointer-x');
+                    event.currentTarget.style.removeProperty('--na-pointer-y');
+                }}
+            >
                 <div><h1>Your servers</h1><p>Manage your game servers and applications.</p></div>
                 <button className="na-button na-primary-action" type="button" disabled={isValidating} onClick={() => revalidate()}>
                     {isValidating && <span className="na-refresh-spinner" aria-hidden="true" />}

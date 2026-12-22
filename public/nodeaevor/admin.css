@@ -37,6 +37,54 @@
 .na-admin .btn { border-radius: 5px; }
 .na-admin .btn-primary { background: #2459B9; border-color: #2459B9; }
 @media (max-width: 767px) { .na-admin .main-header .logo { width: 100%; } }
+
+.na-admin .na-fleet-hero {
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+    padding: clamp(24px, 4vw, 46px);
+    min-height: 164px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+    border-radius: 22px;
+    background: radial-gradient(ellipse at 87% 2%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 67%),
+        linear-gradient(125deg, var(--surface), var(--elevated));
+    animation: na-rise .5s cubic-bezier(.16, 1, .3, 1) both;
+}
+.na-fleet-hero::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 0 40%;
+    background-image:
+        linear-gradient(color-mix(in srgb, var(--accent) 23%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, var(--accent) 23%, transparent) 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: radial-gradient(ellipse at 84% 25%, #000a, transparent 72%);
+    animation: na-grid-in .9s cubic-bezier(.16, 1, .3, 1) both;
+}
+.na-admin .na-fleet-hero h2 { font-size: clamp(32px, 5vw, 56px); letter-spacing: -.06em; font-weight: 720; }
+.na-admin .na-fleet-hero p { max-width: 48ch; font-size: 14px; }
+.na-admin .na-fleet-hero .btn { border-radius: 10px; transition: transform .2s, box-shadow .2s; }
+.na-admin .na-fleet-hero .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 18px #0002; }
+.na-admin .na-fleet-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 16px; }
+.na-fleet-filters button { padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); transition: background .2s, transform .2s, border-color .2s; }
+.na-fleet-filters button:hover { transform: translateY(-2px); border-color: var(--accent); color: var(--text); }
+.na-fleet-filters button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 19%, var(--surface)); }
+#na-fleet-visible { margin-left: auto; color: var(--muted); font-size: 12px; }
+.na-admin .na-ops-summary article, .na-admin .na-node-grid .na-node-card { animation: na-rise .48s cubic-bezier(.16, 1, .3, 1) both; }
+.na-admin .na-ops-summary article:nth-child(2), .na-admin .na-node-card:nth-child(2) { animation-delay: 50ms; }
+.na-admin .na-ops-summary article:nth-child(3), .na-admin .na-node-card:nth-child(3) { animation-delay: 100ms; }
+.na-admin .na-ops-summary article:nth-child(4), .na-admin .na-node-card:nth-child(4) { animation-delay: 150ms; }
+.na-admin .na-node-grid .na-node-card {
+    border-radius: 18px;
+    background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--accent) 6%, var(--surface)));
+    transition: transform .26s, border-color .26s, box-shadow .26s;
+}
+.na-admin .na-node-grid .na-node-card:hover { transform: translateY(-4px); box-shadow: 0 18px 34px -19px color-mix(in srgb, var(--accent) 52%, transparent); }
+.na-node-state { transition: color .25s, border-color .25s, background .25s; }
+.na-node-state[data-health-state="ok"] { background: color-mix(in srgb, #39bd85 12%, transparent); }
+@media (prefers-reduced-motion: reduce) { .na-fleet-hero::before { animation: none; } }
+html[data-na-motion="off"] .na-fleet-hero::before { animation: none; }
 .na-admin-dialog { position: fixed; top: 10vh; max-height: 80vh; overflow: auto; margin: 0 auto; color: var(--text); z-index: 9999; }
 .na-admin-dialog::backdrop { background: rgba(8,10,14,.68); }
 .na-admin [hidden] { display: none !important; }

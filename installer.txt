@@ -228,8 +228,21 @@ replace_panel() {
   prepared="$backup/replacement"
   mkdir "$prepared"
   tar -C "$work/build" --exclude=node_modules --exclude=storage --exclude=.env.ci -cf - . | tar -C "$prepared" -xf -
+  # Older revisions use the legacy theme path. The current theme requires
+  # these assets before taking the existing Panel down.
+  if grep -Fq '/nodeaevor/admin-libs/' "$work/build/app/Extensions/Themes/Theme.php"; then
+    local asset
+    for asset in jquery/jquery.min.js bootstrap/bootstrap.min.css bootstrap/bootstrap.min.js \
+      adminlte/admin.min.css adminlte/app.min.js adminlte/colors/skin-blue.min.css \
+      select2/select2.min.css select2/select2.full.min.js animate/animate.min.css \
+      sweetalert/sweetalert.min.css sweetalert/sweetalert.min.js \
+      slimscroll/jquery.slimscroll.min.js bootstrap-notify/bootstrap-notify.min.js; do
+      [[ -s $prepared/public/nodeaevor/admin-libs/$asset ]] || die "Panel admin asset missing: $asset"
+    done
+  fi
   chown -R "$web_user:$group" "$prepared"
   chmod 0755 "$prepared"
+  chmod -R a+rX "$prepared/public"
   cp -a -- "$panel_path/.env" "$backup/panel.env"
   chmod 0600 "$backup/panel.env"
   printf 'Backup directory: %s\n' "$backup"

@@ -4,7 +4,7 @@
     <h1>Infrastructure <small>Manage your nodes and capacity</small></h1>
 @endsection
 @section('content')
-<div class="na-ops-header">
+<div class="na-ops-header na-fleet-hero">
     <div><h2>Node fleet</h2><p class="text-muted">Configured capacity and daemon connectivity. Launch monitoring for measured resource usage.</p></div>
     <div class="na-ops-actions">
         <a class="btn btn-default" href="{{ route('admin.nodeaevor.workspaces') }}">Workspaces</a>
@@ -25,6 +25,12 @@
     <label><input type="checkbox" id="na-node-live" checked> Live connectivity</label>
     <span id="na-node-refresh-state" class="text-muted" role="status"></span>
 </form>
+<div class="na-fleet-filters" role="group" aria-label="Filter current page by connectivity" hidden>
+    <button type="button" data-fleet-filter="all" aria-pressed="true">All nodes</button>
+    <button type="button" data-fleet-filter="ok" aria-pressed="false">Reachable</button>
+    <button type="button" data-fleet-filter="other" aria-pressed="false">Needs a check</button>
+    <span id="na-fleet-visible" aria-live="polite"></span>
+</div>
 <div class="na-ops-grid na-node-grid">
 @forelse($nodes as $node)
     <article class="na-node-card" data-node-health="{{ route('admin.nodes.system-information', $node->id, false) }}">
@@ -53,9 +59,10 @@
     <article class="na-node-card"><h3>No matching nodes</h3><p>Create a node or change the search filter.</p><a class="btn btn-primary" href="{{ route('admin.nodes.new') }}">Create node</a></article>
 @endforelse
 </div>
+<p id="na-fleet-empty" hidden>No nodes match this connectivity filter.</p>
 <div>{{ $nodes->withQueryString()->links() }}</div>
 @endsection
 @section('footer-scripts')
     @parent
-    <script defer src="/nodeaevor/node-fleet.js?v=2"></script>
+    <script defer src="/nodeaevor/node-fleet.js?v=3"></script>
 @endsection
