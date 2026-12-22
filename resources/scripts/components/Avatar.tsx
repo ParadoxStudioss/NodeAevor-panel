@@ -1,19 +1,24 @@
 import React from 'react';
-import BoringAvatar, { AvatarProps } from 'boring-avatars';
 import { useStoreState } from '@/state/hooks';
 
-const palette = ['#FFAD08', '#EDD75A', '#73B06F', '#0C8F8F', '#587291'];
+const palette = ['#2f63ac', '#6846ad', '#087763', '#a34361', '#41547c'];
 
-type Props = Omit<AvatarProps, 'colors'>;
+interface Props {
+    name?: string;
+    size?: number;
+}
 
-const _Avatar = ({ variant = 'beam', ...props }: AvatarProps) => (
-    <BoringAvatar colors={palette} variant={variant} {...props} />
-);
+const _Avatar = ({ name = 'System', size = 36 }: Props) => {
+    const colorIndex = Array.from(name).reduce((sum, character) => (sum + character.charCodeAt(0)) % palette.length, 0);
 
-const _UserAvatar = ({ variant = 'beam', ...props }: Omit<Props, 'name'>) => {
-    const uuid = useStoreState((state) => state.user.data?.uuid);
+    return <span aria-hidden="true" className="na-avatar" style={{ width: size, height: size, backgroundColor: palette[colorIndex] }}>
+        {name.trim().charAt(0).toUpperCase() || 'S'}
+    </span>;
+};
 
-    return <BoringAvatar colors={palette} name={uuid || 'system'} variant={variant} {...props} />;
+const _UserAvatar = (props: Omit<Props, 'name'>) => {
+    const username = useStoreState((state) => state.user.data?.username);
+    return <_Avatar {...props} name={username} />;
 };
 
 _Avatar.displayName = 'Avatar';

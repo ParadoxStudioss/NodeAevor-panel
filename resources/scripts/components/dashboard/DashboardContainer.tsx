@@ -65,7 +65,7 @@ export default () => {
     const [showOnlyAdmin, setShowOnlyAdmin] = usePersistedState(`${uuid}:show_all_servers`, false);
 
     const selection = workspaceSelection(prefs);
-    const { data: servers, error, revalidate } = useSWR<PaginatedResult<Server>>(
+    const { data: servers, error, isValidating, revalidate } = useSWR<PaginatedResult<Server>>(
         ['/api/client/servers', uuid, showOnlyAdmin && rootAdmin, page, selection || '', prefs.view, serverQuery],
         () => getServers({ page, query: serverQuery || undefined, type: showOnlyAdmin && rootAdmin ? 'admin' : undefined, workspace_ids: selection, workspace_order: prefs.view === 'recent' ? 'recent' : undefined })
     );
@@ -98,16 +98,27 @@ export default () => {
     const closeInspector = () => { setInspector(null); inspectorButton.current?.focus(); };
     return (
         <PageContentBlock title={'Servers'} showFlashKey={'dashboard'}>
-            <div className={'na-page-heading'}>
-                <div><h1>Your servers</h1><p>Manage your game servers and applications.</p></div><button className='na-button' type='button' onClick={()=>revalidate()}>Refresh inventory</button>
-
+            <div className="na-page-heading na-inventory-hero">
+                <div><h1>Your servers</h1><p>Manage your game servers and applications.</p></div>
+                <button className="na-button na-primary-action" type="button" disabled={isValidating} onClick={() => revalidate()}>
+                    {isValidating && <span className="na-refresh-spinner" aria-hidden="true" />}
+                    {isValidating ? 'Refreshing inventory' : 'Refresh inventory'}
+                </button>
             </div>
             <form className="na-dashboard-search" onSubmit={e=>{e.preventDefault();setServerQuery(searchText.trim());setPage(1);}}>
                 <label htmlFor="na-server-search">Search servers</label><input id="na-server-search" type="search" value={searchText} maxLength={100} placeholder="Name, description or identifier" onChange={e=>setSearchText(e.currentTarget.value)}/><button type="submit" className="na-button">Search</button>{serverQuery&&<button type="button" className="na-button" onClick={()=>{setSearchText('');setServerQuery('');}}>Clear</button>}
             </form>
-            <section className={'na-dashboard-controls mb-4'} aria-label={'Personal workspace preferences'}>
+            <div className="na-inventory-tabs" role="group" aria-label="Server view">
+                {(['all', 'favorites', 'recent'] as const).map(view => (
+                    <button key={view} type="button" aria-pressed={prefs.view === view} onClick={() => { updatePrefs(p => ({ ...p, view })); setPage(1); }}>
+                        {view === 'all' ? 'All servers' : view === 'favorites' ? 'Favorites' : 'Recent'}
+                    </button>
+                ))}
+            </div>
+            <details className="na-dashboard-controls mb-4">
+                <summary>Customize workspace</summary>
+                <div className="na-dashboard-settings">
                 <div className={'flex flex-wrap items-center gap-3'}>
-                    <label>View <select className={'bg-neutral-800 p-2'} value={prefs.view} onChange={e => { const view = e.currentTarget.value as WorkspacePreferences['view']; updatePrefs(p => ({...p, view})); }}><option value={'all'}>All</option><option value={'favorites'}>Favorites</option><option value={'recent'}>Recent</option></select></label>
                     <label>Layout <select className={'bg-neutral-800 p-2'} value={prefs.layout} onChange={e => { const layout = e.currentTarget.value as WorkspacePreferences['layout']; updatePrefs(p => ({...p, layout})); }}><option value={'list'}>List</option><option value={'grid'}>Grid</option></select></label>
                     <label>Group <select className={'bg-neutral-800 p-2'} value={prefs.group} onChange={e => { const group = e.currentTarget.value; updatePrefs(p => ({...p, group})); }}><option value={''}>All groups</option>{Array.from(new Set(Object.values(prefs.groups))).map(group => <option key={group}>{group}</option>)}</select></label>
                     <button type={'button'} onClick={() => updatePrefs(() => defaults())}>Reset preferences</button>
@@ -121,7 +132,8 @@ export default () => {
                 </div>
                 <p className={'text-xs text-neutral-400 mt-2'}>Personal views filter the authorized server inventory across pages. Preferences are stored locally; optionally sync them to your account.</p>
                 <div className="flex flex-wrap gap-3 mt-2 items-center"><button type="button" disabled={syncBusy} onClick={() => sync('pull')}>Load account preferences</button><button type="button" disabled={syncBusy || revision === null} onClick={() => sync('push')}>Save to account</button><span role="status">{syncStatus}</span></div>
-            </section>
+                </div>
+            </details>
             <div className={'grid grid-cols-1 md:grid-cols-2 gap-3 mb-4'}>
                 {prefs.widgets.map(widget => widget === 'summary' ? <div key={widget} className={'na-stat'}><small>Accessible in this view</small><strong>{servers && !error ? servers.pagination.total : '—'}</strong></div> : widget === 'inventory' ? <div key={widget} className={'na-stat'}><small>Displayed on current page</small><strong>{servers && !error ? visibleServers(servers.items,prefs).length : '—'}</strong></div> : <div key={widget} className={'rounded bg-neutral-900 p-3 flex flex-wrap gap-4 items-center'}><Link to={'/account'}>Account</Link><Link to={'/account/notifications'}>Notifications</Link><Link to={'/account/api'}>API credentials</Link></div>)}
             </div>

@@ -1,4 +1,21 @@
 /* Preserve AdminLTE's layout, sidebar controls, tables, widgets and form behavior. */
+.na-admin { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.na-admin .content-header { padding: 28px 24px 12px; }
+.na-admin .content-header h1 { font-size: clamp(26px, 3.2vw, 40px); font-weight: 720; letter-spacing: -.045em; }
+.na-admin .content-header h1 small { margin-left: .55em; letter-spacing: 0; }
+.na-admin .content { padding: 15px 24px 24px; }
+.na-admin .na-admin-inventory .box {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: linear-gradient(140deg, var(--surface), var(--elevated));
+    transition: transform .24s, border-color .24s;
+    animation: na-rise .45s cubic-bezier(.16, 1, .3, 1) both;
+}
+.na-admin .na-admin-inventory .box:hover { transform: translateY(-3px); border-color: var(--accent); }
+.na-admin .na-admin-inventory > :nth-child(2) .box { animation-delay: .05s; }
+.na-admin .na-admin-inventory > :nth-child(3) .box { animation-delay: .1s; }
+.na-admin .na-admin-inventory .box-body { padding: 18px; }
+.na-admin .na-admin-count { color: var(--text); font-size: clamp(28px, 4vw, 46px); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.06em; }
 .na-admin .main-header .logo, .na-admin .main-header .navbar { background: var(--surface); color: var(--text); border-bottom: 1px solid var(--border); }
 .na-admin .main-header .logo { display: flex; gap: 9px; align-items: center; justify-content: center; }
 .na-admin .main-header .logo img { width: 28px; height: 28px; object-fit: contain; }

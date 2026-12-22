@@ -13,10 +13,10 @@
 @endsection
 
 @section('content')
-<div class="row" aria-label="Current system inventory">
+<div class="row na-admin-inventory" aria-label="Current system inventory">
     @foreach($counts as $label => $count)
         <div class="col-xs-6 col-md-4"><div class="box box-solid"><div class="box-body">
-            <span class="text-muted">{{ $label }}</span><div style="font-size:30px;font-weight:600">{{ number_format($count) }}</div>
+            <span class="text-muted">{{ $label }}</span><div class="na-admin-count">{{ number_format($count) }}</div>
         </div></div></div>
     @endforeach
 </div>

@@ -1,0 +1,130 @@
+.na-shell {
+    --na-shell-width: 248px;
+    --na-header-height: 72px;
+    --na-glow: color-mix(in srgb, var(--accent) 22%, transparent);
+    --na-line: color-mix(in srgb, var(--accent) 22%, var(--border));
+}
+
+.na-shell .na-sidebar {
+    padding: 22px 16px;
+    background: linear-gradient(160deg, var(--elevated), var(--surface) 36%);
+}
+
+.na-shell .na-brand strong { font-size: 17px; letter-spacing: -.03em; }
+.na-shell .na-brand img { filter: drop-shadow(0 3px 12px var(--na-glow)); }
+.na-shell .na-nav-link { border-radius: 12px; transition: background .2s, color .2s, translate .25s; }
+.na-shell .na-nav-link:hover { translate: 3px 0; }
+.na-shell .na-nav-link.active { background: linear-gradient(90deg, var(--na-glow), var(--elevated)); }
+.na-shell .na-nav-link.active::before { box-shadow: 0 0 12px var(--accent); }
+.na-shell .na-topbar { background: color-mix(in srgb, var(--surface) 94%, var(--accent)); }
+.na-shell .na-button { border-radius: 11px; transition: background .2s, border-color .2s, transform .2s, box-shadow .2s; }
+.na-shell .na-button:hover { border-color: var(--na-line); transform: translateY(-2px); }
+.na-shell .na-button:active { transform: scale(.97); }
+
+.na-main .na-inventory-hero {
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+    min-height: 202px;
+    align-items: flex-end;
+    padding: clamp(24px, 5vw, 52px);
+    border: 1px solid var(--na-line);
+    border-radius: 24px;
+    background:
+        radial-gradient(ellipse at 86% 15%, var(--na-glow), transparent 62%),
+        linear-gradient(115deg, var(--surface), var(--elevated));
+    box-shadow: 0 22px 42px -33px #080c18;
+    animation: na-rise .55s cubic-bezier(.16, 1, .3, 1) both;
+}
+
+.na-inventory-hero::before, .na-inventory-hero::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.na-inventory-hero::before {
+    inset: 0 0 0 36%;
+    background-image:
+        linear-gradient(var(--na-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--na-line) 1px, transparent 1px);
+    background-size: 30px 30px;
+    mask-image: radial-gradient(ellipse at 82% 30%, #000a, transparent 72%);
+    animation: na-grid-in 1.1s cubic-bezier(.16, 1, .3, 1) both;
+}
+
+.na-inventory-hero::after {
+    width: clamp(188px, 31vw, 440px);
+    aspect-ratio: 1;
+    top: -72%;
+    right: -3%;
+    border: 1px solid var(--na-line);
+    border-radius: 36%;
+    transform: rotate(30deg);
+    box-shadow: 0 0 0 22px var(--na-glow), 0 0 0 43px var(--na-line);
+    animation: na-ring-in 1.2s cubic-bezier(.16, 1, .3, 1) both;
+}
+
+.na-main .na-inventory-hero h1 {
+    color: var(--text);
+    font-size: clamp(36px, 5vw, 64px);
+    font-weight: 720;
+    letter-spacing: -.065em;
+}
+
+.na-main .na-inventory-hero p { color: var(--muted); font-size: clamp(14px, 1.5vw, 17px); }
+.na-inventory-hero .na-primary-action { color: var(--onAccent); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+.na-inventory-hero .na-primary-action:hover { background: var(--accent); box-shadow: 0 8px 26px var(--na-glow); }
+.na-refresh-spinner { width: .9em; height: .9em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: na-spin .8s linear infinite; }
+.na-shell .na-dashboard-search input { max-width: none; min-height: 44px; border-radius: 12px; }
+.na-inventory-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.na-inventory-tabs button {
+    padding: 9px 16px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 650;
+    transition: background .22s, color .22s, border-color .22s, transform .22s;
+}
+.na-inventory-tabs button:hover { color: var(--text); background: var(--surface); transform: translateY(-2px); }
+.na-inventory-tabs button[aria-pressed="true"] { color: var(--text); background: var(--na-glow); border-color: var(--na-line); }
+.na-shell .na-dashboard-controls { padding: 0; border-radius: 14px; }
+.na-dashboard-controls summary { display: flex; align-items: center; justify-content: space-between; padding: 13px 18px; font-size: 13px; font-weight: 650; cursor: pointer; }
+.na-dashboard-controls summary::-webkit-details-marker { display: none; }
+.na-dashboard-controls summary::after { content: ""; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 1px 1px 0; transform: rotate(45deg); transition: transform .24s; }
+.na-dashboard-controls[open] summary::after { transform: rotate(225deg); }
+.na-dashboard-controls[open] summary { border-bottom: 1px solid var(--border); }
+.na-dashboard-settings { padding: 16px 18px; animation: na-rise .3s ease-out both; }
+.na-shell .na-stat, .na-shell .na-server-card {
+    border-radius: 16px;
+    background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--elevated) 64%, var(--surface)));
+    transition: transform .24s, border-color .24s, box-shadow .24s;
+    animation: na-rise .45s cubic-bezier(.16, 1, .3, 1) both;
+}
+.na-shell .na-server-card:nth-child(2) { animation-delay: .045s; }
+.na-shell .na-server-card:nth-child(3) { animation-delay: .09s; }
+.na-shell .na-server-card:nth-child(4) { animation-delay: .135s; }
+.na-shell .na-server-card:hover { transform: translateY(-3px); box-shadow: 0 14px 34px -15px var(--na-glow); }
+.na-shell .na-server-actions button[aria-pressed="true"] { background: var(--na-glow); border-color: var(--na-line); }
+.na-shell .na-workspace-inspector { animation: na-rise .32s cubic-bezier(.16, 1, .3, 1) both; }
+.na-avatar { display: inline-grid; place-items: center; flex: none; border-radius: 50%; color: #fff; font: 700 14px system-ui, sans-serif; }
+
+@keyframes na-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes na-spin { to { transform: rotate(360deg); } }
+@keyframes na-grid-in { from { opacity: 0; transform: translate(22px, -12px); } to { opacity: 1; transform: translate(0); } }
+@keyframes na-ring-in { from { opacity: 0; transform: translateY(-28px) rotate(15deg); } to { opacity: 1; transform: translateY(0) rotate(30deg); } }
+
+@media (max-width: 600px) {
+    .na-main .na-inventory-hero { min-height: 180px; }
+    .na-inventory-hero::after { top: -33%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .na-inventory-hero::before, .na-inventory-hero::after, .na-dashboard-settings, .na-refresh-spinner { animation: none !important; }
+}
+
+html[data-na-motion="off"] .na-inventory-hero::before,
+html[data-na-motion="off"] .na-inventory-hero::after,
+html[data-na-motion="off"] .na-refresh-spinner { animation: none !important; }
