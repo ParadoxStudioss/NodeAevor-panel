@@ -1,4 +1,12 @@
-/* Stage 12: use the existing shared theme/motion tokens. No perpetual animation. */
+/* Monitoring uses the shared theme and motion settings. */
+.monitoring .gauge-card {
+    background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--accent) 8%, var(--surface)));
+}
+.monitoring .gauge-value, .monitoring .chart-line, .monitoring .chart-point {
+    animation: monitoring-sample-in 260ms ease-out both;
+}
+.monitoring .detail-heading h2 { font-size: clamp(21px, 3vw, 30px); letter-spacing: -.045em; }
+@keyframes monitoring-sample-in { from { opacity: .35; } to { opacity: 1; } }
 body{background:var(--canvas,#111318);color:var(--text,#f1f5f9);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0}
 .monitoring{max-width:1536px;margin:0 auto;padding:24px clamp(12px,3vw,40px) 48px;min-width:0}
 .monitoring h1{font-size:clamp(25px,3vw,34px);font-weight:650;margin:8px 0}.monitoring h2{font-size:18px;font-weight:650;margin:0 0 12px}.monitoring h3{font-size:15px;margin:0 0 10px}.monitoring p{margin:8px 0 12px}.monitoring a,.monitor-skip{color:var(--info,#60a5fa);text-decoration:underline;text-underline-offset:3px}.monitoring a:hover{text-decoration-thickness:2px}.monitoring small,.muted,.monitor-status{color:var(--muted,#9ca8b8)}.monitoring small{display:block;font-size:12px}.monitoring footer{color:var(--muted);font-size:12px;margin:20px 0}.monitor-skip{position:fixed;top:-100px;left:8px;background:var(--surface);padding:10px;z-index:5}.monitor-skip:focus{top:8px}

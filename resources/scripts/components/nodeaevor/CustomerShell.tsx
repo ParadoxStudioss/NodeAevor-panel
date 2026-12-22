@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Dialog } from '@headlessui/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faLayerGroup, faUser, faCogs, faSearch, faBars, faSignOutAlt } from '@fortawesome/free-solid-svg-icons';
+import { faLayerGroup, faUser, faCogs, faSearch, faBars, faSignOutAlt, faColumns, faShieldAlt, faKey, faTerminal, faHistory, faThLarge } from '@fortawesome/free-solid-svg-icons';
 import { useStoreState } from '@/state/hooks';
 import http from '@/api/http';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
@@ -11,21 +11,38 @@ import CommandPalette from './CommandPalette';
 import Inspector from './Inspector';
 import { AnnouncementBanners, NotificationBell, useNotificationSummary } from './Notifications';
 import { destinations, sectionName } from './navigation';
+import { usePersistedState } from '@/plugins/usePersistedState';
 
 type Overlay = 'navigation' | 'search' | 'preferences' | null;
 
-function Sidebar({ rootAdmin, close }: { rootAdmin: boolean; close?: () => void }) {
-    return <nav className={'na-sidebar'} aria-label={'Primary navigation'}>
+function Sidebar({ rootAdmin, close, collapsed }: { rootAdmin: boolean; close?: () => void; collapsed?: boolean }) {
+    const location = useLocation();
+    return <nav className="na-sidebar" aria-label="Primary navigation" id={close ? undefined : 'na-desktop-nav'}>
         <Link to={'/'} onClick={close} style={{ textDecoration: 'none' }}><BrandMark /></Link>
         <div className={'na-nav-label'}>Workspace</div>
-        <NavLink exact to={'/'} className={'na-nav-link'} onClick={close}><FontAwesomeIcon icon={faLayerGroup} />Servers</NavLink>
-        <NavLink exact to={'/account'} className={'na-nav-link'} onClick={close}><FontAwesomeIcon icon={faUser} />Account</NavLink>
+        <NavLink exact to="/" className="na-nav-link" aria-label="Servers" title={collapsed ? 'Servers' : undefined}
+            isActive={match => !!match || location.pathname.startsWith('/server/')} onClick={close}>
+            <FontAwesomeIcon icon={faLayerGroup} /><span>Servers</span>
+        </NavLink>
+        <NavLink exact to="/account" className="na-nav-link" aria-label="Account" title={collapsed ? 'Account' : undefined} onClick={close}>
+            <FontAwesomeIcon icon={faUser} /><span>Account</span>
+        </NavLink>
         <div className={'na-nav-label'}>Account security</div>
-        <NavLink to={'/account/sessions'} className={'na-nav-link'} onClick={close}>Sessions &amp; devices</NavLink>
-        <NavLink to={'/account/api'} className={'na-nav-link'} onClick={close}>API credentials</NavLink>
-        <NavLink to={'/account/ssh'} className={'na-nav-link'} onClick={close}>SSH keys</NavLink>
-        <NavLink to={'/account/activity'} className={'na-nav-link'} onClick={close}>Activity</NavLink>
-        {rootAdmin && <><div className={'na-nav-label'}>Management</div><a className={'na-nav-link'} href={'/admin'}><FontAwesomeIcon icon={faCogs} />Administration</a><a className={'na-nav-link'} href={'/admin/nodeaevor/workspaces'}>Feature workspaces</a></>}
+        {[
+            { path: '/account/sessions', label: 'Sessions & devices', icon: faShieldAlt },
+            { path: '/account/api', label: 'API credentials', icon: faKey },
+            { path: '/account/ssh', label: 'SSH keys', icon: faTerminal },
+            { path: '/account/activity', label: 'Activity', icon: faHistory },
+        ].map(({ path, label, icon }) => (
+            <NavLink key={path} to={path} className="na-nav-link" aria-label={label} title={collapsed ? label : undefined} onClick={close}>
+                <FontAwesomeIcon icon={icon} /><span>{label}</span>
+            </NavLink>
+        ))}
+        {rootAdmin && <>
+            <div className="na-nav-label">Management</div>
+            <a className="na-nav-link" href="/admin" aria-label="Administration" title={collapsed ? 'Administration' : undefined}><FontAwesomeIcon icon={faCogs} /><span>Administration</span></a>
+            <a className="na-nav-link" href="/admin/nodeaevor/workspaces" aria-label="Feature workspaces" title={collapsed ? 'Feature workspaces' : undefined}><FontAwesomeIcon icon={faThLarge} /><span>Feature workspaces</span></a>
+        </>}
         <div className={'na-sidebar-bottom'}><small>Based on Pterodactyl Panel</small></div>
     </nav>;
 }
@@ -38,6 +55,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
     const notices = useNotificationSummary(communications);
     const location = useLocation();
     const [overlay, setOverlay] = useState<Overlay>(null);
+    const [collapsed, setCollapsed] = usePersistedState('nodeaevor:navigation-collapsed', false);
     const [loggingOut, setLoggingOut] = useState(false);
     const [logoutError, setLogoutError] = useState(false);
     const mobileClose = useRef<HTMLButtonElement>(null);
@@ -74,12 +92,16 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
             setLoggingOut(false); setLogoutError(true);
         });
     };
-    return <div className={'na-shell'}>
+    return <div className="na-shell" data-nav-collapsed={!!collapsed}>
         <a className={'na-skip'} href={'#na-main-content'}>Skip to content</a>
-        <Sidebar rootAdmin={rootAdmin} />
+        <Sidebar rootAdmin={rootAdmin} collapsed={collapsed} />
         <div className={'na-workspace'}>
             <header className={'na-topbar'}>
                 <button type={'button'} className={'na-button na-menu-toggle'} aria-label={'Open navigation'} onClick={() => setOverlay('navigation')}><FontAwesomeIcon icon={faBars} /></button>
+                <button type="button" className="na-button na-desktop-nav-toggle" aria-controls="na-desktop-nav" aria-expanded={!collapsed}
+                    aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} onClick={() => setCollapsed(value => !value)}>
+                    <FontAwesomeIcon icon={faColumns} />
+                </button>
                 <div className={'na-breadcrumb'}><span>Workspace /</span><strong>{sectionName(location.pathname)}</strong></div>
                 <button type={'button'} className={'na-button'} aria-label={'Search pages and servers (Control or Command K)'} onClick={() => setOverlay('search')}>
                     <FontAwesomeIcon icon={faSearch} /><span className={'na-search-label'}>Search</span><kbd className={'na-key'}>Ctrl K</kbd>
@@ -101,7 +123,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
         <CommandPalette open={overlay === 'search'} onClose={close} rootAdmin={rootAdmin} />
         <Inspector open={overlay === 'preferences'} onClose={close} title={'Workspace preferences'}>
             <div className={'na-inspector-section'}>
-                <p>Appearance preferences are stored on this device. Existing server workspace screens retain their dark styling until their owning redesign stages.</p>
+                <p>Theme and motion settings apply to this device.</p>
                 <button className={'na-button'} type={'button'} data-na-theme>{`Theme: ${appearance.theme}`}</button>{' '}
                 <button className={'na-button'} type={'button'} data-na-motion aria-pressed={appearance.motion === 'off'}>{`Motion: ${appearance.motion}`}</button>
             </div>

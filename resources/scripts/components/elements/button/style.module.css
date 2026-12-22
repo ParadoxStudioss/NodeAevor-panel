@@ -1,7 +1,18 @@
 .button {
     @apply px-4 py-2 inline-flex items-center justify-center;
-    @apply rounded text-base font-semibold transition-all duration-100;
-    @apply focus:ring-[3px] focus:ring-offset-2 focus:ring-offset-gray-700 focus:ring-opacity-50;
+    @apply text-sm font-semibold;
+    border: 1px solid transparent;
+    border-radius: var(--na-control-radius, 8px);
+    transition: color 160ms, background-color 160ms, border-color 160ms, transform 160ms;
+
+    &:active:not(:disabled) {
+        transform: translateY(1px);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--info, #adb6ff);
+        outline-offset: 3px;
+    }
 
     /* Sizing Controls */
     &.small {
@@ -13,7 +24,8 @@
     }
 
     &.secondary {
-        @apply text-gray-50 bg-transparent;
+        color: var(--text, #f1f5f9);
+        background: transparent;
 
         &:disabled {
             background: transparent !important;
@@ -21,7 +33,8 @@
     }
 
     &:disabled {
-        @apply cursor-not-allowed;
+        cursor: not-allowed;
+        opacity: .58;
     }
 
     &.square {
@@ -34,40 +47,35 @@
 }
 
 .primary {
-    @apply bg-blue-600 text-blue-50;
-    @apply hover:bg-blue-500 active:bg-blue-500 focus:ring-blue-400 focus:ring-opacity-75;
-
-    &.secondary {
-        @apply hover:bg-blue-600 active:bg-blue-600;
+    background: var(--accent, #959fff);
+    color: var(--onAccent, #111318);
+    &:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--accent, #959fff) 88%, white);
     }
-
-    &:disabled {
-        @apply bg-blue-500/75 text-blue-200/75;
+    &.secondary:hover:not(:disabled) {
+        background: var(--elevated, #24293a);
+        border-color: var(--accent, #959fff);
     }
 }
 
 .text {
-    @apply bg-gray-500 text-gray-50;
-    @apply hover:bg-gray-400 active:bg-gray-400 focus:ring-gray-300 focus:ring-opacity-50;
-
-    &.secondary {
-        @apply hover:bg-gray-500 active:bg-gray-500;
-    }
-
-    &:disabled {
-        @apply bg-gray-500/75 text-gray-200/75;
+    background: var(--elevated, #24293a);
+    color: var(--text, #f1f5f9);
+    border-color: var(--border, #343a50);
+    &:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--accent, #959fff) 15%, var(--elevated, #24293a));
+        border-color: var(--accent, #959fff);
     }
 }
 
 .danger {
-    @apply bg-red-600 text-gray-50;
-    @apply hover:bg-red-500 active:bg-red-500 focus:ring-red-400 focus:ring-opacity-75;
-
-    &.secondary {
-        @apply hover:bg-red-600 active:bg-red-600;
-    }
-
-    &:disabled {
-        @apply bg-red-600/75 text-red-50/75;
+    color: var(--critical, #f87171);
+    background: color-mix(in srgb, var(--critical, #f87171) 13%, var(--surface, #191d2a));
+    border-color: color-mix(in srgb, var(--critical, #f87171) 48%, var(--border, #343a50));
+    &:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--critical, #f87171) 20%, var(--surface, #191d2a));
     }
 }
+
+html[data-na-motion="off"] .button { transition: none; }
+@media (prefers-reduced-motion: reduce), (update: slow) { .button { transition: none; } }

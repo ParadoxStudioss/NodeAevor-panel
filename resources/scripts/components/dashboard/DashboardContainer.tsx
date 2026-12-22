@@ -14,6 +14,7 @@ import http, { PaginatedResult, httpErrorToHuman } from '@/api/http';
 import Pagination from '@/components/elements/Pagination';
 import { Link, useLocation } from 'react-router-dom';
 import StatePanel from '@/components/nodeaevor/StatePanel';
+import RecentActivity from '@/components/dashboard/RecentActivity';
 import { defaults, loadPreferences, persistPreferences, normalize, visibleServers, workspaceSelection, WorkspacePreferences, saveView, applyView } from '@/nodeaevor/workspacePreferences';
 
 export default () => {
@@ -63,6 +64,7 @@ export default () => {
     const [inspector, setInspector] = useState<string | null>(null);
     const inspectorButton = useRef<HTMLButtonElement | null>(null);
     const [showOnlyAdmin, setShowOnlyAdmin] = usePersistedState(`${uuid}:show_all_servers`, false);
+    const groupNames = Array.from(new Set(Object.values(prefs.groups)));
 
     const selection = workspaceSelection(prefs);
     const { data: servers, error, isValidating, revalidate } = useSWR<PaginatedResult<Server>>(
@@ -98,28 +100,18 @@ export default () => {
     const closeInspector = () => { setInspector(null); inspectorButton.current?.focus(); };
     return (
         <PageContentBlock title={'Servers'} showFlashKey={'dashboard'}>
-            <div
-                className="na-page-heading na-inventory-hero"
-                onPointerMove={event => {
-                    if (event.pointerType !== 'mouse') return;
-                    const hero = event.currentTarget;
-                    const bounds = hero.getBoundingClientRect();
-                    hero.style.setProperty('--na-pointer-x', `${event.clientX - bounds.left}px`);
-                    hero.style.setProperty('--na-pointer-y', `${event.clientY - bounds.top}px`);
-                }}
-                onPointerLeave={event => {
-                    event.currentTarget.style.removeProperty('--na-pointer-x');
-                    event.currentTarget.style.removeProperty('--na-pointer-y');
-                }}
-            >
-                <div><h1>Your servers</h1><p>Manage your game servers and applications.</p></div>
-                <button className="na-button na-primary-action" type="button" disabled={isValidating} onClick={() => revalidate()}>
+            <div className="na-inventory">
+            <header className="na-inventory-heading">
+                <div><h1>Your servers</h1>{servers && !error && !prefs.widgets.includes('summary') && <span>{servers.pagination.total} in this view</span>}</div>
+                <button className="na-button" type="button" disabled={isValidating} onClick={() => revalidate()}>
                     {isValidating && <span className="na-refresh-spinner" aria-hidden="true" />}
-                    {isValidating ? 'Refreshing inventory' : 'Refresh inventory'}
+                    {isValidating ? 'Refreshing' : 'Refresh'}
                 </button>
-            </div>
+            </header>
+            <div className="na-inventory-columns">
+            <div className="na-inventory-list">
             <form className="na-dashboard-search" onSubmit={e=>{e.preventDefault();setServerQuery(searchText.trim());setPage(1);}}>
-                <label htmlFor="na-server-search">Search servers</label><input id="na-server-search" type="search" value={searchText} maxLength={100} placeholder="Name, description or identifier" onChange={e=>setSearchText(e.currentTarget.value)}/><button type="submit" className="na-button">Search</button>{serverQuery&&<button type="button" className="na-button" onClick={()=>{setSearchText('');setServerQuery('');}}>Clear</button>}
+                <label className="sr-only" htmlFor="na-server-search">Search servers</label><input id="na-server-search" type="search" value={searchText} maxLength={100} placeholder="Find servers by name or ID" onChange={e=>setSearchText(e.currentTarget.value)}/><button type="submit" className="na-button">Search</button>{serverQuery&&<button type="button" className="na-button" onClick={()=>{setSearchText('');setServerQuery('');}}>Clear</button>}
             </form>
             <div className="na-inventory-tabs" role="group" aria-label="Server view">
                 {(['all', 'favorites', 'recent'] as const).map(view => (
@@ -127,13 +119,15 @@ export default () => {
                         {view === 'all' ? 'All servers' : view === 'favorites' ? 'Favorites' : 'Recent'}
                     </button>
                 ))}
+                {groupNames.length > 0 && <label className="na-inventory-filter">Group <select value={prefs.group} onChange={e => { const group = e.currentTarget.value; updatePrefs(p => ({ ...p, group })); }}>
+                    <option value="">All groups</option>{groupNames.map(group => <option key={group}>{group}</option>)}
+                </select></label>}
             </div>
             <details className="na-dashboard-controls mb-4">
                 <summary>Customize workspace</summary>
                 <div className="na-dashboard-settings">
                 <div className={'flex flex-wrap items-center gap-3'}>
                     <label>Layout <select className={'bg-neutral-800 p-2'} value={prefs.layout} onChange={e => { const layout = e.currentTarget.value as WorkspacePreferences['layout']; updatePrefs(p => ({...p, layout})); }}><option value={'list'}>List</option><option value={'grid'}>Grid</option></select></label>
-                    <label>Group <select className={'bg-neutral-800 p-2'} value={prefs.group} onChange={e => { const group = e.currentTarget.value; updatePrefs(p => ({...p, group})); }}><option value={''}>All groups</option>{Array.from(new Set(Object.values(prefs.groups))).map(group => <option key={group}>{group}</option>)}</select></label>
                     <button type={'button'} onClick={() => updatePrefs(() => defaults())}>Reset preferences</button>
                     {(['summary','navigation','inventory'] as const).map(widget => <label key={widget}><input type={'checkbox'} checked={prefs.widgets.includes(widget)} onChange={() => updatePrefs(p => ({...p, widgets: p.widgets.includes(widget) ? p.widgets.filter(x => x !== widget) : [...p.widgets, widget]}))}/> {widget}</label>)}
                     {prefs.widgets.length > 1 && <button type={'button'} onClick={() => updatePrefs(p => ({...p, widgets:[...p.widgets].reverse()}))}>Swap widget order</button>}
@@ -143,12 +137,12 @@ export default () => {
                     <button type={'button'} disabled={!viewName.trim()} onClick={() => { if (prefs.saved.some(v => v.name === viewName.trim()) && !window.confirm('Replace this saved view?')) return; updatePrefs(p => saveView(p,viewName)); setViewName(''); }}>Save current view</button>
                     {prefs.saved.map(v => <span key={v.name}><button type={'button'} onClick={() => updatePrefs(p => applyView(p,v.name))}>{v.name}</button> <button type={'button'} aria-label={`Delete saved view ${v.name}`} onClick={() => updatePrefs(p => ({...p,saved:p.saved.filter(x => x.name !== v.name)}))}>×</button></span>)}
                 </div>
-                <p className={'text-xs text-neutral-400 mt-2'}>Personal views filter the authorized server inventory across pages. Preferences are stored locally; optionally sync them to your account.</p>
+                <p className={'text-xs text-neutral-400 mt-2'}>Sync preferences to use your saved views on other devices.</p>
                 <div className="flex flex-wrap gap-3 mt-2 items-center"><button type="button" disabled={syncBusy} onClick={() => sync('pull')}>Load account preferences</button><button type="button" disabled={syncBusy || revision === null} onClick={() => sync('push')}>Save to account</button><span role="status">{syncStatus}</span></div>
                 </div>
             </details>
-            <div className={'grid grid-cols-1 md:grid-cols-2 gap-3 mb-4'}>
-                {prefs.widgets.map(widget => widget === 'summary' ? <div key={widget} className={'na-stat'}><small>Accessible in this view</small><strong>{servers && !error ? servers.pagination.total : '—'}</strong></div> : widget === 'inventory' ? <div key={widget} className={'na-stat'}><small>Displayed on current page</small><strong>{servers && !error ? visibleServers(servers.items,prefs).length : '—'}</strong></div> : <div key={widget} className={'rounded bg-neutral-900 p-3 flex flex-wrap gap-4 items-center'}><Link to={'/account'}>Account</Link><Link to={'/account/notifications'}>Notifications</Link><Link to={'/account/api'}>API credentials</Link></div>)}
+            <div className={'na-inventory-summary'}>
+                {prefs.widgets.map(widget => widget === 'summary' ? <div key={widget} className={'na-stat'}><small>Servers in this view</small><strong>{servers && !error ? servers.pagination.total : '—'}</strong></div> : widget === 'inventory' ? <div key={widget} className={'na-stat'}><small>Servers on this page</small><strong>{servers && !error ? visibleServers(servers.items,prefs).length : '—'}</strong></div> : <div key={widget} className={'rounded bg-neutral-900 p-3 flex flex-wrap gap-4 items-center'}><Link to={'/account'}>Account</Link><Link to={'/account/notifications'}>Notifications</Link><Link to={'/account/api'}>API credentials</Link></div>)}
             </div>
             {inspected && <section className={'na-workspace-inspector mb-4 rounded bg-neutral-900 p-4'} aria-label={'Server inspector'} onKeyDown={e => { if(e.key === 'Escape') closeInspector(); }}>
                 <div className={'flex justify-between'}><h2 className={'text-lg'}>{inspected.name}</h2><button type={'button'} onClick={closeInspector} autoFocus>Close</button></div>
@@ -175,18 +169,15 @@ export default () => {
                 <Pagination data={servers} onPageSelect={setPage}>
                     {({ items }) =>
                         items.length > 0 ? (
-                            <div className={prefs.layout === 'grid' ? 'grid grid-cols-1 xl:grid-cols-2 gap-3' : 'space-y-3'}>
+                            <div className="na-server-inventory" data-layout={prefs.layout}>
                                 {visibleServers(items, prefs).map(server => (
-                                    <div key={server.uuid} className={'na-server-card min-w-0'}>
-                                        <div className={'na-server-actions flex flex-wrap items-center gap-3 mb-1 text-xs'}>
-                                            <button type={'button'} aria-expanded={inspector === server.uuid} onClick={e => { inspectorButton.current = e.currentTarget; setInspector(server.uuid); }}>Inspect</button>
-                                            <button type={'button'} aria-pressed={prefs.favorites.includes(server.uuid)} onClick={() => updatePrefs(p => ({...p, favorites: p.favorites.includes(server.uuid) ? p.favorites.filter(id => id !== server.uuid) : [server.uuid, ...p.favorites]}))}>{prefs.favorites.includes(server.uuid) ? '★ Favorite' : '☆ Favorite'}</button>
-                                            <label>Group <input className={'bg-neutral-800 px-2 py-1'} maxLength={40} defaultValue={prefs.groups[server.uuid] || ''} key={`${server.uuid}:${prefs.groups[server.uuid] || ''}`} onBlur={e => { const group = e.currentTarget.value; updatePrefs(p => ({...p, groups: {...p.groups, [server.uuid]: group}})); }}/></label>
-                                        </div>
-                                        <div onClick={() => updatePrefs(p => ({...p, recent: [server.uuid, ...p.recent.filter(id => id !== server.uuid)]}))} onKeyDown={e => { if (e.key === 'Enter') updatePrefs(p => ({...p, recent: [server.uuid, ...p.recent.filter(id => id !== server.uuid)]})); }}>
-                                            <ServerRow server={server} />
-                                        </div>
-                                    </div>
+                                    <ServerRow key={server.uuid} server={server}
+                                        favorite={prefs.favorites.includes(server.uuid)} group={prefs.groups[server.uuid] || ''}
+                                        inspecting={inspector === server.uuid}
+                                        onFavorite={() => updatePrefs(p => ({ ...p, favorites: p.favorites.includes(server.uuid) ? p.favorites.filter(id => id !== server.uuid) : [server.uuid, ...p.favorites] }))}
+                                        onGroup={group => updatePrefs(p => ({ ...p, groups: { ...p.groups, [server.uuid]: group } }))}
+                                        onInspect={button => { inspectorButton.current = button; setInspector(server.uuid); }}
+                                    />
                                 ))}
                                 {visibleServers(items, prefs).length === 0 && <StatePanel title={'No matching servers'} description={'Change your personal view or group filter.'}/>}
                             </div>
@@ -196,6 +187,10 @@ export default () => {
                     }
                 </Pagination>
             )}
+            </div>
+            <RecentActivity />
+            </div>
+            </div>
         </PageContentBlock>
     );
 };

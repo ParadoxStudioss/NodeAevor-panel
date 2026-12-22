@@ -17,10 +17,13 @@ import useWebsocketEvent from '@/plugins/useWebsocketEvent';
 import classNames from 'classnames';
 import { capitalize } from '@/lib/strings';
 
-type Stats = Record<'memory' | 'cpu' | 'disk' | 'uptime' | 'rx' | 'tx', number>;
+type Stats = Record<'memory' | 'cpu' | 'disk' | 'uptime' | 'rx' | 'tx', number | null>;
 
-const getBackgroundColor = (value: number, max: number | null): string | undefined => {
-    const delta = !max ? 0 : value / max;
+const sample = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+
+const getBackgroundColor = (value: number | null | undefined, max: number | null): string | undefined => {
+    const delta = !max || value == null ? 0 : value / max;
 
     if (delta > 0.8) {
         if (delta > 0.9) {
@@ -40,7 +43,7 @@ const Limit = ({ limit, children }: { limit: string | null; children: React.Reac
 );
 
 const ServerDetailsBlock = ({ className }: { className?: string }) => {
-    const [stats, setStats] = useState<Stats>({ memory: 0, cpu: 0, disk: 0, uptime: 0, tx: 0, rx: 0 });
+    const [stats, setStats] = useState<Stats>();
 
     const status = ServerContext.useStoreState((state) => state.status.value);
     const connected = ServerContext.useStoreState((state) => state.socket.connected);
@@ -64,6 +67,7 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
 
     useEffect(() => {
         if (!connected || !instance) {
+            setStats(undefined);
             return;
         }
 
@@ -78,13 +82,14 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
             return;
         }
 
+        if (!stats || typeof stats !== 'object') return;
         setStats({
-            memory: stats.memory_bytes,
-            cpu: stats.cpu_absolute,
-            disk: stats.disk_bytes,
-            tx: stats.network.tx_bytes,
-            rx: stats.network.rx_bytes,
-            uptime: stats.uptime || 0,
+            memory: sample(stats.memory_bytes),
+            cpu: sample(stats.cpu_absolute),
+            disk: sample(stats.disk_bytes),
+            tx: sample(stats.network?.tx_bytes),
+            rx: sample(stats.network?.rx_bytes),
+            uptime: sample(stats.uptime),
         });
     });
 
@@ -98,40 +103,40 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
                 title={'Uptime'}
                 color={getBackgroundColor(status === 'running' ? 0 : status !== 'offline' ? 9 : 10, 10)}
             >
-                {status === null ? (
-                    'Offline'
-                ) : stats.uptime > 0 ? (
+                {!connected || status === null ? (
+                    'Awaiting status'
+                ) : stats?.uptime != null && stats.uptime > 0 ? (
                     <UptimeDuration uptime={stats.uptime / 1000} />
                 ) : (
                     capitalize(status)
                 )}
             </StatBlock>
-            <StatBlock icon={faMicrochip} title={'CPU Load'} color={getBackgroundColor(stats.cpu, limits.cpu)}>
+            <StatBlock icon={faMicrochip} title={'CPU Load'} color={getBackgroundColor(stats?.cpu, limits.cpu)}>
                 {status === 'offline' ? (
                     <span className={'text-gray-400'}>Offline</span>
-                ) : (
+                ) : stats?.cpu != null ? (
                     <Limit limit={textLimits.cpu}>{stats.cpu.toFixed(2)}%</Limit>
-                )}
+                ) : 'Awaiting sample'}
             </StatBlock>
             <StatBlock
                 icon={faMemory}
                 title={'Memory'}
-                color={getBackgroundColor(stats.memory / 1024, limits.memory * 1024)}
+                color={getBackgroundColor(stats?.memory, mbToBytes(limits.memory))}
             >
                 {status === 'offline' ? (
                     <span className={'text-gray-400'}>Offline</span>
-                ) : (
+                ) : stats?.memory != null ? (
                     <Limit limit={textLimits.memory}>{bytesToString(stats.memory)}</Limit>
-                )}
+                ) : 'Awaiting sample'}
             </StatBlock>
-            <StatBlock icon={faHdd} title={'Disk'} color={getBackgroundColor(stats.disk / 1024, limits.disk * 1024)}>
-                <Limit limit={textLimits.disk}>{bytesToString(stats.disk)}</Limit>
+            <StatBlock icon={faHdd} title={'Disk'} color={getBackgroundColor(stats?.disk, mbToBytes(limits.disk))}>
+                {stats?.disk != null ? <Limit limit={textLimits.disk}>{bytesToString(stats.disk)}</Limit> : 'Awaiting sample'}
             </StatBlock>
             <StatBlock icon={faCloudDownloadAlt} title={'Network (Inbound)'}>
-                {status === 'offline' ? <span className={'text-gray-400'}>Offline</span> : bytesToString(stats.rx)}
+                {status === 'offline' ? 'Offline' : stats?.rx != null ? bytesToString(stats.rx) : 'Awaiting sample'}
             </StatBlock>
             <StatBlock icon={faCloudUploadAlt} title={'Network (Outbound)'}>
-                {status === 'offline' ? <span className={'text-gray-400'}>Offline</span> : bytesToString(stats.tx)}
+                {status === 'offline' ? 'Offline' : stats?.tx != null ? bytesToString(stats.tx) : 'Awaiting sample'}
             </StatBlock>
         </div>
     );

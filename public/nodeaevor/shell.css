@@ -1,5 +1,5 @@
-:root { --na-shell-width: 224px; --na-header-height: 64px; --na-focus: #5484EA; }
-html[data-theme="dark"] { --canvas: var(--na-brand-canvas, #111318); --accent: var(--na-brand-accent, #5484EA); --onAccent: var(--na-brand-on-accent, #111318); }
+:root { --na-shell-width: 224px; --na-header-height: 64px; --na-focus: var(--info, #959FFF); }
+html[data-theme="dark"] { --canvas: var(--na-brand-canvas, #10121B); --accent: var(--na-brand-accent, #959FFF); --onAccent: var(--na-brand-on-accent, #111318); }
 html[data-theme="light"] { --canvas: var(--na-brand-light-canvas,#F6F7F9); --accent: var(--na-brand-light-accent,#2459B9); --onAccent: var(--na-brand-light-on-accent,#FFFFFF); }
 .na-client { background: var(--canvas); }
 html[data-theme="dark"] .na-workspace { background: var(--canvas); }
@@ -99,7 +99,7 @@ html[data-theme="light"] .na-workspace :is(.text-neutral-400,.text-gray-400,.tex
 html[data-theme="light"] .na-workspace :is(.border-neutral-600,.border-neutral-700,.border-gray-600,.border-gray-700) { border-color:var(--border); }
 /* Terminal and editor intentionally retain their own dark/high-contrast palettes. */
 
-/* Stage 13: restrained, theme-aware communications surfaces. */
+/* Notification center and announcement banners. */
 .na-notice-center{max-width:1000px;margin:0 auto;padding:8px 0 24px;color:var(--text,inherit)}
 .na-notice-card,.na-notice-banner{border:1px solid var(--border,#46505d);border-radius:8px;padding:14px 16px;margin:10px 0;background:var(--surface,#1b2028);overflow-wrap:anywhere;white-space:normal}
 .na-notice-banner{border-inline-start:4px solid var(--accent,#5484ea);margin-top:0}

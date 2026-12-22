@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @section('title') Role workspace @endsection
 @section('content-header')
-    <h1>Role workspace <small>Designated Owner · development mode</small></h1>
+    <h1>Roles and permissions</h1>
 @endsection
 @section('content')
 <script type="application/json" id="na-permission-catalog">@json($catalog, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)</script>

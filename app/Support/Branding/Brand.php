@@ -18,15 +18,15 @@ final class Brand
             $fallback = 'NodeAevor';
         }
         $name = self::text($published['name'] ?? null, 100) ?: $fallback;
-        $accent = self::color($published['accent'] ?? null, '#5484EA');
-        $canvas = self::color($published['canvas'] ?? null, '#111318');
+        $accent = self::color($published['accent'] ?? null, '#959FFF');
+        $canvas = self::color($published['canvas'] ?? null, '#10121B');
         // Keep the dark workspace readable even with a malformed or excessively light choice.
         if (self::contrast($canvas, '#F1F5F9') < 7 || self::contrast($canvas, '#9CA8B8') < 4.5) {
-            $canvas = '#111318';
+            $canvas = '#10121B';
         }
         $onAccent = self::contrast($accent, '#111318') >= self::contrast($accent, '#FFFFFF') ? '#111318' : '#FFFFFF';
         if (self::contrast($accent, $onAccent) < 4.5) {
-            $accent = '#5484EA';
+            $accent = '#959FFF';
             $onAccent = '#111318';
         }
         $lightCanvas = self::color($published['light_canvas'] ?? null, '#F6F7F9');

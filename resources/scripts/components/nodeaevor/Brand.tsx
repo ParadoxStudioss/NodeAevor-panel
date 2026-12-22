@@ -8,7 +8,7 @@ export const useBrand = (): PublicBrand => {
     return settings?.brand || {
         version: 1, name, title: name, logoDark: '/nodeaevor/branding/mark.svg',
         logoLight: '/nodeaevor/branding/mark-light.svg', favicon: '/nodeaevor/branding/mark-32.png',
-        appIcon: '/nodeaevor/branding/mark-512.png', accent: '#5484EA', onAccent: '#111318', canvas: '#111318',
+        appIcon: '/nodeaevor/branding/mark-512.png', accent: '#959FFF', onAccent: '#111318', canvas: '#10121B',
         lightCanvas: '#F6F7F9', lightAccent: '#2459B9', lightOnAccent: '#FFFFFF', statusTitle: name + ' status', statusMessage: '',
         emailAccountSubject: null, emailAccountLine: null, emailInstallSubject: null, emailInstallLine: null,
         loginMessage: '', company: name, footer: '', supportUrl: null, legalUrl: null, emailName: name,

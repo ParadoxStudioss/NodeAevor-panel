@@ -3,12 +3,17 @@
 }
 
 .panel {
-    @apply relative bg-gray-600 rounded max-w-xl w-full mx-auto shadow-lg text-left;
-    @apply ring-4 ring-gray-800 ring-opacity-80;
+    @apply relative max-w-xl w-full mx-auto text-left;
+    background: var(--surface, #191d2a);
+    color: var(--text, #f1f5f9);
+    border: 1px solid var(--border, #343a50);
+    border-radius: 12px;
+    box-shadow: 0 24px 80px #08092180;
 }
 
 .title {
-    @apply font-header text-xl font-medium mb-2 text-gray-50 pr-4;
+    @apply font-header text-xl font-medium mb-2 pr-4;
+    color: var(--text, #f1f5f9);
 }
 
 .close_icon {

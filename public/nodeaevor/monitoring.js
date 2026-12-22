@@ -1,5 +1,5 @@
 'use strict';
-// Stage 12 workspace: same-origin server-authorized snapshots only. No private browser storage.
+// Refreshes use same-origin, authorized snapshots.
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
   const finite = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;

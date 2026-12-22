@@ -13,7 +13,7 @@ const SubNavigation = styled.nav`
 
         & > a,
         & > div {
-            ${tw`inline-block py-3 px-4 no-underline whitespace-nowrap`};
+            ${tw`inline-block py-3 px-3 no-underline whitespace-nowrap`};
             color: var(--muted);
             border-radius: 10px;
             border: 1px solid transparent;

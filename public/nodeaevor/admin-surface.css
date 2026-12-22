@@ -43,3 +43,30 @@
 .na-admin :is(.main-header, .content) .btn:not(:disabled):hover {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
 }
+.na-node-overview-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 15px;
+    padding: 14px 18px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: linear-gradient(115deg, var(--surface), var(--elevated));
+}
+.na-node-overview-link strong, .na-node-overview-link span { display: block; }
+.na-node-overview-link span { color: var(--muted); font-size: 12px; }
+.na-admin .na-node-capacity {
+    background: var(--elevated);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: none;
+}
+.na-node-capacity .info-box-icon { background: color-mix(in srgb, var(--accent) 15%, var(--surface)); color: var(--info); }
+.na-node-capacity .progress { background: var(--border); }
+.na-node-capacity .progress-bar { background: var(--accent); transition: width 420ms var(--na-surface-ease); }
+.na-node-capacity[data-level="yellow"] .progress-bar { background: var(--warning); }
+.na-node-capacity[data-level="red"] .progress-bar { background: var(--critical); }
+.na-admin [data-attr="info-status"] { min-height: 34px; color: var(--muted); font-size: 12px; }

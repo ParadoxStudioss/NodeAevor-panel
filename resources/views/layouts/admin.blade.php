@@ -27,7 +27,7 @@
         @show
         @include('partials.nodeaevor.head')
         <link rel="stylesheet" href="/nodeaevor/admin.css?v=7">
-        <link rel="stylesheet" href="/nodeaevor/admin-surface.css?v=1">
+        <link rel="stylesheet" href="/nodeaevor/admin-surface.css?v=2">
         <script defer src="/nodeaevor/admin.js?v=2"></script>
         @if(config('nodeaevor.stage13.enabled'))<script defer src="/nodeaevor/admin-notifications.js?v=1"></script>@endif
     </head>

@@ -1,16 +1,16 @@
 :root, html[data-theme="dark"] {
-  --canvas: #111318;
-  --surface: #191D25;
-  --elevated: #222833;
-  --border: #2C3441;
-  --accent: #5484EA;
+  --canvas: #10121B;
+  --surface: #191D2A;
+  --elevated: #24293A;
+  --border: #343A50;
+  --accent: #959FFF;
   --text: #F1F5F9;
-  --muted: #9CA8B8;
+  --muted: #A7B0C7;
   --onAccent: #111318;
   --success: #34D399;
   --warning: #FBBF24;
   --critical: #F87171;
-  --info: #60A5FA;
+  --info: #ADB6FF;
 }
 html[data-theme="light"] {
   --canvas: #F6F7F9;
