@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>{{ $incident['title'] ?? $status['title'] ?? 'Service status' }}</title><link rel="stylesheet" href="/nodeaevor/status.css"></head>
-<body @if($embed)class="embed"@endif><main>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>{{ $incident['title'] ?? $status['title'] ?? 'Service status' }}</title><link rel="stylesheet" href="/nodeaevor/status.css"><link rel="stylesheet" href="/nodeaevor/branding/tokens.css?v=2"><link rel="stylesheet" href="/nodeaevor/surfaces.css?v=1"></head>
+<body class="na-status{{ $embed ? ' embed' : '' }}"><main>
 @if($preview)<p class="card notice" role="status">Private publication preview — no live measurements or public changes.</p>@endif
-<header @if($status)style="--brand:{{ $status['accent'] }}"@endif><div class="status-brand">@if($status)<img class="status-logo" src="{{ $status['logo'] === 'mark' ? '/nodeaevor/branding/mark-128.png' : '/nodeaevor/brand-assets/'.$status['logo'] }}" alt="" width="42" height="42">@endif<p class="eyebrow">Public service status</p></div><h1>{{ $status['title'] ?? 'Service status' }}</h1><p class="muted">{{ $status['description'] ?? 'Current information is unavailable.' }}</p></header>
+<header class="na-page-banner" @if($status)style="--brand:{{ $status['accent'] }}"@endif><div class="status-brand">@if($status)<img class="status-logo" src="{{ $status['logo'] === 'mark' ? '/nodeaevor/branding/mark-128.png' : '/nodeaevor/brand-assets/'.$status['logo'] }}" alt="" width="42" height="42">@endif<p class="eyebrow">Public service status</p></div><h1>{{ $status['title'] ?? 'Service status' }}</h1><p class="muted">{{ $status['description'] ?? 'Current information is unavailable.' }}</p></header>
 @if(!$status)
 <section class="card notice"><h2>Status unavailable</h2><p>No trustworthy published snapshot is currently available. This is not evidence that services are down or operational.</p></section>
 @else

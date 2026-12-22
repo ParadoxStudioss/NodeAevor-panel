@@ -58,14 +58,14 @@ class RouteServiceProvider extends ServiceProvider
                     Route::post('/nodeaevor/provision', [\Pterodactyl\Http\Controllers\Base\SelfServiceProvisionController::class, 'store'])->name('nodeaevor.self-service.store');
                 });
 
-                Route::get('/staff/incidents', [\Pterodactyl\Http\Controllers\Admin\IncidentController::class,'index'])->middleware(['auth.session', RequireTwoFactorAuthentication::class, 'throttle:30,1'])->name('nodeaevor.staff.incidents');
+                Route::get('/staff/incidents', [\Pterodactyl\Http\Controllers\Admin\IncidentController::class,'index'])->middleware(['auth.session', RequireTwoFactorAuthentication::class, 'throttle:workspace.read'])->name('nodeaevor.staff.incidents');
                 Route::get('/staff/incidents/export', [\Pterodactyl\Http\Controllers\Admin\IncidentController::class,'export'])->middleware(['auth.session', RequireTwoFactorAuthentication::class, 'throttle:10,1'])->name('nodeaevor.staff.incidents.export');
                 Route::post('/staff/incidents', [\Pterodactyl\Http\Controllers\Admin\IncidentController::class,'change'])->middleware(['auth.session', RequireTwoFactorAuthentication::class, 'throttle:6,1'])->name('nodeaevor.staff.incidents.change');
-                Route::get('/staff/monitoring', [\Pterodactyl\Http\Controllers\Admin\NodeMonitoringController::class,'index'])->middleware(['auth.session', RequireTwoFactorAuthentication::class, 'throttle:30,1'])->name('nodeaevor.staff.monitoring');
-                Route::get('/staff/monitoring/{id}/hour', [\Pterodactyl\Http\Controllers\Admin\NodeMonitoringController::class,'hour'])->whereNumber('id')->middleware(['auth.session', RequireTwoFactorAuthentication::class, 'throttle:30,1'])->name('nodeaevor.staff.monitoring.hour');
-                Route::get('/staff/monitoring/{id}', [\Pterodactyl\Http\Controllers\Admin\NodeMonitoringController::class,'detail'])->whereNumber('id')->middleware(['auth.session', RequireTwoFactorAuthentication::class, 'throttle:30,1'])->name('nodeaevor.staff.monitoring.detail');
-                Route::get('/staff/infrastructure', [\Pterodactyl\Http\Controllers\Admin\InfrastructureController::class,'index'])->middleware(['auth.session', RequireTwoFactorAuthentication::class, 'throttle:30,1'])->name('nodeaevor.staff.infrastructure');
-                Route::get('/staff/overview', \Pterodactyl\Http\Controllers\Admin\StaffOverviewController::class)->middleware(['auth.session', RequireTwoFactorAuthentication::class, 'throttle:30,1'])->name('nodeaevor.staff.overview');
+                Route::get('/staff/monitoring', [\Pterodactyl\Http\Controllers\Admin\NodeMonitoringController::class,'index'])->middleware(['auth.session', RequireTwoFactorAuthentication::class, 'throttle:workspace.read'])->name('nodeaevor.staff.monitoring');
+                Route::get('/staff/monitoring/{id}/hour', [\Pterodactyl\Http\Controllers\Admin\NodeMonitoringController::class,'hour'])->whereNumber('id')->middleware(['auth.session', RequireTwoFactorAuthentication::class, 'throttle:workspace.read'])->name('nodeaevor.staff.monitoring.hour');
+                Route::get('/staff/monitoring/{id}', [\Pterodactyl\Http\Controllers\Admin\NodeMonitoringController::class,'detail'])->whereNumber('id')->middleware(['auth.session', RequireTwoFactorAuthentication::class, 'throttle:workspace.read'])->name('nodeaevor.staff.monitoring.detail');
+                Route::get('/staff/infrastructure', [\Pterodactyl\Http\Controllers\Admin\InfrastructureController::class,'index'])->middleware(['auth.session', RequireTwoFactorAuthentication::class, 'throttle:workspace.read'])->name('nodeaevor.staff.infrastructure');
+                Route::get('/staff/overview', \Pterodactyl\Http\Controllers\Admin\StaffOverviewController::class)->middleware(['auth.session', RequireTwoFactorAuthentication::class, 'throttle:workspace.read'])->name('nodeaevor.staff.overview');
 
                 Route::middleware(['auth.session', RequireTwoFactorAuthentication::class])
                     ->group(base_path('routes/base.php'));
@@ -115,6 +115,18 @@ class RouteServiceProvider extends ServiceProvider
     {
         RateLimiter::for('status.public', fn (Request $r) => Limit::perMinute(60)->by('public-status:'.$r->ip()));
         RateLimiter::for('status.subscription', fn (Request $r) => Limit::perMinute($r->route('action')==='request'?3:10)->by('status-subscription:'.$r->route('action').':'.$r->ip()));
+
+        // Numeric throttles share a counter for the whole user. Give workload
+        // reads and previews their own per-route counters instead.
+        foreach (['read' => 240, 'interactive' => 120] as $kind => $default) {
+            RateLimiter::for('workspace.' . $kind, function (Request $request) use ($kind, $default) {
+                $user = $request->user();
+                $budget = $user ? max(1, min(1200, (int) config('http.rate_limit.workspace_' . $kind, $default))) : 30;
+                $actor = $user ? 'user:' . $user->getAuthIdentifier() : 'ip:' . $request->ip();
+
+                return Limit::perMinute($budget)->by($actor . '|' . $request->method() . '|' . $request->route()->uri());
+            });
+        }
 
         // Authentication rate limiting. For login and checkpoint endpoints we'll apply
         // a limit of 10 requests per minute, for the forgot password endpoint apply a

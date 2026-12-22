@@ -1,7 +1,14 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Infrastructure · NodeAevor</title><link rel="stylesheet" href="/nodeaevor/admin-libs/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="/nodeaevor/branding/tokens.css"><link rel="stylesheet" href="/nodeaevor/monitoring.css"><script defer src="/nodeaevor/preferences.js"></script><script defer src="/nodeaevor/monitoring.js"></script></head>
-<body><a class="monitor-skip" href="#workspace">Skip to workspace</a><main class="monitoring" id="workspace">
-<header class="workspace-header"><div><nav aria-label="Breadcrumb"><a href="/">Workspace</a> / <a href="{{ route('nodeaevor.staff.infrastructure') }}">Infrastructure</a></nav><h1>Fleet overview</h1><p>Observed daemon reachability and OS resources. Not a game or physical-host outage verdict.</p></div><div class="toolbar"><button type="button" data-na-theme>Theme</button><button type="button" data-na-motion>Motion</button><button type="button" data-monitor-now>Refresh</button><label class="toggle"><input type="checkbox" data-monitor-refresh> Live updates (30s)</label></div></header>
+@extends('layouts.standalone')
+@section('title', 'Fleet overview')
+@push('styles')
+<link rel="stylesheet" href="/nodeaevor/monitoring.css">
+@endpush
+@push('scripts')
+<script defer src="/nodeaevor/monitoring.js"></script>
+@endpush
+@section('workspace')
+<main class="monitoring" id="workspace">
+<header class="workspace-header na-page-banner"><div><nav aria-label="Breadcrumb"><a href="/">Workspace</a> / <a href="{{ route('nodeaevor.staff.infrastructure') }}">Infrastructure</a></nav><h1>Fleet overview</h1><p>Observed daemon reachability and OS resources. Not a game or physical-host outage verdict.</p></div><div class="toolbar"><button type="button" data-monitor-now>Refresh</button><label class="toggle"><input type="checkbox" data-monitor-refresh> Live updates (30s)</label></div></header>
 <p data-monitor-status role="status" class="monitor-status">Snapshot · enable live updates to refresh automatically.</p>
 <div data-monitor-data="fleet" data-generated="{{ $observed }}" data-stale="{{ $stale }}">
 @php($W=\Pterodactyl\Services\NodeAevor\Stage12\Workspace::class)
@@ -25,4 +32,5 @@
 @if($compare)<section class="surface" aria-label="Node comparison"><h2>Compare {{ count($compare) }} nodes</h2><p>Identical units and utilization scales; unknowns remain unknown.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Node comparison table"><table><thead><tr><th scope="col">Metric</th>@foreach($compare as $c)<th scope="col"><a data-inspect href="{{ route('nodeaevor.staff.monitoring.detail',['id'=>$c['id'],'fleet'=>$fleetReturn]) }}">{{ $c['name'] }}</a></th>@endforeach</tr></thead><tbody><tr><th scope="row">Reachability</th>@foreach($compare as $c)<td>{{ ucfirst($W::health($c)) }}</td>@endforeach</tr>@foreach(['cpu','memory','filesystem','latency'] as $key)<tr><th scope="row">{{ $W::label($key) }}</th>@foreach($compare as $c)@php($p=$W::current($c,$key))<td>{{ $p===null?'Unknown':$p.' '.$W::unit($key) }}@if($p!==null&&$key!=='latency')<meter min="0" max="100" value="{{ $p }}" aria-label="{{ $c['name'] }} {{ $W::label($key) }}">{{ $p }}%</meter>@endif</td>@endforeach</tr>@endforeach<tr><th scope="row">Configured RAM</th>@foreach($compare as $c)<td>{{ $c['configured_memory'] }} MiB</td>@endforeach</tr><tr><th scope="row">Assigned / incoming</th>@foreach($compare as $c)<td>{{ $reserved->get($c['id'])->servers??0 }} / {{ $incoming->get($c['id'])->servers??0 }}</td>@endforeach</tr></tbody></table></div></section>@endif
 <footer>Snapshot generated {{ gmdate('Y-m-d H:i:s',$observed) }} UTC · actual samples retain their observation times. Powered by Pterodactyl Panel.</footer></div>
 <dialog data-inspector aria-labelledby="inspector-heading"><header><h2 id="inspector-heading">Node inspector</h2><button type="button" data-inspector-close aria-label="Close inspector">Close</button></header><p data-inspector-status role="status"></p><div data-inspector-body></div><p><a data-inspector-full href="{{ route('nodeaevor.staff.monitoring') }}">Open full node page</a></p></dialog>
-<noscript><p>Automatic updates and the drawer require JavaScript. All node links, filters, tables, comparisons and full node pages work without it.</p></noscript></main></body></html>
+<noscript><p>Automatic updates and the drawer require JavaScript. All node links, filters, tables, comparisons and full node pages work without it.</p></noscript></main>
+@endsection

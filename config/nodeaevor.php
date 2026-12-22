@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'nodeveyr_egg_path' => env('NODEAEVOR_NODEVEYR_EGG_PATH', '/etc/nodeaevor/nodeveyr-egg.json'),
     // Opt-in cutover: existing sessions require fresh login when enabled.
     'stage18' => ['game_toolkits'=>env('NODEAEVOR_GAME_TOOLKITS',false),'game_profiles'=>[],'mcp'=>env('NODEAEVOR_MCP',false),'mcp_power'=>env('NODEAEVOR_MCP_POWER',false)],
     'stage06' => ['console_snapshots'=>env('NODEAEVOR_CONSOLE_SNAPSHOTS',false)],

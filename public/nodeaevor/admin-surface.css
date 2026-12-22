@@ -1,0 +1,45 @@
+.na-admin .content-wrapper > .content-header {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    overflow: hidden;
+    margin: 0 15px 16px;
+    padding: clamp(18px, 3.5vw, 36px);
+    border: 1px solid var(--border);
+    border-radius: var(--na-hero-radius);
+    background: radial-gradient(ellipse at 86% 0%, color-mix(in srgb, var(--accent) 25%, transparent), transparent 60%),
+        linear-gradient(125deg, var(--surface), var(--elevated));
+    animation: na-surface-in var(--na-surface-page) var(--na-surface-ease) both;
+}
+.na-admin .content-header > h1 {
+    min-width: 0;
+    font-size: clamp(26px, 4vw, 43px);
+    font-weight: 720;
+    letter-spacing: -.055em;
+    overflow-wrap: anywhere;
+}
+.na-admin .content-header > h1 > small {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    letter-spacing: normal;
+    line-height: 1.5;
+}
+.na-admin .content-header > .breadcrumb {
+    position: static;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+}
+.na-admin .content :is(.box, .nav-tabs-custom, .well, .modal-content) { border-radius: var(--na-panel-radius); }
+.na-admin :is(.main-header, .content) .btn {
+    transition: color var(--na-surface-action), background-color var(--na-surface-action),
+        border-color var(--na-surface-action), box-shadow var(--na-surface-action);
+}
+.na-admin :is(.main-header, .content) .btn:not(:disabled):hover {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
+}

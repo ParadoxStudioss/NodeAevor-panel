@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -27,6 +27,7 @@
         @show
         @include('partials.nodeaevor.head')
         <link rel="stylesheet" href="/nodeaevor/admin.css?v=7">
+        <link rel="stylesheet" href="/nodeaevor/admin-surface.css?v=1">
         <script defer src="/nodeaevor/admin.js?v=2"></script>
         @if(config('nodeaevor.stage13.enabled'))<script defer src="/nodeaevor/admin-notifications.js?v=1"></script>@endif
     </head>

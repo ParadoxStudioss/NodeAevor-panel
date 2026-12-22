@@ -19,11 +19,11 @@ use Pterodactyl\Http\Middleware\Api\Client\Server\AuthenticateServerAccess;
 */
 Route::get('/', [Client\ClientController::class, 'index'])->name('api:client.index');
 Route::get('/permissions', [Client\ClientController::class, 'permissions']);
-Route::get('/nodeaevor/notifications',[Client\NotificationCenterController::class,'index'])->middleware('throttle:40,1');
+Route::get('/nodeaevor/notifications',[Client\NotificationCenterController::class,'index'])->middleware('throttle:workspace.read');
 Route::post('/nodeaevor/notifications',[Client\NotificationCenterController::class,'change'])->middleware('throttle:30,1');
 Route::put('/nodeaevor/notifications/preferences',[Client\NotificationCenterController::class,'preferences'])->middleware('throttle:10,1');
 
-Route::get('/nodeaevor/staff/nodes/{id}', [Client\StaffInspectionController::class, 'node'])->whereNumber('id')->middleware('throttle:30,1');
+Route::get('/nodeaevor/staff/nodes/{id}', [Client\StaffInspectionController::class, 'node'])->whereNumber('id')->middleware('throttle:workspace.read');
 Route::get('/nodeaevor/staff/servers/{id}', [Client\StaffInspectionController::class, 'server'])->whereNumber('id');
 
 Route::prefix('/account')->middleware(AccountSubject::class)->group(function () {
@@ -39,8 +39,8 @@ Route::prefix('/account')->middleware(AccountSubject::class)->group(function () 
         ->name('api:client.account.update-email');
     Route::put('/password', [Client\AccountController::class, 'updatePassword'])->name('api:client.account.update-password');
 
-    Route::get('/workspace-preferences', [Client\WorkspacePreferencesController::class, 'show'])->middleware('throttle:20,1');
-    Route::put('/workspace-preferences', [Client\WorkspacePreferencesController::class, 'update'])->middleware('throttle:10,1');
+    Route::get('/workspace-preferences', [Client\WorkspacePreferencesController::class, 'show'])->middleware('throttle:workspace.read');
+    Route::put('/workspace-preferences', [Client\WorkspacePreferencesController::class, 'update'])->middleware('throttle:workspace.interactive');
 
     Route::get('/staff-credentials', [Client\StaffCredentialController::class, 'index']);
     Route::post('/staff-credentials', [Client\StaffCredentialController::class, 'create'])->middleware('throttle:6,1');
@@ -94,9 +94,9 @@ Route::group([
     Route::get('/resources', Client\Servers\ResourceUtilizationController::class)->name('api:client:server.resources');
     Route::get('/activity', Client\Servers\ActivityLogController::class)->name('api:client:server.activity');
 
-    Route::get('/console-snapshots', [Client\Servers\ConsoleSnapshotController::class, 'index'])->middleware('throttle:20,1');
+    Route::get('/console-snapshots', [Client\Servers\ConsoleSnapshotController::class, 'index'])->middleware('throttle:workspace.read');
     Route::post('/console-snapshots', [Client\Servers\ConsoleSnapshotController::class, 'create'])->middleware('throttle:3,1');
-    Route::get('/console-snapshots/{snapshot}', [Client\Servers\ConsoleSnapshotController::class, 'show'])->whereUuid('snapshot')->middleware('throttle:20,1');
+    Route::get('/console-snapshots/{snapshot}', [Client\Servers\ConsoleSnapshotController::class, 'show'])->whereUuid('snapshot')->middleware('throttle:workspace.read');
     Route::delete('/console-snapshots/{snapshot}', [Client\Servers\ConsoleSnapshotController::class, 'destroy'])->whereUuid('snapshot')->middleware('throttle:6,1');
 
     Route::post('/command', [Client\Servers\CommandController::class, 'index']);
@@ -119,12 +119,12 @@ Route::group([
     Route::group(['prefix' => '/files'], function () {
         Route::get('/list', [Client\Servers\FileController::class, 'directory']);
         Route::get('/contents', [Client\Servers\FileController::class, 'contents']);
-        Route::get('/preview', Client\Servers\FilePreviewController::class)->middleware('throttle:20,1');
-        Route::get('/editor-snapshot', [Client\Servers\GuardedFileController::class, 'snapshot'])->middleware('throttle:60,1');
-        Route::post('/editor-search', [Client\Servers\GuardedFileController::class, 'search'])->middleware('throttle:30,1');
-        Route::get('/editor-history', [Client\Servers\GuardedFileController::class, 'history'])->middleware('throttle:20,1');
-        Route::get('/editor-history/{version}', [Client\Servers\GuardedFileController::class, 'version'])->whereUuid('version')->middleware('throttle:20,1');
-        Route::post('/editor-write', [Client\Servers\GuardedFileController::class, 'write'])->middleware('throttle:20,1');
+        Route::get('/preview', Client\Servers\FilePreviewController::class)->middleware('throttle:workspace.read');
+        Route::get('/editor-snapshot', [Client\Servers\GuardedFileController::class, 'snapshot'])->middleware('throttle:workspace.read');
+        Route::post('/editor-search', [Client\Servers\GuardedFileController::class, 'search'])->middleware('throttle:workspace.interactive');
+        Route::get('/editor-history', [Client\Servers\GuardedFileController::class, 'history'])->middleware('throttle:workspace.read');
+        Route::get('/editor-history/{version}', [Client\Servers\GuardedFileController::class, 'version'])->whereUuid('version')->middleware('throttle:workspace.read');
+        Route::post('/editor-write', [Client\Servers\GuardedFileController::class, 'write'])->middleware('throttle:workspace.interactive');
         Route::get('/download', [Client\Servers\FileController::class, 'download']);
         Route::put('/rename', [Client\Servers\FileController::class, 'rename']);
         Route::post('/copy', [Client\Servers\FileController::class, 'copy']);
@@ -139,7 +139,7 @@ Route::group([
         Route::get('/upload', Client\Servers\FileUploadController::class);
     });
 
-    Route::post('/workflows/preview', Client\Servers\WorkflowPreviewController::class)->middleware('throttle:15,1');
+    Route::post('/workflows/preview', Client\Servers\WorkflowPreviewController::class)->middleware('throttle:workspace.interactive');
     Route::post('/workflows/triggers', [Client\Servers\WorkflowTriggerController::class,'store'])->middleware('throttle:5,1');
     Route::get('/workflows/triggers', [Client\Servers\WorkflowTriggerController::class,'index'])->middleware('throttle:20,1');
     Route::delete('/workflows/triggers/{trigger}', [Client\Servers\WorkflowTriggerController::class,'disable'])->where('trigger','[a-f0-9]{32}');

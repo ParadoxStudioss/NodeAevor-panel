@@ -6,12 +6,9 @@ import { SearchBarAddon } from 'xterm-addon-search-bar';
 import { WebLinksAddon } from 'xterm-addon-web-links';
 import { Unicode11Addon } from 'xterm-addon-unicode11';
 import { ScrollDownHelperAddon } from '@/plugins/XtermScrollDownHelperAddon';
-import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import { ServerContext } from '@/state/server';
 import { usePermissions } from '@/plugins/usePermissions';
 import { theme as th } from 'twin.macro';
-import useEventListener from '@/plugins/useEventListener';
-import { debounce } from 'debounce';
 
 import { SocketEvent, SocketRequest } from '@/components/server/events';
 import classNames from 'classnames';
@@ -22,7 +19,7 @@ import styles from './style.module.css';
 import { appendLog, exportLogs, filterLogs, LogLevel, LogLine, pinCommand, redact, compileSafePattern, filterPattern, newLogView, updateLogView } from '@/nodeaevor/consoleBuffer';
 
 const theme = {
-    background: th`colors.black`.toString(),
+    background: '#0a101d',
     cursor: 'transparent',
     black: th`colors.black`.toString(),
     red: '#E54B4B',
@@ -157,18 +154,24 @@ export default () => {
             e.currentTarget.value = history![newIndex] || '';
         }
 
-        const command = e.currentTarget.value;
-        if (e.key === 'Enter' && command.length > 0 && connected && instance && canSendCommands) {
-            if (redact(command) === command && command.length <= 512) setHistory((prevHistory) => [command, ...prevHistory].slice(0, 32));
-            setHistoryIndex(-1);
+    };
 
-            instance && instance.send('send command', command);
-            e.currentTarget.value = '';
+    const sendCommand = (event: React.FormEvent) => {
+        event.preventDefault();
+        const input = commandInput.current;
+        if (!input || !input.value.trim() || !connected || !instance || !canSendCommands) return;
+        const command = input.value;
+        if (redact(command) === command && command.length <= 512) {
+            setHistory((previous) => [command, ...previous].slice(0, 32));
         }
+        setHistoryIndex(-1);
+        instance.send('send command', command);
+        input.value = '';
+        input.focus();
     };
 
     useEffect(() => {
-        if (connected && ref.current && !terminal.element) {
+        if (connected && view === 'terminal' && ref.current && !terminal.element) {
             terminal.loadAddon(fitAddon);
             terminal.loadAddon(searchAddon);
             terminal.loadAddon(searchBar);
@@ -199,16 +202,28 @@ export default () => {
                 return true;
             });
         }
-    }, [terminal, connected]);
+    }, [terminal, connected, view]);
 
-    useEventListener(
-        'resize',
-        debounce(() => {
-            if (terminal.element) {
+    useEffect(() => {
+        const viewport = ref.current;
+        if (!viewport || !terminal.element || view !== 'terminal') return;
+
+        let frame = 0;
+        const fit = () => {
+            window.cancelAnimationFrame(frame);
+            frame = window.requestAnimationFrame(() => {
+                if (!viewport.offsetWidth || !viewport.offsetHeight) return;
                 fitAddon.fit();
-            }
-        }, 100)
-    );
+            });
+        };
+        const observer = new ResizeObserver(fit);
+        observer.observe(viewport);
+        fit();
+        return () => {
+            observer.disconnect();
+            window.cancelAnimationFrame(frame);
+        };
+    }, [terminal, fitAddon, connected, view]);
 
     useEffect(() => {
         const listeners: Record<string, (s: string) => void> = {
@@ -243,15 +258,17 @@ export default () => {
     }, [connected, instance]);
 
     return (
-        <div ref={container} className={classNames(styles.terminal, 'relative bg-neutral-900')}>
-            <div className={'flex flex-wrap gap-3 p-3 items-center text-sm'} aria-label={'Console tools'}>
-                <button type={'button'} aria-pressed={view === 'terminal'} onClick={() => { setView('terminal'); window.requestAnimationFrame(() => { if (terminal.element) fitAddon.fit(); }); }}>Live terminal</button>
-                <button type={'button'} aria-pressed={view === 'logs'} onClick={() => setView('logs')}>Filtered logs</button>
-                <button type={'button'} onClick={() => { if (document.fullscreenElement) document.exitFullscreen().catch(() => setFullscreenError('Unable to exit fullscreen.')); else if (container.current?.requestFullscreen) container.current.requestFullscreen().catch(() => setFullscreenError('Fullscreen is unavailable.')); else setFullscreenError('Fullscreen is unavailable.'); }}>Fullscreen</button>
-                <span role={'status'}>{connected ? lastStatus : 'Disconnected'}</span>
+        <div ref={container} className={classNames(styles.terminal, 'na-console-surface')}>
+            <div className="na-console-toolbar" aria-label="Console tools">
+                <div className="na-console-switch" role="group" aria-label="Output view">
+                    <button type="button" aria-pressed={view === 'terminal'} onClick={() => setView('terminal')}>Live terminal</button>
+                    <button type="button" disabled={!connected} aria-pressed={view === 'logs'} onClick={() => setView('logs')}>Filtered logs</button>
+                </div>
+                <span className="na-console-status" role="status" data-state={connected ? lastStatus : 'disconnected'}>{connected ? lastStatus : 'Disconnected'}</span>
+                <button className="na-console-tool" type={'button'} onClick={() => { setFullscreenError(''); if (document.fullscreenElement) document.exitFullscreen().catch(() => setFullscreenError('Unable to exit fullscreen.')); else if (container.current?.requestFullscreen) container.current.requestFullscreen().catch(() => setFullscreenError('Fullscreen is unavailable.')); else setFullscreenError('Fullscreen is unavailable.'); }}>Fullscreen</button>
                 {fullscreenError && <span role={'alert'}>{fullscreenError}</span>}
             </div>
-            {view === 'logs' && connected && <section className={'p-3'} aria-label={'Filtered session log'}>
+            {view === 'logs' && connected && <section className="na-console-logs" aria-label={'Filtered session log'}>
                 <div className={'flex flex-wrap gap-3 mb-3'} aria-label={'Independent log views'}>
                     {logViews.map(v => <span key={v.id}><button type={'button'} aria-pressed={currentLogView.id === v.id} onClick={() => { setActiveLogView(v.id); setShowExportWarning(false); }}>View {v.id}</button>{logViews.length > 1 && <button type={'button'} aria-label={`Close log view ${v.id}`} onClick={() => { const remaining = logViews.filter(x => x.id !== v.id); setLogViews(remaining); if(activeLogView === v.id) setActiveLogView(remaining[0].id); setShowExportWarning(false); }}> ×</button>}</span>)}
                     <button type={'button'} disabled={logViews.length >= 5} onClick={() => { const id = nextLogView.current++; setLogViews(v => [...v,newLogView(id)]); setActiveLogView(id); setShowExportWarning(false); }}>New log view</button>
@@ -270,43 +287,46 @@ export default () => {
                 {invalidPattern && <p role={'alert'}>Unsupported or invalid pattern.</p>}
                 {showExportWarning && <div role={'alert'} className={'mb-2'}>Automatic masking is best-effort only. Review logs for secrets before sharing. <button type={'button'} onClick={exportVisible}>Download text</button> <button type={'button'} onClick={() => setShowExportWarning(false)}>Cancel</button></div>}
                 <p className={'text-xs text-neutral-400'}>{filtered.length} matching lines · last 500 received lines maximum · session only</p>
-                <pre className={'overflow-auto whitespace-pre-wrap break-words p-2 text-xs'} style={{maxHeight: '28rem'}} tabIndex={0}>{exportLogs(filtered) || 'No matching lines.'}</pre>
+                <pre className="na-console-log-output" tabIndex={0}>{exportLogs(filtered) || 'No matching lines.'}</pre>
             </section>}
-            <SpinnerOverlay visible={!connected} size={'large'} />
+            {!connected && <p className="na-console-disconnect">Waiting for the server connection. Commands are unavailable.</p>}
             <div
                 style={view === 'logs' ? {display:'none'} : undefined}
-                className={classNames(styles.container, styles.overflows_container, { 'rounded-b': !canSendCommands })}
+                className={classNames(styles.container, 'na-console-terminal')}
             >
                 <div className={'h-full'}>
                     <div id={styles.terminal} ref={ref} />
                 </div>
             </div>
-            {canSendCommands && connected && <div className={'flex flex-wrap gap-3 p-2 text-xs'}>
-                <button type={'button'} onClick={() => setPresets(p => pinCommand(p, commandInput.current?.value || ''))}>Pin typed command (session only; avoid secrets)</button>
+            {canSendCommands && connected && <div className="na-console-presets">
+                <button type={'button'} className="na-console-tool" onClick={() => setPresets(p => pinCommand(p, commandInput.current?.value || ''))}>Pin typed command</button>
                 {presets.map(command => <span key={command}><button type={'button'} onClick={() => { if (commandInput.current) { commandInput.current.value = command; commandInput.current.focus(); } }}>{command}</button> <button type={'button'} aria-label={'Remove preset'} onClick={() => setPresets(p => p.filter(v => v !== command))}>×</button></span>)}
             </div>}
             {canSendCommands && (
-                <div className={classNames('relative', styles.overflows_container)}>
-                    <input
-                        ref={commandInput}
-                        className={classNames('peer', styles.command_input)}
-                        type={'text'}
-                        placeholder={'Type a command...'}
-                        aria-label={'Console command input.'}
-                        disabled={!instance || !connected}
-                        onKeyDown={handleCommandKeyDown}
-                        autoCorrect={'off'}
-                        autoCapitalize={'none'}
-                    />
-                    <div
-                        className={classNames(
-                            'text-gray-100 peer-focus:text-gray-50 peer-focus:animate-pulse',
-                            styles.command_icon
-                        )}
-                    >
-                        <ChevronDoubleRightIcon className={'w-4 h-4'} />
+                <form className="na-console-command" onSubmit={sendCommand}>
+                    <div className="relative min-w-0 flex-1">
+                        <input
+                            ref={commandInput}
+                            className={classNames('peer', styles.command_input)}
+                            type="text"
+                            placeholder="Type a command…"
+                            aria-label="Console command"
+                            disabled={!instance || !connected}
+                            onKeyDown={handleCommandKeyDown}
+                            autoCorrect="off"
+                            autoCapitalize="none"
+                        />
+                        <div
+                            className={classNames(
+                                'text-gray-100 peer-focus:text-gray-50',
+                                styles.command_icon
+                            )}
+                        >
+                            <ChevronDoubleRightIcon className={'w-4 h-4'} />
+                        </div>
                     </div>
-                </div>
+                    <button type="submit" className="na-console-send" disabled={!instance || !connected}>Send <kbd>↵</kbd></button>
+                </form>
             )}
         </div>
     );

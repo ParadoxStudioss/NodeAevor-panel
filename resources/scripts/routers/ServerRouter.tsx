@@ -78,7 +78,7 @@ export default () => {
                 <>
                     <div className={'na-server-heading'}><span>Server /</span> <strong>{serverName || id}</strong></div>
                     <CSSTransition timeout={150} classNames={'fade'} appear in>
-                        <SubNavigation>
+                        <SubNavigation aria-label="Server pages">
                             <div>
                                 {routes.server
                                     .filter((route) => !!route.name)

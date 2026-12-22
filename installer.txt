@@ -267,6 +267,9 @@ replace_panel() {
   # DDL can commit partially. After this boundary, retain maintenance mode on any failure.
   panel_phase=migration
   artisan "$panel_path" migrate --force
+  if [[ -f $panel_path/database/Seeders/NodeVeyrEggSeeder.php ]]; then
+    artisan "$panel_path" db:seed --class='Database\Seeders\NodeVeyrEggSeeder' --force
+  fi
   artisan "$panel_path" migrate:status
   if [[ ${mode:-replace} == fresh ]]; then
     systemctl reload-or-restart "$php_unit"

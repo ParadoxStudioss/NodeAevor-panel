@@ -20,8 +20,8 @@ class AssetComposer
      */
     public function compose(View $view): void
     {
-        // Standalone public status templates never receive private shell/brand settings.
-        if (in_array($view->name(), ['nodeaevor.status', 'nodeaevor.status-subscription'], true)) {
+        // Public status and error templates can render without private shell or database settings.
+        if (str_starts_with($view->name(), 'errors.') || in_array($view->name(), ['nodeaevor.status', 'nodeaevor.status-subscription'], true)) {
             return;
         }
         $view->with('asset', $this->assetHashService);
