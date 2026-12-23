@@ -17,206 +17,116 @@
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
-$(document).ready(function() {
-    $('#pNestId').select2({
-        placeholder: 'Select a Nest',
-    }).change();
+$(function () {
+    const data = window.Pterodactyl;
+    const previous = window.nodeaevorProvisioningInput || {};
+    const node = $('#pNodeId');
+    const primary = $('#pAllocation');
+    const additional = $('#pAllocationAdditional');
+    const nest = $('#pNestId');
+    const egg = $('#pEggId');
+    const image = $('#pDefaultContainer');
+    const startup = $('#pStartup');
+    const owner = $('#pUserId');
+    const variables = $('#appendVariablesTo');
 
-    $('#pEggId').select2({
-        placeholder: 'Select a Nest Egg',
-    });
-
-    $('#pPackId').select2({
-        placeholder: 'Select a Service Pack',
-    });
-
-    $('#pNodeId').select2({
-        placeholder: 'Select a Node',
-    }).change();
-
-    $('#pAllocation').select2({
-        placeholder: 'Select a Default Allocation',
-    });
-
-    $('#pAllocationAdditional').select2({
-        placeholder: 'Select Additional Allocations',
-    });
-});
-
-let lastActiveBox = null;
-$(document).on('click', function (event) {
-    if (lastActiveBox !== null) {
-        lastActiveBox.removeClass('box-primary');
+    function validId(value) {
+        return /^[1-9][0-9]*$/.test(String(value)) ? String(value) : null;
     }
 
-    lastActiveBox = $(event.target).closest('.box');
-    lastActiveBox.addClass('box-primary');
-});
+    function options(field, entries, blank) {
+        field.empty();
+        if (blank) field.append(new Option('', ''));
+        entries.forEach(entry => field.append(new Option(entry.text, entry.id)));
+        field.prop('disabled', entries.length === 0);
+    }
 
-$('#pNodeId').on('change', function () {
-    currentNode = $(this).val();
-    $.each(Pterodactyl.nodeData, function (i, v) {
-        if (v.id == currentNode) {
-            $('#pAllocation').html('').select2({
-                data: v.allocations,
-                placeholder: 'Select a Default Allocation',
-            });
+    function ports() {
+        return data.nodeData.find(item => String(item.id) === node.val())?.allocations || [];
+    }
 
-            updateAdditionalAllocations();
+    function refreshAdditional(selected) {
+        const choices = ports().filter(port => String(port.id) !== primary.val());
+        const allowed = new Set(choices.map(port => String(port.id)));
+        options(additional, choices, false);
+        additional.val(selected.filter(id => allowed.has(id))).trigger('change');
+    }
+
+    function refreshNode(selected, extra) {
+        const choices = ports();
+        options(primary, choices, true);
+        primary.val(selected && choices.some(port => String(port.id) === selected) ? selected : '');
+        primary.trigger('change.select2');
+        refreshAdditional(extra);
+        $('#na-allocation-status').text(choices.length
+            ? 'The primary address and port for this server.'
+            : 'No free allocations on this node. Add an allocation or select another node.');
+    }
+
+    function refreshEgg(restore) {
+        const selected = data.nests[nest.val()]?.eggs?.[egg.val()];
+        const sameEgg = restore && validId(previous.egg_id) === egg.val();
+        image.empty();
+        Object.entries(selected?.docker_images || {}).forEach(([name, value]) => {
+            image.append(new Option(name + ' (' + value + ')', value));
+        });
+        if (sameEgg && Array.from(image[0].options).some(option => option.value === previous.image)) {
+            image.val(previous.image);
         }
-    });
-});
-
-$('#pNestId').on('change', function (event) {
-    $('#pEggId').html('').select2({
-        data: $.map(_.get(Pterodactyl.nests, $(this).val() + '.eggs', []), function (item) {
-            return {
-                id: item.id,
-                text: item.name,
-            };
-        }),
-    }).change();
-});
-
-$('#pEggId').on('change', function (event) {
-    let parentChain = _.get(Pterodactyl.nests, $('#pNestId').val(), null);
-    let objectChain = _.get(parentChain, 'eggs.' + $(this).val(), null);
-
-    const images = _.get(objectChain, 'docker_images', {})
-    $('#pDefaultContainer').html('');
-    const keys = Object.keys(images);
-    for (let i = 0; i < keys.length; i++) {
-        let opt = document.createElement('option');
-        opt.value = images[keys[i]];
-        opt.innerText = keys[i] + " (" + images[keys[i]] + ")";
-        $('#pDefaultContainer').append(opt);
+        startup.val(sameEgg && typeof previous.startup === 'string' ? previous.startup : selected?.startup || '');
+        variables.empty();
+        (selected?.variables || []).forEach(variable => {
+            const id = 'var_ref_' + variable.id;
+            const key = variable.env_variable;
+            const value = sameEgg && previous.environment && Object.hasOwn(previous.environment, key)
+                ? previous.environment[key] : variable.default_value;
+            const group = $('<div>', { class: 'form-group col-sm-6' }).appendTo(variables);
+            $('<label>', { for: id, class: 'control-label' }).text(variable.name).appendTo(group);
+            $('<input>', {
+                type: 'text', id, autocomplete: 'off', name: 'environment[' + key + ']', class: 'form-control',
+            }).val(typeof value === 'string' ? value : '').appendTo(group);
+            $('<p>', { class: 'text-muted small' }).text(variable.description)
+                .append($('<br>'), $('<code>').text('{{' + key + '}}')).appendTo(group);
+        });
     }
 
-    if (!_.get(objectChain, 'startup', false)) {
-        $('#pStartup').val(_.get(parentChain, 'startup', 'ERROR: Startup Not Defined!'));
-    } else {
-        $('#pStartup').val(_.get(objectChain, 'startup'));
+    function refreshNest(restore) {
+        const eggs = Object.values(data.nests[nest.val()]?.eggs || {});
+        options(egg, eggs.map(item => ({ id: item.id, text: item.name })), false);
+        const previousEgg = validId(previous.egg_id);
+        if (restore && eggs.some(item => String(item.id) === previousEgg)) egg.val(previousEgg);
+        egg.trigger('change.select2');
+        refreshEgg(restore);
     }
 
-    $('#pPackId').html('').select2({
-        data: [{ id: 0, text: 'No Service Pack' }].concat(
-            $.map(_.get(objectChain, 'packs', []), function (item, i) {
-                return {
-                    id: item.id,
-                    text: item.name + ' (' + item.version + ')',
-                };
-            })
-        ),
-    });
-
-    function escapeHtml(str) {
-        var div = document.createElement('div');
-        div.appendChild(document.createTextNode(str));
-        return div.innerHTML;
-    }
-
-    const variableIds = {};
-    $('#appendVariablesTo').html('');
-    $.each(_.get(objectChain, 'variables', []), function (i, item) {
-        variableIds[item.env_variable] = 'var_ref_' + item.id;
-
-        let isRequired = (item.required === 1) ? '<span class="label label-danger">Required</span> ' : '';
-        let dataAppend = ' \
-            <div class="form-group col-sm-6"> \
-                <label for="var_ref_' + escapeHtml(item.id) + '" class="control-label">' + isRequired + escapeHtml(item.name) + '</label> \
-                <input type="text" id="var_ref_' + escapeHtml(item.id) + '" autocomplete="off" name="environment[' + escapeHtml(item.env_variable) + ']" class="form-control" value="' + escapeHtml(item.default_value) + '" /> \
-                <p class="text-muted small">' + escapeHtml(item.description) + '<br /> \
-                <strong>Access in Startup:</strong> <code>{{' + escapeHtml(item.env_variable) + '}}</code><br /> \
-                <strong>Validation Rules:</strong> <code>' + escapeHtml(item.rules) + '</code></small></p> \
-            </div> \
-        ';
-        $('#appendVariablesTo').append(dataAppend);
-    });
-
-    // If you receive a warning on this line, it should be fine to ignore. this function is
-    // defined in "resources/views/admin/servers/new.blade.php" near the bottom of the file.
-    serviceVariablesUpdated($('#pEggId').val(), variableIds);
-});
-
-$('#pAllocation').on('change', function () {
-    updateAdditionalAllocations();
-});
-
-function updateAdditionalAllocations() {
-    let currentAllocation = $('#pAllocation').val();
-    let currentNode = $('#pNodeId').val();
-
-    $.each(Pterodactyl.nodeData, function (i, v) {
-        if (v.id == currentNode) {
-            let allocations = [];
-
-            for (let i = 0; i < v.allocations.length; i++) {
-                const allocation = v.allocations[i];
-
-                if (allocation.id != currentAllocation) {
-                    allocations.push(allocation);
-                }
-            }
-
-            $('#pAllocationAdditional').html('').select2({
-                data: allocations,
-                placeholder: 'Select Additional Allocations',
-            });
-        }
-    });
-}
-
-function initUserIdSelect(data) {
-    function escapeHtml(str) {
-        var div = document.createElement('div');
-        div.appendChild(document.createTextNode(str));
-        return div.innerHTML;
-    }
-
-    $('#pUserId').select2({
+    owner.select2({
+        placeholder: 'Search by email',
+        minimumInputLength: 2,
         ajax: {
-            url: '/admin/users/accounts.json',
+            url: owner.data('search-url'),
             dataType: 'json',
             delay: 250,
-
-            data: function (params) {
-                return {
-                    filter: { email: params.term },
-                    page: params.page,
-                };
-            },
-
-            processResults: function (data, params) {
-                return { results: data };
-            },
-
+            data: params => ({ filter: { email: params.term }, page: params.page }),
+            processResults: records => ({ results: records.map(user => ({ id: user.id, text: user.email })) }),
             cache: true,
         },
-
-        data: data,
-        escapeMarkup: function (markup) { return markup; },
-        minimumInputLength: 2,
-        templateResult: function (data) {
-            if (data.loading) return escapeHtml(data.text);
-
-            return '<div class="user-block"> \
-                <img class="img-circle img-bordered-xs" src="https://www.gravatar.com/avatar/' + escapeHtml(data.md5) + '?s=120" alt="User Image"> \
-                <span class="username"> \
-                    <a href="#">' + escapeHtml(data.name_first) + ' ' + escapeHtml(data.name_last) +'</a> \
-                </span> \
-                <span class="description"><strong>' + escapeHtml(data.email) + '</strong> - ' + escapeHtml(data.username) + '</span> \
-            </div>';
-        },
-        templateSelection: function (data) {
-            return '<div> \
-                <span> \
-                    <img class="img-rounded img-bordered-xs" src="https://www.gravatar.com/avatar/' + escapeHtml(data.md5) + '?s=120" style="height:28px;margin-top:-4px;" alt="User Image"> \
-                </span> \
-                <span style="padding-left:5px;"> \
-                    ' + escapeHtml(data.name_first) + ' ' + escapeHtml(data.name_last) + ' (<strong>' + escapeHtml(data.email) + '</strong>) \
-                </span> \
-            </div>';
-        }
-
     });
-}
+    node.select2();
+    primary.select2({ placeholder: 'Select a primary allocation' });
+    additional.select2({ placeholder: 'Select additional allocations' });
+    nest.select2();
+    egg.select2({ placeholder: 'Select an egg' });
+
+    const previousNode = validId(previous.node_id);
+    if (data.nodeData.some(item => String(item.id) === previousNode)) node.val(previousNode).trigger('change.select2');
+    refreshNode(validId(previous.allocation_id), Array.isArray(previous.allocation_additional)
+        ? previous.allocation_additional.map(validId).filter(Boolean) : []);
+    const previousNest = validId(previous.nest_id);
+    if (Object.hasOwn(data.nests, previousNest)) nest.val(previousNest).trigger('change.select2');
+    refreshNest(true);
+
+    node.on('change', () => refreshNode(null, []));
+    primary.on('change', () => refreshAdditional(additional.val() || []));
+    nest.on('change', () => refreshNest(false));
+    egg.on('change', () => refreshEgg(false));
+});

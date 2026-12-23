@@ -27,7 +27,7 @@
         @show
         @include('partials.nodeaevor.head')
         <link rel="stylesheet" href="/nodeaevor/admin.css?v=7">
-        <link rel="stylesheet" href="/nodeaevor/admin-surface.css?v=2">
+        <link rel="stylesheet" href="/nodeaevor/admin-surface.css?v=5">
         <script defer src="/nodeaevor/admin.js?v=2"></script>
         @if(config('nodeaevor.stage13.enabled'))<script defer src="/nodeaevor/admin-notifications.js?v=1"></script>@endif
     </head>
@@ -39,12 +39,11 @@
                     <img class="na-logo-dark" src="{{ $nodeaevorBrand['logoDark'] }}" alt=""><img class="na-logo-light" src="{{ $nodeaevorBrand['logoLight'] }}" alt=""><span>{{ $nodeaevorBrand['name'] }}</span>
                 </a>
                 <nav class="navbar navbar-static-top">
-                    <a href="#" class="sidebar-toggle" data-toggle="push-menu" role="button">
-                        <span class="sr-only">Toggle navigation</span>
-                        <span class="icon-bar"></span>
-                        <span class="icon-bar"></span>
-                        <span class="icon-bar"></span>
-                    </a>
+                    <button type="button" class="sidebar-toggle" data-toggle="push-menu" aria-label="Toggle navigation" aria-controls="na-admin-navigation">
+                        <span class="icon-bar" aria-hidden="true"></span>
+                        <span class="icon-bar" aria-hidden="true"></span>
+                        <span class="icon-bar" aria-hidden="true"></span>
+                    </button>
                     <div class="navbar-custom-menu">
                         <ul class="nav navbar-nav">
                             <li><button type="button" class="na-admin-pref" id="na-admin-search" hidden aria-label="Search administration pages (Control or Command K)"><i class="fa fa-search" aria-hidden="true"></i></button></li>
@@ -53,22 +52,18 @@
                             @if(\Pterodactyl\Services\NodeAevor\Stage14\Incidents::enabled())<li><a href="{{ route('nodeaevor.staff.incidents') }}"><i class="fa fa-exclamation-triangle"></i> <span>Incidents</span></a></li>@endif
                         @if(config('nodeaevor.stage13.enabled'))<li><a href="/account/notifications" aria-label="Notification center"><i class="fa fa-bell" aria-hidden="true"></i> <span id="na-admin-notification-bell" aria-hidden="true"></span></a></li>@endif
                             <li class="user-menu">
-                                <a href="{{ route('account') }}">
-                                    <img src="https://www.gravatar.com/avatar/{{ md5(strtolower(Auth::user()->email)) }}?s=160" class="user-image" alt="User Image">
+                                <a href="{{ route('account') }}" aria-label="My account">
+                                    <span class="na-user-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(Auth::user()->name_first, 0, 1)) }}</span>
                                     <span class="hidden-xs">{{ Auth::user()->name_first }} {{ Auth::user()->name_last }}</span>
                                 </a>
                             </li>
-                            <li>
-                                <li><a href="{{ route('index') }}" data-toggle="tooltip" data-placement="bottom" title="Exit Admin Control"><i class="fa fa-server"></i></a></li>
-                            </li>
-                            <li>
-                                <li><a href="{{ route('auth.logout') }}" id="logoutButton" data-toggle="tooltip" data-placement="bottom" title="Logout"><i class="fa fa-sign-out"></i></a></li>
-                            </li>
+                            <li><a href="{{ route('index') }}" aria-label="Customer workspace" data-toggle="tooltip" data-placement="bottom" title="Customer workspace"><i class="fa fa-server" aria-hidden="true"></i></a></li>
+                            <li><a href="{{ route('auth.logout') }}" id="logoutButton" aria-label="Log out" data-toggle="tooltip" data-placement="bottom" title="Log out"><i class="fa fa-sign-out" aria-hidden="true"></i></a></li>
                         </ul>
                     </div>
                 </nav>
             </header>
-            <aside class="main-sidebar">
+            <aside class="main-sidebar" id="na-admin-navigation">
                 <section class="sidebar">
                     <ul class="sidebar-menu">
                         <li class="header">NODEAEVOR</li>

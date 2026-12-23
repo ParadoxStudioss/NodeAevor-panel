@@ -10,7 +10,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid var(--info, #adb6ff);
+        outline: 2px solid var(--info, #9bc7ff);
         outline-offset: 3px;
     }
 
@@ -47,33 +47,33 @@
 }
 
 .primary {
-    background: var(--accent, #959fff);
+    background: var(--accent, #69a8ff);
     color: var(--onAccent, #111318);
     &:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--accent, #959fff) 88%, white);
+        background: color-mix(in srgb, var(--accent, #69a8ff) 88%, white);
     }
     &.secondary:hover:not(:disabled) {
-        background: var(--elevated, #24293a);
-        border-color: var(--accent, #959fff);
+        background: var(--elevated, #1d2938);
+        border-color: var(--accent, #69a8ff);
     }
 }
 
 .text {
-    background: var(--elevated, #24293a);
+    background: var(--elevated, #1d2938);
     color: var(--text, #f1f5f9);
-    border-color: var(--border, #343a50);
+    border-color: var(--border, #2a394c);
     &:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--accent, #959fff) 15%, var(--elevated, #24293a));
-        border-color: var(--accent, #959fff);
+        background: color-mix(in srgb, var(--accent, #69a8ff) 15%, var(--elevated, #1d2938));
+        border-color: var(--accent, #69a8ff);
     }
 }
 
 .danger {
     color: var(--critical, #f87171);
-    background: color-mix(in srgb, var(--critical, #f87171) 13%, var(--surface, #191d2a));
-    border-color: color-mix(in srgb, var(--critical, #f87171) 48%, var(--border, #343a50));
+    background: color-mix(in srgb, var(--critical, #f87171) 13%, var(--surface, #151d28));
+    border-color: color-mix(in srgb, var(--critical, #f87171) 48%, var(--border, #2a394c));
     &:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--critical, #f87171) 20%, var(--surface, #191d2a));
+        background: color-mix(in srgb, var(--critical, #f87171) 20%, var(--surface, #151d28));
     }
 }
 

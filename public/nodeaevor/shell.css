@@ -1,5 +1,5 @@
-:root { --na-shell-width: 224px; --na-header-height: 64px; --na-focus: var(--info, #959FFF); }
-html[data-theme="dark"] { --canvas: var(--na-brand-canvas, #10121B); --accent: var(--na-brand-accent, #959FFF); --onAccent: var(--na-brand-on-accent, #111318); }
+:root { --na-shell-width: 224px; --na-header-height: 64px; --na-focus: var(--info, #69A8FF); }
+html[data-theme="dark"] { --canvas: var(--na-brand-canvas, #0E131B); --accent: var(--na-brand-accent, #69A8FF); --onAccent: var(--na-brand-on-accent, #111318); }
 html[data-theme="light"] { --canvas: var(--na-brand-light-canvas,#F6F7F9); --accent: var(--na-brand-light-accent,#2459B9); --onAccent: var(--na-brand-light-on-accent,#FFFFFF); }
 .na-client { background: var(--canvas); }
 html[data-theme="dark"] .na-workspace { background: var(--canvas); }

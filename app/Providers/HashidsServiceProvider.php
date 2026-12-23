@@ -18,7 +18,7 @@ class HashidsServiceProvider extends ServiceProvider
             $config = $this->app['config'];
 
             return new Hashids(
-                $config->get('hashids.salt', ''),
+                (string) $config->get('hashids.salt'),
                 $config->get('hashids.length', 0),
                 $config->get('hashids.alphabet', 'abcdefghijkmlnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890')
             );

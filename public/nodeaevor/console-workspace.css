@@ -2,7 +2,7 @@
 .na-console-surface,
 .na-console-aside,
 .na-console-graphs > * {
-    animation: na-rise .46s cubic-bezier(.16, 1, .3, 1) both;
+    animation: na-rise 300ms var(--na-surface-ease) both;
 }
 
 .na-console-hero {
@@ -17,21 +17,10 @@
     margin-bottom: 18px;
     padding: clamp(16px, 2.4vw, 26px);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-inline-start: 3px solid var(--accent);
+    border-radius: var(--na-hero-radius);
     color: var(--text);
-    background: radial-gradient(ellipse at 86% 12%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 60%),
-        linear-gradient(125deg, var(--surface), var(--elevated));
-}
-
-.na-console-hero::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0 0 0 42%;
-    background: repeating-linear-gradient(120deg, transparent 0 24px, color-mix(in srgb, var(--accent) 15%, transparent) 25px 26px);
-    mask-image: radial-gradient(ellipse at 78% 15%, #0009, transparent 76%);
-    animation: na-grid-in .9s cubic-bezier(.16, 1, .3, 1) both;
-    pointer-events: none;
+    background: var(--surface);
 }
 
 .na-console-hero-title { min-width: 0; }
@@ -39,8 +28,8 @@
 .na-console-hero-title h1 { margin: 4px 0 6px; font-size: clamp(26px, 3.5vw, 40px); line-height: 1.15; font-weight: 720; letter-spacing: -.055em; overflow-wrap: anywhere; }
 .na-console-hero-title p { margin: 0 0 12px; color: var(--muted); overflow-wrap: anywhere; }
 .na-console-power { display: flex; flex-wrap: wrap; gap: 8px; }
-.na-console-power button { min-width: 78px; transition: transform .2s, box-shadow .2s, background .2s; }
-.na-console-power button:not(:disabled):hover { transform: translateY(-2px); }
+.na-console-power button { min-width: 76px; transition: transform .2s, box-shadow .2s, background .2s; }
+.na-console-power button:not(:disabled):hover { transform: translateY(-1px); }
 .na-console-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 1fr); gap: 16px; margin-bottom: 16px; }
 .na-console-main, .na-console-aside { min-width: 0; }
 .na-console-aside { animation-delay: .08s; }
@@ -65,7 +54,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    padding: 12px;
+    padding: 8px 11px;
     border-bottom: 1px solid #293950;
     background: #111b2c;
 }

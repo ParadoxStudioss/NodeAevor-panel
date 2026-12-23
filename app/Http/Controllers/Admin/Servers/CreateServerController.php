@@ -6,6 +6,7 @@ use Illuminate\View\View;
 use Pterodactyl\Models\Nest;
 use Pterodactyl\Models\Node;
 use Pterodactyl\Models\Location;
+use Pterodactyl\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Prologue\Alerts\AlertsMessageBag;
 use Pterodactyl\Http\Controllers\Controller;
@@ -53,7 +54,10 @@ class CreateServerController extends Controller
         ]);
 
         return view('admin.servers.new', [
-            'locations' => Location::all(),
+            'locations' => Location::with('nodes')->get(),
+            'selectedOwner' => filter_var(old('owner_id'), FILTER_VALIDATE_INT)
+                ? User::query()->find(old('owner_id'), ['id', 'email'])
+                : null,
             'nests' => $nests,
         ]);
     }
@@ -69,11 +73,13 @@ class CreateServerController extends Controller
      */
     public function store(ServerFormRequest $request): RedirectResponse
     {
-        $data = $request->except(['_token', 'reviewed_provisioning']);
-        if (!empty($data['custom_image'])) {
-            $data['image'] = $data['custom_image'];
-            unset($data['custom_image']);
+        $data = $request->safe()->except(['reviewed_provisioning', 'custom_image']);
+        if ($request->filled('custom_image')) {
+            $data['image'] = $request->validated('custom_image');
         }
+        $data['start_on_completion'] = $request->boolean('start_on_completion');
+        $data['allocation_id'] = (int) $data['allocation_id'];
+        $data['allocation_additional'] = array_map('intval', $data['allocation_additional'] ?? []);
 
         $server = $this->creationService->handle($data);
 

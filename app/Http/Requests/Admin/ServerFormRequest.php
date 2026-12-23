@@ -2,66 +2,69 @@
 
 namespace Pterodactyl\Http\Requests\Admin;
 
-use Pterodactyl\Models\Server;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+use Pterodactyl\Models\Allocation;
+use Pterodactyl\Models\Egg;
+use Pterodactyl\Models\Server;
+use Pterodactyl\Services\NodeAevor\Stage09\ProvisioningPolicy;
 
 class ServerFormRequest extends AdminFormRequest
 {
-    /**
-     * Rules to be applied to this request.
-     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->input('start_on_completion') === 'on') {
+            $this->merge(['start_on_completion' => '1']);
+        }
+    }
+
     public function rules(): array
     {
         $rules = Server::getRules();
+        unset($rules['status']);
         $rules['description'][] = 'nullable';
+        $rules['node_id'] = 'bail|required|integer|exists:nodes,id';
+        $rules['nest_id'] = 'bail|required|integer|exists:nests,id';
+        $rules['egg_id'] = 'bail|required|integer|exists:eggs,id';
+        $rules['allocation_id'] = 'bail|required|integer|min:1|max:4294967295';
+        $rules['allocation_additional'] = 'sometimes|array|max:1024';
+        $rules['allocation_additional.*'] = 'bail|required|integer|min:1|max:4294967295|distinct|different:allocation_id';
+        $rules['environment'] = 'sometimes|array';
+        $rules['environment.*'] = 'nullable|string';
+        $rules['image'] = 'required_without:custom_image|nullable|string|max:191';
         $rules['custom_image'] = 'sometimes|nullable|string|max:191';
         $rules['reviewed_provisioning'] = 'accepted';
+        $rules['start_on_completion'] = 'sometimes|boolean';
 
         return $rules;
     }
 
-    /**
-     * Run validation after the rules above have been applied.
-     */
     public function withValidator(Validator $validator): void
     {
-        $validator->after(function ($validator) {
-            if ($validator->errors()->isNotEmpty()) return;
-            $image = $this->input('custom_image') ?: $this->input('image');
-            if (!is_string($image) || !\Pterodactyl\Services\NodeAevor\Stage09\ProvisioningPolicy::image($image)) {
-                $validator->errors()->add('image', 'Invalid Docker image reference.');
+        $validator->after(function (Validator $validator) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
             }
-            if (!\Pterodactyl\Models\Egg::query()->whereKey($this->input('egg_id'))->where('nest_id', $this->input('nest_id'))->exists()) {
-                $validator->errors()->add('egg_id', 'Selected egg does not belong to the selected nest.');
+
+            $imageField = $this->filled('custom_image') ? 'custom_image' : 'image';
+            if (!ProvisioningPolicy::image($this->input($imageField))) {
+                $validator->errors()->add($imageField, 'Enter a valid Docker image reference.');
             }
-            $validator->sometimes('node_id', 'required|numeric|bail|exists:nodes,id', function ($input) {
-                return !$input->auto_deploy;
-            });
 
-            $validator->sometimes('allocation_id', [
-                'required',
-                'numeric',
-                'bail',
-                Rule::exists('allocations', 'id')->where(function ($query) {
-                    $query->where('node_id', $this->input('node_id'));
-                    $query->whereNull('server_id');
-                }),
-            ], function ($input) {
-                return !$input->auto_deploy;
-            });
+            if (!Egg::query()->whereKey($this->input('egg_id'))->where('nest_id', $this->input('nest_id'))->exists()) {
+                $validator->errors()->add('egg_id', 'The selected egg does not belong to this nest.');
+            }
 
-            $validator->sometimes('allocation_additional.*', [
-                'sometimes',
-                'required',
-                'numeric',
-                Rule::exists('allocations', 'id')->where(function ($query) {
-                    $query->where('node_id', $this->input('node_id'));
-                    $query->whereNull('server_id');
-                }),
-            ], function ($input) {
-                return !$input->auto_deploy;
-            });
+            $allocationFields = ['allocation_id' => (int) $this->input('allocation_id')];
+            foreach ($this->input('allocation_additional', []) as $index => $id) {
+                $allocationFields["allocation_additional.$index"] = (int) $id;
+            }
+            $available = Allocation::query()->whereIn('id', array_values($allocationFields))
+                ->where('node_id', $this->input('node_id'))->whereNull('server_id')->pluck('id')->flip();
+            foreach ($allocationFields as $field => $id) {
+                if (!$available->has($id)) {
+                    $validator->errors()->add($field, 'This allocation is unavailable on the selected node.');
+                }
+            }
         });
     }
 }

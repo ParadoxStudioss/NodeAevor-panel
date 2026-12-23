@@ -5,7 +5,7 @@
 @endsection
 
 @section('content-header')
-    <h1>Create Server<small>Add a new server to the panel.</small></h1>
+    <h1>Create Server<small>Assign a node, network ports and a runtime.</small></h1>
     <ol class="breadcrumb">
         <li><a href="{{ route('admin.index') }}">Admin</a></li>
         <li><a href="{{ route('admin.servers') }}">Servers</a></li>
@@ -14,7 +14,7 @@
 @endsection
 
 @section('content')
-<form id="na-provision-form" action="{{ route('admin.servers.new') }}" method="POST">
+<form id="na-provision-form" data-validation-errors="{{ $errors->any() ? 'true' : 'false' }}" action="{{ route('admin.servers.new') }}" method="POST">
     <div id="na-provision-nav" hidden class="box box-solid"><div class="box-body"><p id="na-provision-step" role="status" aria-live="polite"></p><button id="na-provision-back" type="button" class="btn btn-default">Back</button> <button id="na-provision-next" type="button" class="btn btn-primary">Next</button> <button id="na-provision-all" type="button" class="btn btn-default">Show all fields</button></div></div>
     <div class="row">
         <div class="col-xs-12">
@@ -33,7 +33,11 @@
 
                         <div class="form-group">
                             <label for="pUserId">Server Owner</label>
-                            <select id="pUserId" name="owner_id" class="form-control" style="padding-left:0;"></select>
+                            <select id="pUserId" name="owner_id" class="form-control" data-search-url="{{ route('admin.users.json') }}">
+                                @if($selectedOwner)
+                                    <option value="{{ $selectedOwner->id }}" selected>{{ $selectedOwner->email }}</option>
+                                @endif
+                            </select>
                             <p class="small text-muted no-margin">Email address of the Server Owner.</p>
                         </div>
                     </div>
@@ -47,7 +51,7 @@
 
                         <div class="form-group">
                             <div class="checkbox checkbox-primary no-margin-bottom">
-                                <input id="pStartOnCreation" name="start_on_completion" type="checkbox" {{ \Pterodactyl\Helpers\Utilities::checked('start_on_completion', 1) }} />
+                                <input id="pStartOnCreation" name="start_on_completion" value="1" type="checkbox" {{ \Pterodactyl\Helpers\Utilities::checked('start_on_completion', 1) }} />
                                 <label for="pStartOnCreation" class="strong">Start Server when Installed</label>
                             </div>
                         </div>
@@ -60,7 +64,6 @@
     <div class="row">
         <div class="col-xs-12">
             <div class="box">
-                <div class="overlay" id="allocationLoader" style="display:none;"><i class="fa fa-refresh fa-spin"></i></div>
                 <div class="box-header with-border">
                     <h3 class="box-title">Allocation Management</h3>
                 </div>
@@ -74,7 +77,6 @@
                                 @foreach($location->nodes as $node)
 
                                 <option value="{{ $node->id }}"
-                                    @if($location->id === old('location_id')) selected @endif
                                 >{{ $node->name }}</option>
 
                                 @endforeach
@@ -88,7 +90,7 @@
                     <div class="form-group col-sm-4">
                         <label for="pAllocation">Default Allocation</label>
                         <select id="pAllocation" name="allocation_id" class="form-control"></select>
-                        <p class="small text-muted no-margin">The main allocation that will be assigned to this server.</p>
+                        <p id="na-allocation-status" class="small text-muted no-margin" role="status">The primary address and port for this server.</p>
                     </div>
 
                     <div class="form-group col-sm-4">
@@ -104,7 +106,6 @@
     <div class="row">
         <div class="col-xs-12">
             <div class="box">
-                <div class="overlay" id="allocationLoader" style="display:none;"><i class="fa fa-refresh fa-spin"></i></div>
                 <div class="box-header with-border">
                     <h3 class="box-title">Application Feature Limits</h3>
                 </div>
@@ -237,9 +238,6 @@
                         <select id="pNestId" name="nest_id" class="form-control">
                             @foreach($nests as $nest)
                                 <option value="{{ $nest->id }}"
-                                    @if($nest->id === old('nest_id'))
-                                        selected="selected"
-                                    @endif
                                 >{{ $nest->name }}</option>
                             @endforeach
                         </select>
@@ -316,83 +314,15 @@
 
 @section('footer-scripts')
     @parent
-    <script defer src="/nodeaevor/provision-wizard.js?v=1"></script>
-    {!! Theme::js('vendor/lodash/lodash.js') !!}
-
-    <script type="application/javascript">
-        // Persist 'Service Variables'
-        function serviceVariablesUpdated(eggId, ids) {
-            @if (old('egg_id'))
-                // Check if the egg id matches.
-                if (eggId != '{{ old('egg_id') }}') {
-                    return;
-                }
-
-                @if (old('environment'))
-                    @foreach (old('environment') as $key => $value)
-                        $('#' + ids['{{ $key }}']).val('{{ $value }}');
-                    @endforeach
-                @endif
-            @endif
-            @if(old('image'))
-                $('#pDefaultContainer').val('{{ old('image') }}');
-            @endif
-        }
-        // END Persist 'Service Variables'
+    <script defer src="/nodeaevor/provision-wizard.js?v=2"></script>
+    @php
+        $provisioningInput = request()->session()->getOldInput();
+        $provisioningFields = \Illuminate\Support\Arr::only($provisioningInput, [
+            'node_id', 'allocation_id', 'allocation_additional', 'nest_id', 'egg_id', 'image', 'startup', 'environment',
+        ]);
+    @endphp
+    <script>
+        window.nodeaevorProvisioningInput = {{ \Illuminate\Support\Js::from($provisioningFields) }};
     </script>
-
-    {!! Theme::js('js/admin/new-server.js?v=20220530') !!}
-
-    <script type="application/javascript">
-        $(document).ready(function() {
-            // Persist 'Server Owner' select2
-            @if (old('owner_id'))
-                $.ajax({
-                    url: '/admin/users/accounts.json?user_id={{ old('owner_id') }}',
-                    dataType: 'json',
-                }).then(function (data) {
-                    initUserIdSelect([ data ]);
-                });
-            @else
-                initUserIdSelect();
-            @endif
-            // END Persist 'Server Owner' select2
-
-            // Persist 'Node' select2
-            @if (old('node_id'))
-                $('#pNodeId').val('{{ old('node_id') }}').change();
-
-                // Persist 'Default Allocation' select2
-                @if (old('allocation_id'))
-                    $('#pAllocation').val('{{ old('allocation_id') }}').change();
-                @endif
-                // END Persist 'Default Allocation' select2
-
-                // Persist 'Additional Allocations' select2
-                @if (old('allocation_additional'))
-                    const additional_allocations = [];
-
-                    @for ($i = 0; $i < count(old('allocation_additional')); $i++)
-                        additional_allocations.push('{{ old('allocation_additional.'.$i)}}');
-                    @endfor
-
-                    $('#pAllocationAdditional').val(additional_allocations).change();
-                @endif
-                // END Persist 'Additional Allocations' select2
-            @endif
-            // END Persist 'Node' select2
-
-            // Persist 'Nest' select2
-            @if (old('nest_id'))
-                $('#pNestId').val('{{ old('nest_id') }}').change();
-
-                // Persist 'Egg' select2
-                @if (old('egg_id'))
-                    $('#pEggId').val('{{ old('egg_id') }}').change();
-                @endif
-                // END Persist 'Egg' select2
-            @endif
-            // END Persist 'Nest' select2
-        });
-    </script>
+    {!! Theme::js('js/admin/new-server.js?v=3') !!}
 @endsection

@@ -3,7 +3,9 @@
 @section('content-header')<h1>MCP integrations <small>Server-scoped AI access</small></h1>@endsection
 @section('content')
 <div class="na-ops-header"><div><h2>Connection</h2><p>Generate a dedicated MCP credential in Account → Sessions. The credential is shown once and is not accepted by legacy API endpoints.</p>
-<code>{{ rtrim(config('app.url'),'/') }}/mcp</code></div><a class="btn btn-primary" href="/account/sessions">Manage my credentials</a></div>
+<code>{{ rtrim(config('app.url'),'/') }}/mcp</code>
+<p>Choose Streamable HTTP in your client and send the scoped credential in the Authorization Bearer header. Responses are JSON. Supported protocol versions are <code>2025-11-25</code> and <code>2025-06-18</code>.</p>
+<p>Use HTTPS. Tool discovery lists the actions available to this credential and its bound server.</p></div><a class="btn btn-primary" href="/account/sessions">Manage my credentials</a></div>
 <p class="text-muted">Power is {{ config('nodeaevor.stage18.mcp_power')?'enabled for explicitly scoped credentials':'disabled' }}. Every power operation requires an independent Owner approval and a fresh credential. Approval does not dispatch the operation.</p>
 <div class="box"><div class="box-header"><h3 class="box-title">Power requests</h3></div><div class="box-body">
 @if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif

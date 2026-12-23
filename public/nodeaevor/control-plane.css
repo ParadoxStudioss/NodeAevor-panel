@@ -14,7 +14,7 @@
     z-index: 4;
     gap: 2px;
     padding: 18px 11px 12px;
-    background: linear-gradient(165deg, var(--surface), var(--canvas));
+    background: var(--surface);
 }
 .na-shell .na-sidebar > a:first-child { margin-bottom: 12px; }
 .na-shell .na-sidebar .na-brand { padding: 3px 6px 12px; }
@@ -33,7 +33,7 @@
 .na-shell .na-topbar .na-button { min-height: 34px; border-radius: 7px; }
 .na-shell .na-button:not(:disabled):hover { transform: none; border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
 .na-shell .na-button:not(:disabled):active { transform: scale(.98); }
-.na-shell .na-workspace { background: radial-gradient(ellipse at 68% 0, color-mix(in srgb, var(--accent) 7%, transparent), transparent 46%), var(--canvas); }
+.na-shell .na-workspace { background: var(--canvas); }
 .na-shell .na-main { min-height: calc(100vh - 57px); }
 .na-shell .na-palette, .na-shell .na-inspector { background: var(--surface); color: var(--text); }
 .na-overlay .na-palette { box-shadow: 0 24px 80px #08092180; border-radius: 12px; }

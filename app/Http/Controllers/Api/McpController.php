@@ -3,6 +3,7 @@
 namespace Pterodactyl\Http\Controllers\Api;
 
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\AcceptHeader;
 use Illuminate\Support\Facades\DB;
 use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Models\Server;
@@ -22,10 +23,17 @@ final class McpController extends Controller
         $secret=$request->bearerToken();$ip=$request->ip();
         try{$ctx=$store->mcpContext($secret,$ip);}catch(\Throwable){return response('',503,$headers);}
         if(!$ctx)return response('',401,$headers+['WWW-Authenticate'=>'Bearer realm="NodeAevor MCP"']);
-        if(!$request->isMethod('POST'))return response('',405,$headers+['Allow'=>'POST, GET, DELETE']);
-        if(!str_starts_with(strtolower((string)$request->header('Content-Type')),'application/json'))return response('',415,$headers);
-        $accept=strtolower((string)$request->header('Accept'));
-        if(!str_contains($accept,'application/json')&&!str_contains($accept,'*/*'))return response('',406,$headers);
+        if (!$request->isMethod('POST')) {
+            return response('', 405, $headers + ['Allow' => 'POST']);
+        }
+        $mediaType = strtolower(trim(explode(';', (string) $request->header('Content-Type'), 2)[0]));
+        if ($mediaType !== 'application/json') {
+            return response('', 415, $headers);
+        }
+        $accept = AcceptHeader::fromString(strtolower((string) $request->header('Accept', '*/*')));
+        if (($accept->get('application/json')?->getQuality() ?? 0) <= 0) {
+            return response('', 406, $headers);
+        }
         [$status,$body]=McpProtocol::handle($request->getContent(),$request->header('MCP-Protocol-Version'),$ctx['caps'],
             function(string $tool,\stdClass $args)use($secret,$ip,$store,$daemon,$power){
                 $fresh=$store->mcpContext($secret,$ip,function($ctx)use($tool,$args,$daemon){

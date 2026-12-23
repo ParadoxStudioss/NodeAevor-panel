@@ -8,16 +8,16 @@
     gap: 14px;
     overflow: hidden;
     margin: 0 15px 16px;
-    padding: clamp(18px, 3.5vw, 36px);
+    padding: clamp(16px, 2vw, 24px);
     border: 1px solid var(--border);
     border-radius: var(--na-hero-radius);
-    background: radial-gradient(ellipse at 86% 0%, color-mix(in srgb, var(--accent) 25%, transparent), transparent 60%),
-        linear-gradient(125deg, var(--surface), var(--elevated));
+    background: var(--surface);
+    border-inline-start: 3px solid var(--accent);
     animation: na-surface-in var(--na-surface-page) var(--na-surface-ease) both;
 }
 .na-admin .content-header > h1 {
     min-width: 0;
-    font-size: clamp(26px, 4vw, 43px);
+    font-size: clamp(24px, 3vw, 34px);
     font-weight: 720;
     letter-spacing: -.055em;
     overflow-wrap: anywhere;
@@ -53,7 +53,7 @@
     padding: 14px 18px;
     border: 1px solid var(--border);
     border-radius: 9px;
-    background: linear-gradient(115deg, var(--surface), var(--elevated));
+    background: var(--surface);
 }
 .na-node-overview-link strong, .na-node-overview-link span { display: block; }
 .na-node-overview-link span { color: var(--muted); font-size: 12px; }
@@ -70,3 +70,104 @@
 .na-node-capacity[data-level="yellow"] .progress-bar { background: var(--warning); }
 .na-node-capacity[data-level="red"] .progress-bar { background: var(--critical); }
 .na-admin [data-attr="info-status"] { min-height: 34px; color: var(--muted); font-size: 12px; }
+
+.na-admin .content :is(.box, .nav-tabs-custom, .modal-content) {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: none;
+}
+.na-admin .content :is(.box-header.with-border, .box-footer, .modal-header, .modal-footer) {
+    border-color: var(--border);
+    background-color: transparent;
+}
+.na-admin .content :is(.form-control, .select2-selection) {
+    min-height: 36px;
+    background: var(--canvas);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    transition: border-color var(--na-surface-action), box-shadow var(--na-surface-action);
+}
+.na-admin .content :is(.form-control, .select2-selection):focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 23%, transparent);
+}
+.na-admin :is(.select2-dropdown, .dropdown-menu) {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+    border-radius: 6px;
+    box-shadow: 0 14px 28px #0005;
+}
+.na-admin .select2-container--default .select2-results__option[aria-selected="true"] { background: var(--elevated); color: var(--text); }
+.na-admin .select2-container--default .select2-results__option--highlighted[aria-selected] { background: var(--accent); color: var(--onAccent); }
+.na-admin .content :is(.table-responsive, .dataTables_wrapper) { min-width: 0; }
+.na-admin .content .table { font-variant-numeric: tabular-nums; }
+.na-admin .content .table > thead > tr > th { color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--border); }
+.na-admin .content :is(.nav-tabs, .pagination) > li > a { border-color: var(--border); transition: color var(--na-surface-action), background-color var(--na-surface-action); }
+.na-admin .content :is(.nav-tabs, .pagination) > li.active > a { color: var(--info); background: var(--elevated); }
+.na-admin :is(button, a, input, select, textarea, .select2-selection):focus-visible {
+    outline: 2px solid var(--info);
+    outline-offset: 3px;
+}
+#na-provision-nav .box-body { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+#na-provision-step { flex: 1 1 175px; margin: 0; color: var(--text); font-weight: 650; }
+#na-provision-form > .row:not([hidden]) { animation: na-surface-in var(--na-surface-page) var(--na-surface-ease) both; }
+#na-provision-summary dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 16px; }
+#na-provision-summary dd { overflow-wrap: anywhere; }
+#na-provision-review h3 { margin-top: 0; font-size: 17px; }
+#na-provision-confirm { accent-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+    .na-admin *, .na-admin *::before, .na-admin *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+#na-provision-form .checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline-start: 0;
+}
+#na-provision-form .checkbox input[type="checkbox"] {
+    position: static;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    opacity: 1;
+    accent-color: var(--accent);
+}
+#na-provision-form .checkbox label { padding: 0; cursor: pointer; }
+#na-provision-form .checkbox label::before, #na-provision-form .checkbox label::after { display: none; }
+.na-admin .content .na-admin-inventory .box {
+    background: var(--surface);
+    border-radius: var(--na-panel-radius);
+    animation: na-surface-in var(--na-surface-page) var(--na-surface-ease) both;
+}
+.na-admin .content .na-admin-inventory .box-body { padding: 12px 16px; }
+.na-admin .content .na-admin-count { font-size: clamp(24px, 3vw, 36px); }
+.na-software-info { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.na-admin .main-header .navbar .sidebar-toggle {
+    display: grid;
+    justify-content: center;
+    align-content: center;
+    gap: 4px;
+    width: 50px;
+    height: 50px;
+    padding: 0;
+    border: 0;
+}
+.na-admin .main-header .sidebar-toggle::before { content: none; }
+.na-admin .main-header .sidebar-toggle .icon-bar { display: block; width: 17px; height: 2px; border-radius: 2px; background: currentColor; }
+.na-admin .main-header .user-menu > a { display: flex; align-items: center; gap: 8px; }
+.na-user-avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 25px;
+    height: 25px;
+    margin-block: -3px;
+    border-radius: 50%;
+    background: var(--elevated);
+    color: var(--info);
+    font-weight: 650;
+}

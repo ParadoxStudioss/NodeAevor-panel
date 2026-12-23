@@ -41,7 +41,8 @@ final class StaffCredentialStore
         return $this->owners->locked(function ($state) use ($user,$server,$minutes,$ip,$power,$audience) {
             $fresh = User::query()->lockForUpdate()->findOrFail($user->id);
             $target = $this->target($server);
-            if (!$target || !hash_equals(LoginChallenge::stamp($fresh),LoginChallenge::stamp($user))
+            if (!$target || ($audience === 'mcp' && (!$fresh->use_totp || ($power && $target->scheme !== 'https')))
+                || !hash_equals(LoginChallenge::stamp($fresh), LoginChallenge::stamp($user))
                 || !$this->roles->decide($fresh,'api_tokens.create',[])['allowed'] || !$this->allowed($fresh,$target) || ($power && !$this->allowed($fresh,$target,'servers.power'))) { throw new AccessDeniedHttpException('Credential scope not granted.'); }
             $now=time();
             if (DB::table('nodeaevor_staff_credentials')->where('user_id',$fresh->id)->whereNull('revoked_at')->where('expires_at','>',$now)->count() >= 10) { throw new AccessDeniedHttpException('Active scoped credential limit reached.'); }

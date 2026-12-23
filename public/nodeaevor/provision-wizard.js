@@ -10,7 +10,7 @@
         var labels = ['Identity', 'Allocation', 'Resource limits', 'Egg and image', 'Startup and review'];
         var nav = document.getElementById('na-provision-nav'), back = document.getElementById('na-provision-back'), next = document.getElementById('na-provision-next'), all = document.getElementById('na-provision-all'), step = document.getElementById('na-provision-step');
         var confirm = document.getElementById('na-provision-confirm'), summary = document.getElementById('na-provision-summary');
-        var current = 0, expanded = false;
+        var current = 0, expanded = form.dataset.validationErrors === 'true';
         function value(id) {
             var field = document.getElementById(id);
             if (!field) return 'Not selected';
@@ -28,6 +28,7 @@
             step.textContent = expanded ? 'All provisioning fields' : 'Step ' + (current + 1) + ' of ' + groups.length + ' — ' + labels[current];
             back.disabled = expanded || current === 0; next.disabled = expanded || current === groups.length - 1;
             all.textContent = expanded ? 'Return to wizard' : 'Show all fields';
+            all.setAttribute('aria-expanded', String(expanded));
             summarize();
             if (focus) { step.tabIndex = -1; step.focus(); }
         }
