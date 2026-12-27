@@ -39,7 +39,7 @@ class DeleteBackupServiceTest extends IntegrationTestCase
         ]);
 
         $mock = $this->mock(DaemonBackupRepository::class);
-        $mock->expects('setServer->delete')->with($backup)->andReturn(new Response());
+        $mock->expects('setServer->delete')->with(\Mockery::on(fn (Backup $current) => $current->is($backup) && $current->uuid === $backup->uuid))->andReturn(new Response());
 
         $this->app->make(DeleteBackupService::class)->handle($backup);
 
@@ -54,7 +54,7 @@ class DeleteBackupServiceTest extends IntegrationTestCase
         $backup = Backup::factory()->create(['server_id' => $server->id]);
 
         $mock = $this->mock(DaemonBackupRepository::class);
-        $mock->expects('setServer->delete')->with($backup)->andThrow(
+        $mock->expects('setServer->delete')->with(\Mockery::on(fn (Backup $current) => $current->is($backup) && $current->uuid === $backup->uuid))->andThrow(
             new DaemonConnectionException(
                 new ClientException('', new Request('DELETE', '/'), new Response(404))
             )
@@ -73,7 +73,7 @@ class DeleteBackupServiceTest extends IntegrationTestCase
         $backup = Backup::factory()->create(['server_id' => $server->id]);
 
         $mock = $this->mock(DaemonBackupRepository::class);
-        $mock->expects('setServer->delete')->with($backup)->andThrow(
+        $mock->expects('setServer->delete')->with(\Mockery::on(fn (Backup $current) => $current->is($backup) && $current->uuid === $backup->uuid))->andThrow(
             new DaemonConnectionException(
                 new ClientException('', new Request('DELETE', '/'), new Response(500))
             )

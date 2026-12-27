@@ -2,7 +2,6 @@
 
 namespace Pterodactyl\Tests\Integration\Api\Application\Nests;
 
-use Illuminate\Support\Arr;
 use Pterodactyl\Models\Egg;
 use Illuminate\Http\Response;
 use Pterodactyl\Transformers\Api\Application\EggTransformer;
@@ -40,16 +39,15 @@ class EggControllerTest extends ApplicationApiIntegrationTestCase
             ],
         ]);
 
-        foreach (array_get($response->json(), 'data') as $datum) {
+        $wire = json_decode($response->getContent(), false, flags: JSON_THROW_ON_ERROR);
+        foreach ($response->json('data') as $index => $datum) {
             $egg = $eggs->where('id', '=', $datum['attributes']['id'])->first();
 
-            $expected = json_encode(Arr::sortRecursive($datum['attributes']));
-            $actual = json_encode(Arr::sortRecursive($this->getTransformer(EggTransformer::class)->transform($egg)));
-
-            $this->assertSame(
-                $expected,
-                $actual,
-                'Unable to find JSON fragment: ' . PHP_EOL . PHP_EOL . "[$expected]" . PHP_EOL . PHP_EOL . 'within' . PHP_EOL . PHP_EOL . "[$actual]."
+            // Compare wire JSON so an empty config object stays distinct from a list.
+            $expected = $this->getTransformer(EggTransformer::class)->transform($egg);
+            $this->assertJsonStringEqualsJsonString(
+                json_encode($expected, JSON_THROW_ON_ERROR),
+                json_encode($wire->data[$index]->attributes, JSON_THROW_ON_ERROR)
             );
         }
     }
@@ -70,10 +68,12 @@ class EggControllerTest extends ApplicationApiIntegrationTestCase
             ],
         ]);
 
-        $response->assertJson([
-            'object' => 'egg',
-            'attributes' => $this->getTransformer(EggTransformer::class)->transform($egg),
-        ], true);
+        $response->assertJsonPath('object', 'egg');
+        $wire = json_decode($response->getContent(), false, flags: JSON_THROW_ON_ERROR);
+        $this->assertJsonStringEqualsJsonString(
+            json_encode($this->getTransformer(EggTransformer::class)->transform($egg), JSON_THROW_ON_ERROR),
+            json_encode($wire->attributes, JSON_THROW_ON_ERROR)
+        );
     }
 
     /**

@@ -48,13 +48,23 @@ class BuildModificationServiceTest extends IntegrationTestCase
         $allocations[2]->update(['server_id' => $server2->id]);
         $allocations[3]->update(['server_id' => $server2->id]);
 
+        // A mixed request must fail atomically before a valid retry.
+        try {
+            $this->getService()->handle($server, [
+                'add_allocations' => [$allocations[2]->id, $allocations[1]->id],
+                'remove_allocations' => [$initialAllocationId],
+            ]);
+            $this->fail('An allocation belonging to another server was accepted.');
+        } catch (DisplayException $exception) {
+            $this->assertSame('One or more requested allocations are unavailable.', $exception->getMessage());
+        }
+        $this->assertNull($allocations[1]->refresh()->server_id);
+        $this->assertSame($initialAllocationId, $server->refresh()->allocation_id);
+
         $this->daemonServerRepository->expects('setServer->sync')->andReturnUndefined();
 
         $response = $this->getService()->handle($server, [
-            // Attempt to add one new allocation, and an allocation assigned to another server. The
-            // other server allocation should be ignored, and only the allocation for this server should
-            // be used.
-            'add_allocations' => [$allocations[2]->id, $allocations[1]->id],
+            'add_allocations' => [$allocations[1]->id],
             // Remove the default server allocation, ensuring that the new allocation passed through
             // in the data becomes the default allocation.
             'remove_allocations' => [$server->allocation_id, $allocations[0]->id, $allocations[3]->id],
