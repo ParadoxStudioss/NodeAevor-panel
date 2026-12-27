@@ -1,4 +1,5 @@
 import React, { forwardRef } from 'react';
+import AevorStack from './AevorStack';
 import { Form } from 'formik';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import { Attribution, BrandMark, useBrand } from '@/components/nodeaevor/Brand';
@@ -9,15 +10,22 @@ const LoginFormContainer = forwardRef<HTMLFormElement, Props>(({ title, children
     const brand = useBrand();
     return (
         <div className={'na-auth-card'}>
-            <BrandMark />
-            <div className={'na-auth-form'}>
-                {title && <h1 className={'na-auth-title'}>{title}</h1>}
+            <div className='na-auth-identity'>
+                <BrandMark />
+                <AevorStack />
+            </div>
+            <main className='na-auth-form' aria-labelledby='na-auth-heading'>
+                {title && (
+                    <h1 id='na-auth-heading' className={'na-auth-title'}>
+                        {title}
+                    </h1>
+                )}
                 {brand.loginMessage && <p className={'na-auth-message'}>{brand.loginMessage}</p>}
                 <FlashMessageRender />
                 <Form {...props} className={className ? `${className} na-auth-fields` : 'na-auth-fields'} ref={ref}>
                     {children}
                 </Form>
-            </div>
+            </main>
             <Attribution />
         </div>
     );

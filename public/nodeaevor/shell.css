@@ -56,19 +56,161 @@ html[data-theme="light"] .na-logo-dark { display: none !important; }
 .na-inspector-section { padding: 16px 0; border-bottom: 1px solid var(--border); }
 .na-footer { color: #9CA8B8; font-size: 11px; text-align: center; padding: 15px; }
 .na-footer a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.na-auth { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 28px 15px; background: var(--canvas); color: var(--text); }
-.na-auth-card { width: min(100%, 460px); margin: 0 auto; }
-.na-auth-card .na-brand { justify-content: center; margin-bottom: 24px; }
-.na-auth-card .na-brand img { width: 44px; height: 44px; }
-.na-auth-card .na-brand strong { font-size: 22px; }
-.na-auth-title { font-size: 23px; font-weight: 650; letter-spacing: -.025em; color: var(--text); margin-bottom: 8px; }
-.na-auth-message { color: var(--muted); font-size: 13px; margin-bottom: 18px; overflow-wrap: anywhere; }
-.na-auth-form { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: clamp(20px, 5vw, 32px); }
-.na-auth-form label { color: var(--muted); }
-.na-auth-form input:not([type=checkbox]):not([type=radio]) { background: var(--canvas); border: 1px solid var(--border); color: var(--text); }
-.na-auth-form a { color: var(--text); }
-.na-auth-form button[type=submit] { background: var(--accent); color: var(--onAccent); border-color: var(--accent); text-transform: none; }
-.na-auth .na-footer { color: var(--muted); }
+/* Authentication. Keep tenant colors and attribution independent of the illustration. */
+html .na-auth {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(20px, 5vw, 72px);
+    color: var(--text);
+    background: var(--canvas);
+}
+.na-auth-card {
+    display: grid;
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+    width: min(100%, 990px);
+    margin: auto;
+    isolation: isolate;
+}
+.na-auth-identity {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    min-width: 0;
+    background: linear-gradient(150deg, #19293a, #101924 68%);
+    border: 1px solid #31465c;
+    border-right: 0;
+    border-radius: 18px 0 0 18px;
+}
+.na-auth-identity::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(#8ab4d342 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(150deg, transparent 5%, #000 85%);
+}
+.na-auth-identity .na-brand {
+    position: relative;
+    align-self: flex-start;
+    max-width: 100%;
+    padding: 32px 36px 0;
+    color: #edf5ff;
+}
+.na-auth-identity .na-brand img { width: 40px; height: 40px; }
+.na-auth-identity .na-brand strong { font-size: 22px; letter-spacing: -.035em; }
+.na-auth-identity .na-stack { position: relative; width: 96%; margin: auto; padding: 8px 0 26px; }
+.na-auth .na-auth-card .na-auth-form {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0 18px 18px 0;
+    padding: clamp(32px, 5vw, 64px);
+    box-shadow: none;
+    overflow-wrap: anywhere;
+}
+.na-auth-title {
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 650;
+    line-height: 1.18;
+    letter-spacing: -.04em;
+    color: var(--text);
+    margin: 0 0 24px;
+}
+.na-auth-message { color: var(--muted); font-size: 14px; margin-bottom: 20px; white-space: pre-line; }
+.na-auth-form .na-auth-fields > :first-child { margin-top: 0; }
+.na-auth-form .na-auth-fields label {
+    color: var(--text);
+    display: block;
+    font-size: 14px;
+    font-weight: 550;
+    margin-bottom: 7px;
+    text-transform: none;
+}
+.na-auth-form .na-auth-fields input:not([type=checkbox]):not([type=radio]):not([type=hidden]) {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    background: var(--canvas);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-color: color-mix(in srgb, var(--muted) 64%, var(--border));
+    border-radius: 7px;
+    padding: 10px 13px;
+    font: inherit;
+    font-size: 16px;
+    transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+.na-auth-form .na-auth-fields .na-credential input[aria-invalid=true] { box-shadow: inset 3px 0 var(--critical); }
+.na-auth-form .na-auth-fields .na-credential input[autocomplete=one-time-code] {
+    font-family: ui-monospace, monospace;
+    letter-spacing: .15em;
+}
+.na-auth-form .na-auth-fields .input-help { margin-top: 7px; line-height: 1.5; font-size: 13px; }
+.na-auth-form .na-auth-fields button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    background: var(--elevated);
+    border-radius: 7px;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: normal;
+    text-transform: none;
+    transition: background-color 180ms var(--ease), border-color 180ms var(--ease), transform 160ms var(--ease);
+}
+.na-auth-form .na-auth-fields button[type=submit] {
+    background: var(--accent);
+    color: var(--onAccent);
+    border-color: var(--accent);
+}
+.na-auth-form .na-auth-fields button:disabled { opacity: .64; cursor: not-allowed; }
+.na-auth-form .na-auth-fields button:enabled:hover { border-color: var(--accent); }
+.na-auth-form .na-auth-fields button[type=submit]:enabled:hover {
+    background-color: color-mix(in srgb, var(--accent) 90%, white);
+}
+.na-auth-form .na-auth-fields button:enabled:active { transform: translateY(1px); }
+.na-auth-form .na-auth-fields details { color: var(--muted); font-size: 14px; }
+.na-auth-form .na-auth-fields summary { cursor: pointer; padding-block: 5px; }
+.na-auth-form .na-auth-fields a {
+    display: inline-block;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 550;
+    text-transform: none;
+    letter-spacing: normal;
+    text-underline-offset: 4px;
+    padding: 5px;
+}
+.na-auth-form .na-auth-fields a:hover { text-decoration: underline; }
+.na-auth .na-auth-card :is(input, button, summary, a):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+.na-auth .na-footer { grid-column: 1 / -1; color: var(--muted); padding: 24px 0 0; overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+    html .na-auth { padding: 18px 14px; }
+    .na-auth-card { grid-template-columns: minmax(0, 1fr); max-width: 480px; }
+    .na-auth-identity { border: 1px solid #31465c; border-radius: 14px 14px 0 0; }
+    .na-auth-identity .na-brand { padding: 19px 20px; max-width: calc(100% - 74px); }
+    .na-auth-identity .na-brand img { width: 32px; height: 32px; }
+    .na-auth-identity .na-brand strong { font-size: 19px; }
+    .na-auth-identity .na-stack { position: absolute; width: 100px; padding: 0; top: -12px; right: -6px; }
+    .na-auth .na-auth-card .na-auth-form { border-radius: 0 0 14px 14px; padding: 28px clamp(18px, 6vw, 34px); }
+    .na-auth .na-footer { padding-top: 16px; }
+}
 .na-boot-message { margin: 32px; color: #F1F5F9; font: 14px system-ui; }
 @media (max-width: 800px) { .na-shell { display: block; } .na-sidebar { display: none; } .na-menu-toggle { display: inline-flex; } .na-topbar { padding: 10px 14px; gap: 8px; } .na-key { display: none; } .na-breadcrumb span { display: none; } .na-overlay .na-sidebar { display: flex; position: relative; height: 100%; width: min(280px, 88vw); } }
 @media (max-width: 480px) { .na-search-label { display: none; } .na-topbar .na-button { min-width: 38px; padding: 8px; } }

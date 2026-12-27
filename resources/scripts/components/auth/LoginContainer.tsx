@@ -7,7 +7,7 @@ import LoginFormContainer from '@/components/auth/LoginFormContainer';
 import { useStoreState } from 'easy-peasy';
 import { Formik, FormikHelpers } from 'formik';
 import { object, string } from 'yup';
-import Field from '@/components/elements/Field';
+import Field from './AuthField';
 import tw from 'twin.macro';
 import Button from '@/components/elements/Button';
 import Reaptcha from 'reaptcha';
@@ -144,18 +144,20 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
             {({ isSubmitting, setSubmitting, submitForm }) => (
                 <LoginFormContainer title={'Login to Continue'} css={tw`w-full flex`}>
                     <Field
-                        light
                         type={'text'}
                         label={'Username or Email'}
                         name={'username'}
+                        autoComplete='username'
+                        autoCapitalize='none'
+                        spellCheck={false}
                         disabled={isSubmitting || passkeyBusy || identityBusy}
                     />
                     <div css={tw`mt-6`}>
                         <Field
-                            light
                             type={'password'}
                             label={'Password'}
                             name={'password'}
+                            autoComplete='current-password'
                             disabled={isSubmitting || passkeyBusy || identityBusy}
                         />
                     </div>
@@ -202,8 +204,7 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
                     <details css={tw`mt-4 text-sm text-neutral-500`}>
                         <summary css={tw`cursor-pointer`}>First installation or locked out?</summary>
                         <p css={tw`mt-2`}>
-                            Contact your hosting administrator. The designated Owner is configured using the local
-                            NodeAevor operator commands; this page never accepts an ownership setup secret.
+                            Contact your hosting administrator for access. Owners complete initial setup on the host.
                         </p>
                     </details>
                     {recaptchaEnabled && (
