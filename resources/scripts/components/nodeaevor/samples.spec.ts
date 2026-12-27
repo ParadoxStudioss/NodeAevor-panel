@@ -14,6 +14,11 @@ describe('NodeAevor measured samples', () => {
     });
     test('history is bounded and keeps missing samples', () => {
         expect(appendSamples([1, 2, null], [3, 4], 3)).toEqual([null, 3, 4]);
-        expect(appendSamples([], Array.from({ length: 100 }, (_, i) => i))).toEqual(Array.from({ length: 20 }, (_, i) => i + 80));
+        expect(
+            appendSamples(
+                [],
+                Array.from({ length: 100 }, (_, i) => i)
+            )
+        ).toEqual(Array.from({ length: 20 }, (_, i) => i + 80));
     });
 });

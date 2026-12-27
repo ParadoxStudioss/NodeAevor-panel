@@ -18,8 +18,8 @@ const BackupContainer = () => {
     const { data: backups, error, isValidating } = getServerBackups();
 
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
-    const [events,setEvents] = useState<{id:number;kind:string;resource:string;created_at:string}[]>([]);
-    const [eventMessage,setEventMessage] = useState('');
+    const [events, setEvents] = useState<{ id: number; kind: string; resource: string; created_at: string }[]>([]);
+    const [eventMessage, setEventMessage] = useState('');
     const backupLimit = ServerContext.useStoreState((state) => state.server.data!.featureLimits.backups);
 
     useEffect(() => {
@@ -75,12 +75,36 @@ const BackupContainer = () => {
                     )}
                 </div>
             </Can>
-            <Can action={['backup.read','activity.read']}>
+            <Can action={['backup.read', 'activity.read']}>
                 <section css={tw`mt-6 p-4 bg-neutral-800 rounded`} aria-label='Backup event history'>
                     <h3 css={tw`font-semibold mb-2`}>Backup event history</h3>
-                    <button type='button' css={tw`px-3 py-2 bg-neutral-700 rounded`} onClick={async()=>{try{const {data}=await http.get(`/api/client/servers/${uuid}/backups/events`);setEvents(data.data);setEventMessage(data.data.length?'':'No events recorded.');}catch{setEvents([]);setEventMessage('Backup event history is unavailable or disabled.');}}}>Refresh events</button>
-                    <p role='status' css={tw`text-sm mt-2`}>{eventMessage}</p>
-                    {events.map(e=><div key={e.id} css={tw`mt-2 text-sm`}><p>{e.kind} · {e.created_at}</p><p css={tw`text-neutral-400 break-all`}>{e.resource}</p></div>)}
+                    <button
+                        type='button'
+                        css={tw`px-3 py-2 bg-neutral-700 rounded`}
+                        onClick={async () => {
+                            try {
+                                const { data } = await http.get(`/api/client/servers/${uuid}/backups/events`);
+                                setEvents(data.data);
+                                setEventMessage(data.data.length ? '' : 'No events recorded.');
+                            } catch {
+                                setEvents([]);
+                                setEventMessage('Backup event history is unavailable or disabled.');
+                            }
+                        }}
+                    >
+                        Refresh events
+                    </button>
+                    <p role='status' css={tw`text-sm mt-2`}>
+                        {eventMessage}
+                    </p>
+                    {events.map((e) => (
+                        <div key={e.id} css={tw`mt-2 text-sm`}>
+                            <p>
+                                {e.kind} · {e.created_at}
+                            </p>
+                            <p css={tw`text-neutral-400 break-all`}>{e.resource}</p>
+                        </div>
+                    ))}
                 </section>
             </Can>
         </ServerContentBlock>

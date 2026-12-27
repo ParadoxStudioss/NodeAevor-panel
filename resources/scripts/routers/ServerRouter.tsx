@@ -37,7 +37,9 @@ export default () => {
     const getServer = ServerContext.useStoreActions((actions) => actions.server.getServer);
     const clearServerState = ServerContext.useStoreActions((actions) => actions.clearServerState);
 
-    useEffect(() => { if (uuid && id && !error) markRecent(`${accountUuid}:nodeaevor:workspace:v1`, uuid); }, [uuid, id, accountUuid, error]);
+    useEffect(() => {
+        if (uuid && id && !error) markRecent(`${accountUuid}:nodeaevor:workspace:v1`, uuid);
+    }, [uuid, id, accountUuid, error]);
 
     const to = (value: string, url = false) => {
         if (value === '/') {
@@ -76,9 +78,11 @@ export default () => {
                 )
             ) : (
                 <>
-                    <div className={'na-server-heading'}><span>Server /</span> <strong>{serverName || id}</strong></div>
+                    <div className={'na-server-heading'}>
+                        <span>Server /</span> <strong>{serverName || id}</strong>
+                    </div>
                     <CSSTransition timeout={150} classNames={'fade'} appear in>
-                        <SubNavigation aria-label="Server pages">
+                        <SubNavigation aria-label='Server pages'>
                             <div>
                                 {routes.server
                                     .filter((route) => !!route.name)

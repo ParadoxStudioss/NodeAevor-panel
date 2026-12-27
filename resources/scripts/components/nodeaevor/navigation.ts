@@ -1,4 +1,9 @@
-export interface Destination { label: string; path: string; external?: boolean; detail: string }
+export interface Destination {
+    label: string;
+    path: string;
+    external?: boolean;
+    detail: string;
+}
 
 // A projection of existing routes, not an authorization provider. All server and admin
 // operations still go through their existing API permissions and Laravel middleware.
@@ -11,7 +16,8 @@ export function destinations(rootAdmin: boolean): Destination[] {
         { label: 'SSH keys', path: '/account/ssh', detail: 'Manage your SSH keys' },
         { label: 'Activity', path: '/account/activity', detail: 'Your account activity' },
     ];
-    if (rootAdmin) routes.push({ label: 'Administration', path: '/admin', external: true, detail: 'Protected admin console' });
+    if (rootAdmin)
+        routes.push({ label: 'Administration', path: '/admin', external: true, detail: 'Protected admin console' });
     return routes;
 }
 

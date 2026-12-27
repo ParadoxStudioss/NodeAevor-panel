@@ -14,7 +14,7 @@ export default () => {
     return (
         <>
             {location.pathname.startsWith('/account') && (
-                <SubNavigation aria-label="Account pages">
+                <SubNavigation aria-label='Account pages'>
                     <div>
                         {routes.account
                             .filter((route) => !!route.name)

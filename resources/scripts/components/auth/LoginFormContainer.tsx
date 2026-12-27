@@ -7,16 +7,20 @@ type Props = React.DetailedHTMLProps<React.FormHTMLAttributes<HTMLFormElement>, 
 
 const LoginFormContainer = forwardRef<HTMLFormElement, Props>(({ title, children, className, ...props }, ref) => {
     const brand = useBrand();
-    return <div className={'na-auth-card'}>
-        <BrandMark />
-        <div className={'na-auth-form'}>
-            {title && <h1 className={'na-auth-title'}>{title}</h1>}
-            {brand.loginMessage && <p className={'na-auth-message'}>{brand.loginMessage}</p>}
-            <FlashMessageRender />
-            <Form {...props} className={className ? `${className} na-auth-fields` : 'na-auth-fields'} ref={ref}>{children}</Form>
+    return (
+        <div className={'na-auth-card'}>
+            <BrandMark />
+            <div className={'na-auth-form'}>
+                {title && <h1 className={'na-auth-title'}>{title}</h1>}
+                {brand.loginMessage && <p className={'na-auth-message'}>{brand.loginMessage}</p>}
+                <FlashMessageRender />
+                <Form {...props} className={className ? `${className} na-auth-fields` : 'na-auth-fields'} ref={ref}>
+                    {children}
+                </Form>
+            </div>
+            <Attribution />
         </div>
-        <Attribution />
-    </div>;
+    );
 });
 LoginFormContainer.displayName = 'LoginFormContainer';
 export default LoginFormContainer;

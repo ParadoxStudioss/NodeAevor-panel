@@ -90,7 +90,9 @@ const AllocationRow = ({ allocation }: Props) => {
                         className={'bg-neutral-800 hover:border-neutral-600 border-transparent'}
                         placeholder={'Notes'}
                         defaultValue={allocation.notes || undefined}
-                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setAllocationNotes(e.currentTarget.value)}
+                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                            setAllocationNotes(e.currentTarget.value)
+                        }
                     />
                 </InputSpinner>
             </div>

@@ -32,34 +32,67 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
     useEffect(() => {
         clearFlashes();
         let active = true;
-        if (supportsPasskeys()) http.get('/auth/passkeys/status').then(({ data }) => { if (active) setPasskeys(data.enabled === true); }).catch(() => undefined);
-        http.get('/auth/identity/status').then(({ data }) => { if (active && Array.isArray(data.providers)) setIdentityProviders(data.providers); }).catch(() => undefined);
+        if (supportsPasskeys())
+            http.get('/auth/passkeys/status')
+                .then(({ data }) => {
+                    if (active) setPasskeys(data.enabled === true);
+                })
+                .catch(() => undefined);
+        http.get('/auth/identity/status')
+            .then(({ data }) => {
+                if (active && Array.isArray(data.providers)) setIdentityProviders(data.providers);
+            })
+            .catch(() => undefined);
         const identity = new URLSearchParams(window.location.search).get('identity');
         if (identity === 'continue') {
             setIdentityBusy(true);
-            http.get('/sanctum/csrf-cookie').then(() => http.post('/auth/identity/complete')).then(({data}) => {
-                if (active && typeof data.confirmation_token === 'string') history.replace('/auth/login/checkpoint', {token:data.confirmation_token});
-            }).catch(error => { if (active) clearAndAddHttpError({error}); }).finally(() => { if (active) setIdentityBusy(false); });
-        } else if (identity === 'failed') clearAndAddHttpError({error:new Error('External sign-in was not completed. Use your password or retry.')});
-        return () => { active = false; };
+            http.get('/sanctum/csrf-cookie')
+                .then(() => http.post('/auth/identity/complete'))
+                .then(({ data }) => {
+                    if (active && typeof data.confirmation_token === 'string')
+                        history.replace('/auth/login/checkpoint', { token: data.confirmation_token });
+                })
+                .catch((error) => {
+                    if (active) clearAndAddHttpError({ error });
+                })
+                .finally(() => {
+                    if (active) setIdentityBusy(false);
+                });
+        } else if (identity === 'failed')
+            clearAndAddHttpError({
+                error: new Error('External sign-in was not completed. Use your password or retry.'),
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     const signInWithIdentity = async (provider: string) => {
         if (identityBusy || passkeyBusy) return;
-        setIdentityBusy(true); clearFlashes();
+        setIdentityBusy(true);
+        clearFlashes();
         try {
             await http.get('/sanctum/csrf-cookie');
-            const {data} = await http.post(`/auth/identity/${provider}/start`);
+            const { data } = await http.post(`/auth/identity/${provider}/start`);
             window.location.assign(data.url);
-        } catch (error) { clearAndAddHttpError({error}); setIdentityBusy(false); }
+        } catch (error) {
+            clearAndAddHttpError({ error });
+            setIdentityBusy(false);
+        }
     };
 
     const signInWithPasskey = async () => {
         if (passkeyBusy) return;
-        clearFlashes(); setPasskeyBusy(true);
-        try { const token = await loginWithPasskey(); history.replace('/auth/login/checkpoint', { token }); }
-        catch (error) { clearAndAddHttpError({ error }); }
-        finally { setPasskeyBusy(false); }
+        clearFlashes();
+        setPasskeyBusy(true);
+        try {
+            const token = await loginWithPasskey();
+            history.replace('/auth/login/checkpoint', { token });
+        } catch (error) {
+            clearAndAddHttpError({ error });
+        } finally {
+            setPasskeyBusy(false);
+        }
     };
 
     const onSubmit = (values: Values, { setSubmitting }: FormikHelpers<Values>) => {
@@ -110,20 +143,68 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
         >
             {({ isSubmitting, setSubmitting, submitForm }) => (
                 <LoginFormContainer title={'Login to Continue'} css={tw`w-full flex`}>
-                    <Field light type={'text'} label={'Username or Email'} name={'username'} disabled={isSubmitting || passkeyBusy || identityBusy} />
+                    <Field
+                        light
+                        type={'text'}
+                        label={'Username or Email'}
+                        name={'username'}
+                        disabled={isSubmitting || passkeyBusy || identityBusy}
+                    />
                     <div css={tw`mt-6`}>
-                        <Field light type={'password'} label={'Password'} name={'password'} disabled={isSubmitting || passkeyBusy || identityBusy} />
+                        <Field
+                            light
+                            type={'password'}
+                            label={'Password'}
+                            name={'password'}
+                            disabled={isSubmitting || passkeyBusy || identityBusy}
+                        />
                     </div>
                     <div css={tw`mt-6`}>
-                        <Button type={'submit'} size={'xlarge'} isLoading={isSubmitting} disabled={isSubmitting || passkeyBusy || identityBusy}>
+                        <Button
+                            type={'submit'}
+                            size={'xlarge'}
+                            isLoading={isSubmitting}
+                            disabled={isSubmitting || passkeyBusy || identityBusy}
+                        >
                             Login
                         </Button>
                     </div>
-                    {passkeys && <div css={tw`mt-3`}><Button type={'button'} size={'xlarge'} isLoading={passkeyBusy} disabled={passkeyBusy || isSubmitting || identityBusy} onClick={signInWithPasskey}>Use passkey + MFA</Button></div>}
-                    {identityProviders.map(provider => <div key={provider} css={tw`mt-3`}><Button type={'button'} size={'xlarge'} disabled={identityBusy || passkeyBusy || isSubmitting} onClick={() => signInWithIdentity(provider)}>Continue with {provider === 'discord' ? 'Discord' : provider === 'google' ? 'Google' : 'organization (OIDC)'}</Button></div>)}
+                    {passkeys && (
+                        <div css={tw`mt-3`}>
+                            <Button
+                                type={'button'}
+                                size={'xlarge'}
+                                isLoading={passkeyBusy}
+                                disabled={passkeyBusy || isSubmitting || identityBusy}
+                                onClick={signInWithPasskey}
+                            >
+                                Use passkey + MFA
+                            </Button>
+                        </div>
+                    )}
+                    {identityProviders.map((provider) => (
+                        <div key={provider} css={tw`mt-3`}>
+                            <Button
+                                type={'button'}
+                                size={'xlarge'}
+                                disabled={identityBusy || passkeyBusy || isSubmitting}
+                                onClick={() => signInWithIdentity(provider)}
+                            >
+                                Continue with{' '}
+                                {provider === 'discord'
+                                    ? 'Discord'
+                                    : provider === 'google'
+                                    ? 'Google'
+                                    : 'organization (OIDC)'}
+                            </Button>
+                        </div>
+                    ))}
                     <details css={tw`mt-4 text-sm text-neutral-500`}>
                         <summary css={tw`cursor-pointer`}>First installation or locked out?</summary>
-                        <p css={tw`mt-2`}>Contact your hosting administrator. The designated Owner is configured using the local NodeAevor operator commands; this page never accepts an ownership setup secret.</p>
+                        <p css={tw`mt-2`}>
+                            Contact your hosting administrator. The designated Owner is configured using the local
+                            NodeAevor operator commands; this page never accepts an ownership setup secret.
+                        </p>
                     </details>
                     {recaptchaEnabled && (
                         <Reaptcha

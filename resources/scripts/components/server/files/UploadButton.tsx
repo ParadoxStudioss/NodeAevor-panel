@@ -48,9 +48,9 @@ export default ({ className }: WithClassname) => {
         { capture: true }
     );
 
-    useEventListener('dragexit', () => (setVisible(false)), { capture: true });
+    useEventListener('dragexit', () => setVisible(false), { capture: true });
 
-    useEventListener('keydown', () => (setVisible(false)));
+    useEventListener('keydown', () => setVisible(false));
 
     useEffect(() => {
         return () => timeouts.current.forEach(clearTimeout);
@@ -104,7 +104,7 @@ export default ({ className }: WithClassname) => {
             <Portal>
                 <Fade appear in={visible} timeout={75} key={'upload_modal_mask'} unmountOnExit>
                     <ModalMask
-                        onClick={() => (setVisible(false))}
+                        onClick={() => setVisible(false)}
                         onDragOver={(e: React.DragEvent<HTMLDivElement>) => e.preventDefault()}
                         onDrop={(e: React.DragEvent<HTMLDivElement>) => {
                             e.preventDefault();

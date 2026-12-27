@@ -94,7 +94,9 @@ const VariableBox = ({ variable }: Props) => {
                         {selectValues.length > 0 ? (
                             <>
                                 <Select
-                                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setVariableValue(e.target.value)}
+                                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                                        setVariableValue(e.target.value)
+                                    }
                                     name={variable.envVariable}
                                     defaultValue={variable.serverValue ?? variable.defaultValue}
                                     disabled={!canEdit || !variable.isEditable}

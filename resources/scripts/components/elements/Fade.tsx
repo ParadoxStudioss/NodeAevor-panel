@@ -39,9 +39,13 @@ const Container = styled.div<{ timeout: number }>`
 const Fade: React.FC<Props> = ({ timeout, children, ...props }) => {
     const reduced = useMotionPreference();
     const duration = reduced ? 0 : timeout;
-    return <Container timeout={duration}>
-        <CSSTransition timeout={duration} classNames={'fade'} {...props}>{children}</CSSTransition>
-    </Container>;
+    return (
+        <Container timeout={duration}>
+            <CSSTransition timeout={duration} classNames={'fade'} {...props}>
+                {children}
+            </CSSTransition>
+        </Container>
+    );
 };
 Fade.displayName = 'Fade';
 

@@ -29,7 +29,9 @@ class ErrorBoundary extends React.Component<{}, State> {
                     <p css={tw`text-sm text-neutral-100`}>
                         An error was encountered while rendering this view. Try refreshing the page.
                     </p>
-                    <a href="/?basic=1" className="na-button" style={{marginLeft: 12}}>Open basic workspace</a>
+                    <a href='/?basic=1' className='na-button' style={{ marginLeft: 12 }}>
+                        Open basic workspace
+                    </a>
                 </div>
             </div>
         ) : (

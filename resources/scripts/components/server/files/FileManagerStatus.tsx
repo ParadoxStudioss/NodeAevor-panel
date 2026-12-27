@@ -89,16 +89,13 @@ export default () => {
         <>
             {count > 0 && (
                 <Tooltip content={`${count} files are uploading, click to view`}>
-                    <button
-                        className={'flex items-center justify-center w-10 h-10'}
-                        onClick={() => (setOpen(true))}
-                    >
+                    <button className={'flex items-center justify-center w-10 h-10'} onClick={() => setOpen(true)}>
                         <Spinner progress={(progress.uploaded / progress.total) * 100} className={'w-8 h-8'} />
                         <CloudUploadIcon className={'h-3 absolute mx-auto animate-pulse'} />
                     </button>
                 </Tooltip>
             )}
-            <FileUploadListDialog open={open} onClose={() => (setOpen(false))} />
+            <FileUploadListDialog open={open} onClose={() => setOpen(false)} />
         </>
     );
 };

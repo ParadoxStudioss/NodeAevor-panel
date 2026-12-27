@@ -14,6 +14,12 @@ import './i18n';
 // @see https://github.com/gaearon/react-hot-loader#hook-support
 setConfig({ reloadHooks: false });
 
-ReactDOM.render(<ErrorBoundary><App /></ErrorBoundary>, document.getElementById('app'), () => {
-    document.documentElement.dataset.naClientMounted = 'true';
-});
+ReactDOM.render(
+    <ErrorBoundary>
+        <App />
+    </ErrorBoundary>,
+    document.getElementById('app'),
+    () => {
+        document.documentElement.dataset.naClientMounted = 'true';
+    }
+);

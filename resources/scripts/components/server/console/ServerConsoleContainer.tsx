@@ -35,28 +35,31 @@ const ServerConsoleContainer = () => {
                         : 'This server is currently being transferred to another node and all actions are unavailable.'}
                 </Alert>
             )}
-            <header className="na-console-hero">
-                <div className="na-console-hero-title">
-                    <span className="na-console-eyebrow">Server console</span>
+            <header className='na-console-hero'>
+                <div className='na-console-hero-title'>
+                    <span className='na-console-eyebrow'>Server console</span>
                     <h1>{name}</h1>
                     {description && <p>{description}</p>}
-                    <span className="na-console-status" data-state={connected ? status || 'connecting' : 'disconnected'}>
+                    <span
+                        className='na-console-status'
+                        data-state={connected ? status || 'connecting' : 'disconnected'}
+                    >
                         {connected ? status || 'Awaiting server status' : 'Connection offline'}
                     </span>
                 </div>
                 <Can action={['control.start', 'control.stop', 'control.restart']} matchAny>
-                    <PowerButtons className="na-console-power" />
+                    <PowerButtons className='na-console-power' />
                 </Can>
             </header>
-            <div className="na-console-layout">
-                <div className="na-console-main">
+            <div className='na-console-layout'>
+                <div className='na-console-main'>
                     <Spinner.Suspense>
                         <Console />
                     </Spinner.Suspense>
                 </div>
-                <ServerDetailsBlock className="na-console-aside" />
+                <ServerDetailsBlock className='na-console-aside' />
             </div>
-            <div className="na-console-graphs">
+            <div className='na-console-graphs'>
                 <Spinner.Suspense>
                     <StatGraphs />
                 </Spinner.Suspense>

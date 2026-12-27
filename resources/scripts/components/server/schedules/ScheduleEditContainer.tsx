@@ -49,7 +49,16 @@ export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
 
     const { clearFlashes, clearAndAddHttpError } = useFlash();
-    const [receipts, setReceipts] = useState<{ run_id: string; task_id: number; action: string; state: string; started_at: string; finished_at: string | null }[]>([]);
+    const [receipts, setReceipts] = useState<
+        {
+            run_id: string;
+            task_id: number;
+            action: string;
+            state: string;
+            started_at: string;
+            finished_at: string | null;
+        }[]
+    >([]);
     const [receiptStatus, setReceiptStatus] = useState('');
     const [isLoading, setIsLoading] = useState(true);
     const [showEditModal, setShowEditModal] = useState(false);
@@ -157,14 +166,33 @@ export default () => {
                     </div>
                     <section css={tw`mt-6 p-4 bg-neutral-800 rounded`}>
                         <h3 css={tw`font-semibold`}>Execution history</h3>
-                        <p css={tw`text-sm text-neutral-300`}>Acknowledged means the daemon accepted the request, not that the operation completed.</p>
-                        <Button variant={Button.Variants.Secondary} onClick={async () => {
-                            setReceiptStatus('Loading…'); setReceipts([]);
-                            try { const { data } = await http.get(`/api/client/servers/${uuid}/schedules/${schedule.id}/history`); setReceipts(data.data); setReceiptStatus(data.data.length ? '' : 'No recorded executions.'); }
-                            catch { setReceiptStatus('History is unavailable or not enabled.'); }
-                        }}>Refresh history</Button>
+                        <p css={tw`text-sm text-neutral-300`}>
+                            Acknowledged means the daemon accepted the request, not that the operation completed.
+                        </p>
+                        <Button
+                            variant={Button.Variants.Secondary}
+                            onClick={async () => {
+                                setReceiptStatus('Loading…');
+                                setReceipts([]);
+                                try {
+                                    const { data } = await http.get(
+                                        `/api/client/servers/${uuid}/schedules/${schedule.id}/history`
+                                    );
+                                    setReceipts(data.data);
+                                    setReceiptStatus(data.data.length ? '' : 'No recorded executions.');
+                                } catch {
+                                    setReceiptStatus('History is unavailable or not enabled.');
+                                }
+                            }}
+                        >
+                            Refresh history
+                        </Button>
                         <p role='status'>{receiptStatus}</p>
-                        {receipts.map((r) => <div key={`${r.run_id}-${r.task_id}`} css={tw`mt-2 text-sm`}><strong>{r.action}</strong> · {r.state} · {r.started_at}</div>)}
+                        {receipts.map((r) => (
+                            <div key={`${r.run_id}-${r.task_id}`} css={tw`mt-2 text-sm`}>
+                                <strong>{r.action}</strong> · {r.state} · {r.started_at}
+                            </div>
+                        ))}
                     </section>
                     <EditScheduleModal visible={showEditModal} schedule={schedule} onModalDismissed={toggleEditModal} />
                     <div css={tw`mt-6 flex sm:justify-end`}>

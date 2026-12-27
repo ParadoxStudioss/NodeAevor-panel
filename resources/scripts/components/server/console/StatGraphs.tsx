@@ -59,16 +59,14 @@ export default () => {
             return;
         }
         if (!values || typeof values !== 'object') return;
-        const sample = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+        const sample = (value: unknown) =>
+            typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
         const mem = sample(values.memory_bytes);
         cpu.push(sample(values.cpu_absolute));
         memory.push(mem === null ? null : Math.floor(mem / 1024 / 1024));
         const tx = sample(values.network?.tx_bytes);
         const rx = sample(values.network?.rx_bytes);
-        network.push([
-            sampleDelta(tx, previous.current.tx),
-            sampleDelta(rx, previous.current.rx),
-        ]);
+        network.push([sampleDelta(tx, previous.current.tx), sampleDelta(rx, previous.current.rx)]);
 
         previous.current = { tx: tx ?? -1, rx: rx ?? -1 };
     });

@@ -11,9 +11,15 @@ interface Props {
 const _Avatar = ({ name = 'System', size = 36 }: Props) => {
     const colorIndex = Array.from(name).reduce((sum, character) => (sum + character.charCodeAt(0)) % palette.length, 0);
 
-    return <span aria-hidden="true" className="na-avatar" style={{ width: size, height: size, backgroundColor: palette[colorIndex] }}>
-        {name.trim().charAt(0).toUpperCase() || 'S'}
-    </span>;
+    return (
+        <span
+            aria-hidden='true'
+            className='na-avatar'
+            style={{ width: size, height: size, backgroundColor: palette[colorIndex] }}
+        >
+            {name.trim().charAt(0).toUpperCase() || 'S'}
+        </span>
+    );
 };
 
 const _UserAvatar = (props: Omit<Props, 'name'>) => {

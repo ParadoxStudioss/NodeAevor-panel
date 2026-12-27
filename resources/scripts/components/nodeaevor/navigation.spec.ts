@@ -6,7 +6,12 @@ describe('NodeAevor route projection', () => {
         expect(searchDestinations(destinations(false), 'admin')).toEqual([]);
     });
     test('admin retains same-origin administrative destination', () => {
-        expect(destinations(true).find((r) => r.path === '/admin')).toEqual({ label: 'Administration', path: '/admin', external: true, detail: 'Protected admin console' });
+        expect(destinations(true).find((r) => r.path === '/admin')).toEqual({
+            label: 'Administration',
+            path: '/admin',
+            external: true,
+            detail: 'Protected admin console',
+        });
     });
     test('matches case-insensitively without generating paths', () => {
         expect(searchDestinations(destinations(false), '  SSH ')[0].path).toBe('/account/ssh');

@@ -83,8 +83,12 @@ export default () => {
                     </Can>
                 </div>
             </div>
-            <Can action={'file.read-content'}><GameToolkit key={uuid}/></Can>
-            <Can action={'minecraft.version'}><MinecraftPlanner key={uuid} /></Can>
+            <Can action={'file.read-content'}>
+                <GameToolkit key={uuid} />
+            </Can>
+            <Can action={'minecraft.version'}>
+                <MinecraftPlanner key={uuid} />
+            </Can>
         </ServerContentBlock>
     );
 };
