@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AdjustmentsIcon, ServerIcon, StarIcon } from '@heroicons/react/solid';
+import { AdjustmentsIcon, StarIcon } from '@heroicons/react/solid';
 import axios from 'axios';
 import getServer, { Server } from '@/api/server/getServer';
 import getServerResourceUsage, { ServerStats } from '@/api/server/getServerResourceUsage';
 import http, { httpErrorToHuman } from '@/api/http';
-import { bytesToString, ip, mbToBytes } from '@/lib/formatters';
+import Metric from './ServerMetric';
+import { ip, mbToBytes } from '@/lib/formatters';
 import UptimeDuration from '@/components/server/UptimeDuration';
 
 type Props = {
@@ -23,31 +24,6 @@ const powerActions = [
     { signal: 'stop', label: 'Stop' },
     { signal: 'restart', label: 'Restart' },
 ];
-
-function Metric({ label, value, limit, cpu }: { label: string; value?: number; limit: number; cpu?: boolean }) {
-    const format = (n: number) => (cpu ? `${n.toFixed(1)}%` : bytesToString(n));
-    const percent = value !== undefined && limit > 0 ? Math.max(0, Math.min(100, (value / limit) * 100)) : null;
-    return (
-        <div className='na-grid-metric' data-alert={percent !== null && percent >= 90}>
-            <span>{label}</span>
-            <strong>{value === undefined ? '—' : format(value)}</strong>
-            <small>{limit > 0 ? format(limit) : 'Unlimited'}</small>
-            {percent !== null && (
-                <div
-                    className='na-grid-meter'
-                    role='meter'
-                    aria-label={label}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.round(percent)}
-                    aria-valuetext={`${format(value!)} of ${format(limit)}`}
-                >
-                    <span style={{ width: `${percent}%` }} />
-                </div>
-            )}
-        </div>
-    );
-}
 
 export default function ServerRow({ server, favorite, group, inspecting, onFavorite, onGroup, onInspect }: Props) {
     const [stats, setStats] = useState<ServerStats>();
@@ -164,16 +140,36 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
     );
 
     return (
-        <article className='na-inventory-row' aria-label={server.name}>
+        <article className='na-inventory-row' aria-label={server.name} data-status={state.toLowerCase()}>
+            <div className='na-row-health'>
+                <span className='na-row-state' data-state={state.toLowerCase()}>
+                    {state}
+                </span>
+                {available && !stale && stats?.status === 'running' && !!stats.uptime && (
+                    <small>
+                        <UptimeDuration uptime={Math.floor(stats.uptime / 1000)} />
+                    </small>
+                )}
+            </div>
+
             <div className='na-row-identity'>
                 <span className='na-row-mark' aria-hidden='true'>
-                    <ServerIcon />
+                    <svg viewBox='0 0 40 40' fill='none' stroke='currentColor' strokeWidth='1.6' strokeLinejoin='round'>
+                        <path d='M3 13 20 4 37 13 20 22Z' fill='currentColor' fillOpacity='.16' />
+                        <path d='M3 19 20 28 37 19M3 25 20 34 37 25' />
+                        <path d='M14 15 20 9 26 15M18 14h4' strokeWidth='2' />
+                    </svg>
                 </span>
                 <div>
                     <Link className='na-row-name' to={`/server/${server.id}`}>
                         {server.name}
                     </Link>
-                    <div className='na-row-meta'>{[server.eggName, server.node].filter(Boolean).join(' · ')}</div>
+                    <div className='na-row-meta'>{[server.eggName, group].filter(Boolean).join(' · ')}</div>
+                    {server.node && (
+                        <span className='na-row-node'>
+                            Node <b>{server.node}</b>
+                        </span>
+                    )}
                     {allocation && (
                         <span className='na-row-endpoint'>
                             {allocation.alias || ip(allocation.ip)}:{allocation.port}
@@ -181,7 +177,7 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
                     )}
                 </div>
             </div>
-            <div className='na-row-resources'>
+            <div className='na-row-resources' role='group' aria-label={stale ? 'Last known usage' : 'Resource usage'}>
                 <Metric
                     label='CPU'
                     value={available ? stats?.cpuUsagePercent : undefined}
@@ -200,16 +196,11 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
                 />
             </div>
             <div className='na-row-operations'>
-                <div className='na-row-health'>
-                    <span className='na-row-state' data-state={state.toLowerCase()}>
-                        {state}
-                    </span>
-                    {available && !!stats?.uptime && (
-                        <small>
-                            <UptimeDuration uptime={Math.floor(stats.uptime / 1000)} />
-                        </small>
-                    )}
-                </div>
+                {stale && available && (
+                    <button type='button' className='na-button' onClick={() => refresh.current()}>
+                        Retry stats
+                    </button>
+                )}
                 <div className='na-row-actions'>
                     <button
                         className='na-row-icon'
@@ -223,7 +214,7 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
                     <button
                         className='na-row-icon'
                         type='button'
-                        aria-label='Server controls'
+                        aria-label={'Server controls for ' + server.name}
                         aria-expanded={actionsOpen}
                         onClick={() => setActionsOpen((open) => !open)}
                     >

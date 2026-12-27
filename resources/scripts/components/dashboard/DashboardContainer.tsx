@@ -7,8 +7,7 @@ import PageContentBlock from '@/components/elements/PageContentBlock';
 import useFlash from '@/plugins/useFlash';
 import { useStoreState } from 'easy-peasy';
 import { usePersistedState } from '@/plugins/usePersistedState';
-import Switch from '@/components/elements/Switch';
-import tw from 'twin.macro';
+import { ViewGridIcon, ViewListIcon } from '@heroicons/react/solid';
 import useSWR from 'swr';
 import http, { PaginatedResult, httpErrorToHuman } from '@/api/http';
 import Pagination from '@/components/elements/Pagination';
@@ -159,7 +158,19 @@ export default () => {
             <div className='na-inventory'>
                 <header className='na-inventory-heading'>
                     <div>
-                        <h1>Your servers</h1>
+                        <h1>{rootAdmin && showOnlyAdmin ? 'Other users’ servers' : 'Your servers'}</h1>
+                        {rootAdmin && (
+                            <label className='na-scope'>
+                                <span className='sr-only'>Server ownership</span>
+                                <select
+                                    value={showOnlyAdmin ? 'others' : 'mine'}
+                                    onChange={(e) => setShowOnlyAdmin(e.currentTarget.value === 'others')}
+                                >
+                                    <option value='mine'>My servers</option>
+                                    <option value='others'>Other users</option>
+                                </select>
+                            </label>
+                        )}
                         {servers && !error && !prefs.widgets.includes('summary') && (
                             <span>{servers.pagination.total} in this view</span>
                         )}
@@ -171,41 +182,61 @@ export default () => {
                 </header>
                 <div className='na-inventory-columns'>
                     <div className='na-inventory-list'>
-                        <form
-                            className='na-dashboard-search'
-                            onSubmit={(e) => {
-                                e.preventDefault();
-                                setServerQuery(searchText.trim());
-                                setPage(1);
-                            }}
-                        >
-                            <label className='sr-only' htmlFor='na-server-search'>
-                                Search servers
-                            </label>
-                            <input
-                                id='na-server-search'
-                                type='search'
-                                value={searchText}
-                                maxLength={100}
-                                placeholder='Find servers by name or ID'
-                                onChange={(e) => setSearchText(e.currentTarget.value)}
-                            />
-                            <button type='submit' className='na-button'>
-                                Search
-                            </button>
-                            {serverQuery && (
-                                <button
-                                    type='button'
-                                    className='na-button'
-                                    onClick={() => {
-                                        setSearchText('');
-                                        setServerQuery('');
-                                    }}
-                                >
-                                    Clear
+                        <div className='na-inventory-tools'>
+                            <form
+                                role='search'
+                                className='na-dashboard-search'
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    setServerQuery(searchText.trim());
+                                    setPage(1);
+                                }}
+                            >
+                                <label className='sr-only' htmlFor='na-server-search'>
+                                    Search servers
+                                </label>
+                                <input
+                                    id='na-server-search'
+                                    type='search'
+                                    value={searchText}
+                                    maxLength={100}
+                                    placeholder='Find servers by name or ID'
+                                    onChange={(e) => setSearchText(e.currentTarget.value)}
+                                />
+                                <button type='submit' className='na-button'>
+                                    Search
                                 </button>
-                            )}
-                        </form>
+                                {serverQuery && (
+                                    <button
+                                        type='button'
+                                        className='na-button'
+                                        onClick={() => {
+                                            setSearchText('');
+                                            setServerQuery('');
+                                        }}
+                                    >
+                                        Clear
+                                    </button>
+                                )}
+                            </form>
+                            <div role='group' aria-label='Server layout' className='na-layout-choice'>
+                                {(['list', 'grid'] as const).map((layout) => (
+                                    <button
+                                        type='button'
+                                        key={layout}
+                                        aria-label={layout === 'grid' ? 'Grid view' : 'List view'}
+                                        aria-pressed={prefs.layout === layout}
+                                        onClick={() => updatePrefs((p) => ({ ...p, layout }))}
+                                    >
+                                        {layout === 'grid' ? (
+                                            <ViewGridIcon aria-hidden='true' />
+                                        ) : (
+                                            <ViewListIcon aria-hidden='true' />
+                                        )}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
                         <div className='na-inventory-tabs' role='group' aria-label='Server view'>
                             {(['all', 'favorites', 'recent'] as const).map((view) => (
                                 <button
@@ -242,20 +273,6 @@ export default () => {
                             <summary>Customize workspace</summary>
                             <div className='na-dashboard-settings'>
                                 <div className={'flex flex-wrap items-center gap-3'}>
-                                    <label>
-                                        Layout{' '}
-                                        <select
-                                            className={'bg-neutral-800 p-2'}
-                                            value={prefs.layout}
-                                            onChange={(e) => {
-                                                const layout = e.currentTarget.value as WorkspacePreferences['layout'];
-                                                updatePrefs((p) => ({ ...p, layout }));
-                                            }}
-                                        >
-                                            <option value={'list'}>List</option>
-                                            <option value={'grid'}>Grid</option>
-                                        </select>
-                                    </label>
                                     <button type={'button'} onClick={() => updatePrefs(() => defaults())}>
                                         Reset preferences
                                     </button>
@@ -353,32 +370,6 @@ export default () => {
                                 </div>
                             </div>
                         </details>
-                        <div className={'na-inventory-summary'}>
-                            {prefs.widgets.map((widget) =>
-                                widget === 'summary' ? (
-                                    <div key={widget} className={'na-stat'}>
-                                        <small>Servers in this view</small>
-                                        <strong>{servers && !error ? servers.pagination.total : '—'}</strong>
-                                    </div>
-                                ) : widget === 'inventory' ? (
-                                    <div key={widget} className={'na-stat'}>
-                                        <small>Servers on this page</small>
-                                        <strong>
-                                            {servers && !error ? visibleServers(servers.items, prefs).length : '—'}
-                                        </strong>
-                                    </div>
-                                ) : (
-                                    <div
-                                        key={widget}
-                                        className={'rounded bg-neutral-900 p-3 flex flex-wrap gap-4 items-center'}
-                                    >
-                                        <Link to={'/account'}>Account</Link>
-                                        <Link to={'/account/notifications'}>Notifications</Link>
-                                        <Link to={'/account/api'}>API credentials</Link>
-                                    </div>
-                                )
-                            )}
-                        </div>
                         {inspected && (
                             <section
                                 className={'na-workspace-inspector mb-4 rounded bg-neutral-900 p-4'}
@@ -403,18 +394,6 @@ export default () => {
                                 <Link to={`/server/${inspected.id}`}>Open server workspace</Link>
                             </section>
                         )}
-                        {rootAdmin && (
-                            <div css={tw`mb-2 flex justify-end items-center`}>
-                                <p css={tw`uppercase text-xs text-neutral-400 mr-2`}>
-                                    {showOnlyAdmin ? "Showing others' servers" : 'Showing your servers'}
-                                </p>
-                                <Switch
-                                    name={'show_all_servers'}
-                                    defaultChecked={showOnlyAdmin}
-                                    onChange={() => setShowOnlyAdmin((s) => !s)}
-                                />
-                            </div>
-                        )}
                         {error ? (
                             <StatePanel
                                 title={'Unable to load servers'}
@@ -424,7 +403,10 @@ export default () => {
                                 }}
                             />
                         ) : !servers ? (
-                            <Spinner centered size={'large'} />
+                            <div role='status' className='na-inventory-loading'>
+                                <Spinner centered size={'large'} />
+                                Loading servers…
+                            </div>
                         ) : (
                             <Pagination data={servers} onPageSelect={setPage}>
                                 {({ items }) =>
@@ -466,9 +448,23 @@ export default () => {
                                         </div>
                                     ) : (
                                         <StatePanel
-                                            title={'No servers'}
+                                            title={
+                                                serverQuery
+                                                    ? 'No matching servers'
+                                                    : prefs.view === 'favorites'
+                                                    ? 'No favorites in this view'
+                                                    : prefs.view === 'recent'
+                                                    ? 'No recently opened servers'
+                                                    : 'No servers'
+                                            }
                                             description={
-                                                selection !== undefined
+                                                serverQuery
+                                                    ? 'Try a different server name or ID, or clear the search.'
+                                                    : prefs.view === 'favorites'
+                                                    ? 'Use the star on a server to add it to Favorites.'
+                                                    : prefs.view === 'recent'
+                                                    ? 'Open a server from All servers to see it here.'
+                                                    : selection !== undefined
                                                     ? 'No authorized servers match your personal filters.'
                                                     : showOnlyAdmin
                                                     ? 'There are no other servers to display.'
@@ -480,7 +476,36 @@ export default () => {
                             </Pagination>
                         )}
                     </div>
-                    <RecentActivity />
+                    <div className='na-inventory-rail'>
+                        {' '}
+                        <div className={'na-inventory-summary'}>
+                            {prefs.widgets.map((widget) =>
+                                widget === 'summary' ? (
+                                    <div key={widget} className={'na-stat'}>
+                                        <small>Servers in this view</small>
+                                        <strong>{servers && !error ? servers.pagination.total : '—'}</strong>
+                                    </div>
+                                ) : widget === 'inventory' ? (
+                                    <div key={widget} className={'na-stat'}>
+                                        <small>Servers on this page</small>
+                                        <strong>
+                                            {servers && !error ? visibleServers(servers.items, prefs).length : '—'}
+                                        </strong>
+                                    </div>
+                                ) : (
+                                    <div
+                                        key={widget}
+                                        className={'rounded bg-neutral-900 p-3 flex flex-wrap gap-4 items-center'}
+                                    >
+                                        <Link to={'/account'}>Account</Link>
+                                        <Link to={'/account/notifications'}>Notifications</Link>
+                                        <Link to={'/account/api'}>API credentials</Link>
+                                    </div>
+                                )
+                            )}
+                        </div>
+                        <RecentActivity />
+                    </div>
                 </div>
             </div>
         </PageContentBlock>
