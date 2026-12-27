@@ -91,7 +91,6 @@ export default () => {
     const [view, setView] = useState<'terminal' | 'logs'>('terminal');
     const [paused, setPaused] = useState(false);
     const [presets, setPresets] = useState<string[]>([]);
-    const [lastStatus, setLastStatus] = useState('Unknown');
     const [fullscreenError, setFullscreenError] = useState('');
     const [showExportWarning, setShowExportWarning] = useState(false);
     // Secondary log viewer holds only the most recent bounded, masked lines in memory.
@@ -105,7 +104,6 @@ export default () => {
         if (!connected) {
             buffer.current = [];
             setSnapshot([]);
-            setLastStatus('Unknown');
             setPresets([]);
             setHistory([]);
             setHistoryIndex(-1);
@@ -177,7 +175,6 @@ export default () => {
 
     const handlePowerChangeEvent = (state: string) => {
         const known = ['offline', 'starting', 'running', 'stopping'].includes(state) ? state : 'Unknown';
-        setLastStatus(known);
         appendLog(buffer.current, 'Server marked as ' + known, 'lifecycle');
         terminal.writeln(TERMINAL_PRELUDE + 'Server marked as ' + known + '...\u001b[0m');
     };
@@ -305,7 +302,7 @@ export default () => {
 
     return (
         <div ref={container} className={classNames(styles.terminal, 'na-console-surface')}>
-            <div className='na-console-toolbar' aria-label='Console tools'>
+            <div className='na-console-toolbar' role='group' aria-label='Console tools'>
                 <div className='na-console-switch' role='group' aria-label='Output view'>
                     <button type='button' aria-pressed={view === 'terminal'} onClick={() => setView('terminal')}>
                         Live terminal
@@ -319,8 +316,12 @@ export default () => {
                         Filtered logs
                     </button>
                 </div>
-                <span className='na-console-status' role='status' data-state={connected ? lastStatus : 'disconnected'}>
-                    {connected ? lastStatus : 'Disconnected'}
+                <span
+                    className='na-console-status'
+                    role='status'
+                    data-state={connected && instance ? 'connected' : 'disconnected'}
+                >
+                    {connected && instance ? 'Connected' : 'Disconnected'}
                 </span>
                 <button
                     className='na-console-tool'
@@ -505,7 +506,7 @@ export default () => {
                 </div>
             )}
             {canSendCommands && (
-                <form className='na-console-command' onSubmit={sendCommand}>
+                <form className='na-console-command' aria-label='Send server command' onSubmit={sendCommand}>
                     <div className='relative min-w-0 flex-1'>
                         <input
                             ref={commandInput}
@@ -513,6 +514,8 @@ export default () => {
                             type='text'
                             placeholder='Type a command…'
                             aria-label='Console command'
+                            autoComplete='off'
+                            spellCheck={false}
                             disabled={!instance || !connected}
                             onKeyDown={handleCommandKeyDown}
                             autoCorrect='off'

@@ -61,7 +61,7 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
     const allocation = ServerContext.useStoreState((state) => {
         const match = state.server.data!.allocations.find((allocation) => allocation.isDefault);
 
-        return !match ? 'n/a' : `${match.alias || ip(match.ip)}:${match.port}`;
+        return !match ? undefined : `${match.alias || ip(match.ip)}:${match.port}`;
     });
 
     useEffect(() => {
@@ -95,7 +95,7 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
     return (
         <div className={classNames('grid grid-cols-6 gap-2 md:gap-4', className)}>
             <StatBlock icon={faWifi} title={'Address'} copyOnClick={allocation}>
-                {allocation}
+                {allocation || 'Not assigned'}
             </StatBlock>
             <StatBlock
                 icon={faClock}
@@ -104,7 +104,7 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
             >
                 {!connected || status === null ? (
                     'Awaiting status'
-                ) : stats && stats.uptime !== null && stats.uptime > 0 ? (
+                ) : status === 'running' && stats && stats.uptime !== null && stats.uptime > 0 ? (
                     <UptimeDuration uptime={stats.uptime / 1000} />
                 ) : (
                     capitalize(status)
@@ -139,14 +139,14 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
                     'Awaiting sample'
                 )}
             </StatBlock>
-            <StatBlock icon={faCloudDownloadAlt} title={'Network (Inbound)'}>
+            <StatBlock icon={faCloudDownloadAlt} title={'Received'}>
                 {status === 'offline'
                     ? 'Offline'
                     : stats && stats.rx !== null
                     ? bytesToString(stats.rx)
                     : 'Awaiting sample'}
             </StatBlock>
-            <StatBlock icon={faCloudUploadAlt} title={'Network (Outbound)'}>
+            <StatBlock icon={faCloudUploadAlt} title={'Sent'}>
                 {status === 'offline'
                     ? 'Offline'
                     : stats && stats.tx !== null
