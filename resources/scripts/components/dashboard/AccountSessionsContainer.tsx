@@ -13,6 +13,9 @@ type Result = {
     sessions: Session[];
     events: SecurityEvent[];
     devices_enabled: boolean;
+    device_management?:
+        | { state: 'ready'; remaining_seconds: number }
+        | { state: 'disabled' | 'secure_connection_required' | 'mfa_required' | 'sign_in_required' };
     devices: Device[];
 };
 const date = (value: number) => new Date(value * 1000).toLocaleString();
@@ -39,6 +42,22 @@ export default function AccountSessionsContainer() {
             active = false;
         };
     }, []);
+    const management = result?.device_management;
+    const canManageDevices = management?.state === 'ready' && management.remaining_seconds > 0;
+    useEffect(() => {
+        if (management?.state !== 'ready') return;
+        const timeout = window.setTimeout(() => {
+            setDevicePassword('');
+            setDeviceAction(null);
+            setResult((current) =>
+                current && current.device_management === management
+                    ? { ...current, device_management: { state: 'sign_in_required' } }
+                    : current
+            );
+        }, management.remaining_seconds * 1000);
+        return () => window.clearTimeout(timeout);
+    }, [management]);
+
     const revoke = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!selected || busy) return;
@@ -60,7 +79,7 @@ export default function AccountSessionsContainer() {
     };
     const manageDevice = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!deviceAction || busy) return;
+        if (!deviceAction || !canManageDevices || busy) return;
         setBusy(true);
         setError('');
         setNotice('');
@@ -168,10 +187,21 @@ export default function AccountSessionsContainer() {
                 <section className='p-4 mt-4 bg-neutral-800 rounded text-neutral-100'>
                     <h2 className='text-xl font-medium mb-3'>Recognized devices</h2>
                     <p className='text-sm mb-3'>
-                        Enroll only a private browser. Recognition expires after 30 days and never replaces your
-                        password or second factor. A recent MFA login and password confirmation are required.
+                        Only recognize a private browser. Recognition lasts 30 days. It does not extend your session or
+                        replace your password or second factor.
                     </p>
-                    {!result.devices.some((device) => device.current) && (
+                    <p role='status' className='text-sm mb-3'>
+                        {canManageDevices
+                            ? 'Confirm your current password to make changes.'
+                            : management?.state === 'secure_connection_required'
+                            ? 'Device recognition requires HTTPS and secure session cookies.'
+                            : management?.state === 'mfa_required'
+                            ? 'Set up two-factor authentication in your account before recognizing a browser.'
+                            : management?.state === 'sign_in_required'
+                            ? 'Sign in again to make changes. Device management is available for ten minutes after sign-in.'
+                            : 'Device management is currently unavailable.'}
+                    </p>
+                    {canManageDevices && !result.devices.some((device) => device.current) && (
                         <button
                             className='px-3 py-2 border rounded'
                             disabled={busy || !!selected}
@@ -196,7 +226,7 @@ export default function AccountSessionsContainer() {
                             </div>
                             <button
                                 className='px-3 py-2 border rounded'
-                                disabled={busy || !!selected}
+                                disabled={!canManageDevices || busy || !!selected}
                                 onClick={() => {
                                     setDeviceAction(device.id);
                                     setDevicePassword('');
@@ -206,7 +236,7 @@ export default function AccountSessionsContainer() {
                             </button>
                         </div>
                     ))}
-                    {deviceAction && (
+                    {canManageDevices && deviceAction && (
                         <form onSubmit={manageDevice} className='mt-3 p-3 border rounded'>
                             <label htmlFor='device-password' className='block'>
                                 Current password

@@ -27,6 +27,31 @@ final class TrustedDevices
         return $request->isSecure() && config('session.secure') === true;
     }
 
+    /** Advisory UI state only. Enrollment and revocation always repeat step-up. */
+    public function managementStatus(Request $request, User $user): array
+    {
+        if (!$this->enabled()) {
+            return ['state' => 'disabled'];
+        }
+        if (!$this->secure($request)) {
+            return ['state' => 'secure_connection_required'];
+        }
+        if (!$user->use_totp) {
+            return ['state' => 'mfa_required'];
+        }
+
+        $session = $this->sessions->current($request, $user);
+        $now = time();
+        if (!$session || !SessionPolicy::recent($session, $now)) {
+            return ['state' => 'sign_in_required'];
+        }
+
+        return [
+            'state' => 'ready',
+            'remaining_seconds' => (int) $session->authenticated_at + SessionPolicy::STEP_UP_SECONDS - $now,
+        ];
+    }
+
     public static function usable(object $row, int $userId, string $stamp, int $now): bool
     {
         return (int)$row->user_id === $userId && $row->revoked_at === null && (int)$row->created_at <= $now
