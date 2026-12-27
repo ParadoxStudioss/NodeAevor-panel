@@ -14,8 +14,42 @@ function fixture(stored = {}, osDark = true, osReduced = false, rejectStorage = 
     vm.runInNewContext(source, {document,window,localStorage,Element,Event: class {}});
     return {root,values,click: n => callbacks.click({target:new Element(n)}), media, mediaCallbacks,windowCallbacks};
 }
-test('system dark and accessible reduced motion default', () => { const f=fixture({},true,true); assert.equal(f.root.dataset.theme,'dark'); assert.equal(f.root.dataset.naMotion,'off'); });
-test('cycles system dark light and persists preference', () => { const f=fixture({},false); assert.equal(f.root.dataset.theme,'light'); f.click('data-na-theme'); assert.equal(f.root.dataset.theme,'dark'); f.click('data-na-theme'); assert.equal(f.root.dataset.theme,'light'); assert.equal(f.values.get('na:appearance:theme:v1'),'light'); });
-test('explicit motion preference respects OS override', () => { const f=fixture({},true,true); f.click('data-na-motion'); assert.equal(f.root.dataset.naMotion,'off'); f.click('data-na-motion'); assert.equal(f.root.dataset.naMotion,'off'); });
-test('invalid persisted values and unavailable storage fail safely', () => { const f=fixture({'na:appearance:theme:v1':'<script>','na:appearance:motion:v1':'invalid'},false); assert.equal(f.root.dataset.theme,'light'); const denied=fixture({},true,false,true); denied.click('data-na-theme'); assert.equal(denied.root.dataset.theme,'dark'); });
-test('OS change updates system mode', () => { const f=fixture({},true); f.media['(prefers-color-scheme: dark)'].matches=false; f.mediaCallbacks['(prefers-color-scheme: dark)'](); assert.equal(f.root.dataset.theme,'light'); });
+const themeKey = 'na:appearance:theme:v1';
+test('dark default respects reduced motion even on a light OS', () => {
+    const f = fixture({}, false, true);
+    assert.equal(f.root.dataset.theme, 'dark');
+    assert.equal(f.root.dataset.naMotion, 'off');
+});
+test('cycles light, system and dark and persists the choice', () => {
+    const f = fixture({}, false);
+    for (const [choice, effective] of [['light', 'light'], ['system', 'light'], ['dark', 'dark']]) {
+        f.click('data-na-theme');
+        assert.equal(f.root.dataset.theme, effective);
+        assert.equal(f.values.get(themeKey), choice);
+    }
+});
+test('explicit motion preference respects OS override', () => {
+    const f = fixture({}, true, true);
+    f.click('data-na-motion');
+    assert.equal(f.root.dataset.naMotion, 'off');
+    f.click('data-na-motion');
+    assert.equal(f.root.dataset.naMotion, 'off');
+});
+test('invalid saved values and unavailable storage fail safely', () => {
+    const f = fixture({[themeKey]: '<script>', 'na:appearance:motion:v1': 'invalid'}, false);
+    assert.equal(f.root.dataset.theme, 'dark');
+    assert.equal(f.root.dataset.naMotionChoice, 'system');
+    const denied = fixture({}, true, false, true);
+    denied.click('data-na-theme');
+    assert.equal(denied.root.dataset.theme, 'light');
+    assert.equal(denied.values.has(themeKey), false);
+});
+test('OS changes affect only system mode', () => {
+    const query = '(prefers-color-scheme: dark)';
+    for (const choice of ['system', 'dark']) {
+        const f = fixture({[themeKey]: choice}, true);
+        f.media[query].matches = false;
+        f.mediaCallbacks[query]();
+        assert.equal(f.root.dataset.theme, choice === 'system' ? 'light' : 'dark');
+    }
+});
