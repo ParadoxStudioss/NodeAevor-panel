@@ -164,8 +164,10 @@ export default ({ backup }: Props) => {
             <SpinnerOverlay visible={loading} fixed />
             {backup.isSuccessful ? (
                 <DropdownMenu
-                    renderToggle={(onClick) => (
+                    renderToggle={(onClick, expanded) => (
                         <button
+                            aria-label={'Actions for ' + backup.name}
+                            aria-expanded={expanded}
                             onClick={onClick}
                             css={tw`text-gray-200 transition-colors duration-150 hover:text-gray-100 p-2`}
                         >

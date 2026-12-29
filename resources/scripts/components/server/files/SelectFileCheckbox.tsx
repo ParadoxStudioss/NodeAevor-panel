@@ -20,9 +20,10 @@ export default ({ name }: { name: string }) => {
     const removeSelectedFile = ServerContext.useStoreActions((actions) => actions.files.removeSelectedFile);
 
     return (
-        <label css={tw`flex-none px-4 py-2 absolute self-center z-30 cursor-pointer`}>
+        <label className='na-file-check'>
             <FileActionCheckbox
                 name={'selectedFiles'}
+                aria-label={'Select ' + name}
                 value={name}
                 checked={isChecked}
                 type={'checkbox'}

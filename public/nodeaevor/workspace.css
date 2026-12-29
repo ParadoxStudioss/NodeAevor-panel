@@ -29,26 +29,26 @@ html[data-theme=dark] .na-client {
 .na-client :is(button,input,select,textarea) { font-family: inherit; }
 .na-client :is(button,a,select,summary,input,textarea):focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 3px; }
 .na-client :is(button,select,input):disabled { cursor: not-allowed; opacity: .58; }
-.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account) input:is([type=checkbox],[type=radio]) {
+.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account,.na-files) input:is([type=checkbox],[type=radio]) {
     appearance: none; display: inline-grid; place-content: center; width: 18px; height: 18px; flex-shrink: 0; padding: 0;
     border-radius: 4px; border: 1px solid var(--muted); background: var(--canvas); cursor: pointer; vertical-align: middle;
 }
 .na-client input:is([type=checkbox],[type=radio]):is(:checked,:indeterminate) { accent-color: var(--accent); }
-.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account) input[type=radio] { border-radius: 50%; }
-.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account) input:is([type=checkbox]:checked,[type=checkbox]:indeterminate,[type=radio]:checked) {
+.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account,.na-files) input[type=radio] { border-radius: 50%; }
+.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account,.na-files) input:is([type=checkbox]:checked,[type=checkbox]:indeterminate,[type=radio]:checked) {
     background: var(--accent); border-color: var(--accent); color: var(--onAccent);
 }
-.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account) input[type=checkbox]:checked::after {
+.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account,.na-files) input[type=checkbox]:checked::after {
     content: ""; width: 6px; height: 11px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg);
 }
-.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account) input[type=checkbox]:indeterminate::after {
+.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account,.na-files) input[type=checkbox]:indeterminate::after {
     content: ""; width: 10px; height: 2px; background: currentColor; border: none; transform: none;
 }
-.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account) input[type=radio]:checked::after {
+.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account,.na-files) input[type=radio]:checked::after {
     content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor;
 }
 @media (forced-colors: active) {
-    .na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account) input:is([type=checkbox],[type=radio]) { appearance: auto; }
+    .na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account,.na-files) input:is([type=checkbox],[type=radio]) { appearance: auto; }
     .na-client input::after { display: none; }
 }
 
@@ -281,4 +281,83 @@ html[data-na-motion=off] .na-loading-row i { animation: none; }
 @container account (max-width: 540px) {
     .na-client .na-notice-center .na-notice-controls label { width: 100%; }
     .na-client .na-account .na-history .text-sm { flex-wrap: wrap; }
+}
+
+/* File manager */
+.na-client .na-files { container: files / inline-size; --file-gap: 12px; --file-date: 185px; }
+.na-files-header, .na-files-actions, .na-files-tools, .na-files-columns, .na-file-selection {
+    display: flex; align-items: center; gap: var(--file-gap); flex-wrap: wrap;
+}
+.na-files-header, .na-files-tools { justify-content: space-between; margin-bottom: 16px; }
+.na-client .na-files-header h1 { font-weight: 650; font-size: 28px; letter-spacing: -.035em; }
+.na-client .na-files-actions :is(button,a), .na-client .na-files-more button {
+    display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); padding: 8px 13px; min-height: 38px; font-size: 14px;
+    font-weight: 550; line-height: 1.4; border-radius: 6px; transition: background var(--na-control-motion);
+}
+.na-client .na-files-actions .na-new-file { background: var(--accent); border-color: var(--accent); color: var(--onAccent); }
+.na-client .na-files-actions button:hover, .na-client .na-files-more button:hover { background: var(--elevated); }
+.na-files-tools nav { min-width: 0; flex: 1; }
+.na-client .na-files-tools nav > div { overflow-x: auto; white-space: nowrap; font: 14px/2 var(--na-mono); color: var(--muted); }
+.na-client .na-files-tools nav :is(span,a) { color: var(--text); }
+.na-client .na-files-tools nav a:hover { text-decoration: underline; color: var(--accent); }
+.na-client .na-files :is(input[type=search],.na-files-more input:not([type=checkbox])) {
+    color: var(--text); border: 1px solid var(--border); padding: 8px 12px; border-radius: 6px;
+    min-height: 40px; width: 100%; max-width: 100%; background: var(--surface); margin: 0;
+}
+.na-client .na-files .na-files-tools label { width: min(310px, 40%); }
+.na-files-more { margin-bottom: 16px; }
+.na-files-more summary { color: var(--muted); padding: 5px 0; cursor: pointer; }
+.na-files-more summary:hover { color: var(--text); }
+.na-client .na-files-more > section { margin: 8px 0; padding: 16px; border-radius: 8px; background: var(--surface); overflow-wrap: anywhere; }
+.na-client .na-files-more > section > :is(button,a) { margin: 4px 8px 4px 0; }
+.na-client .na-files-more > section a { color: var(--accent); }
+.na-client .na-files-more label { max-width: 100%; }
+.na-client .na-files-more input:not([type=checkbox]) { background: var(--canvas); margin-top: 5px; }
+.na-files-columns { padding: 10px 14px; color: var(--muted); background: var(--surface); border-radius: 7px 7px 0 0; font-size: 13px; }
+.na-files-columns > span:nth-last-of-type(2) { margin-left: auto; }
+.na-files-columns > span:last-of-type { width: var(--file-date); text-align: right; margin-right: 40px; }
+.na-client .na-file-row {
+    margin: 0; min-height: 54px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--border); border-radius: 0;
+    color: var(--text); background: transparent; cursor: default; transition: background-color var(--na-control-motion);
+}
+.na-client .na-file-row:hover, .na-client .na-file-row:focus-within { background: var(--surface); }
+.na-client .na-file-row:has(input:checked) { background: color-mix(in srgb,var(--accent) 9%,var(--canvas)); }
+.na-client .na-file-row .na-entry-details { padding: 12px; gap: var(--file-gap); min-height: 52px; color: var(--text); }
+.na-client .na-file-row a.na-entry-details:hover .na-filename { color: var(--accent); text-decoration: underline; }
+.na-file-icon { display: grid; place-items: center; width: 22px; flex: none; font-size: 17px; color: var(--muted); }
+.na-file-row[data-folder=true] .na-file-icon { color: var(--accent); }
+.na-filename { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 550; }
+.na-filesize, .na-filedate { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.na-filedate { width: var(--file-date); }
+.na-filesize { font-family: var(--na-mono); }
+.na-client .na-files .na-file-check { display: flex; cursor: pointer; padding: 14px 8px; margin: 0 -8px; }
+.na-client .na-files input[type=checkbox] { margin: 0; flex: none; }
+.na-client .na-file-toggle { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 6px; color: var(--muted); }
+.na-client .na-file-toggle:hover, .na-client .na-file-toggle[aria-expanded=true] { background: var(--elevated); color: var(--text); }
+.na-client .na-item-menu {
+    z-index: 51; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 9px; box-shadow: 0 10px 24px rgb(0 0 0 / 24%); max-height: 72vh; overflow-y: auto;
+}
+.na-client .na-item-menu button { width: 100%; color: var(--text); min-height: 38px; }
+.na-client .na-item-menu button:hover { background: var(--elevated); color: var(--accent); }
+.na-client .na-file-bulk { position: sticky; bottom: 14px; width: fit-content; max-width: 100%; margin: 12px auto; z-index: 35; }
+.na-file-selection { color: var(--text); background: var(--surface); border: 1px solid var(--border); box-shadow: 0 6px 24px #0003; padding: 10px 14px; border-radius: 9px; justify-content: center; }
+.na-files-empty { padding: 46px 12px; text-align: center; color: var(--muted); }
+.na-files-empty button { margin-top: 14px; }
+.na-file-loading i { display: block; margin: 19px 14px; height: 30px; background: linear-gradient(90deg,var(--surface) 26%,transparent 26% 68%,var(--surface) 68% 78%,transparent 78% 80%,var(--surface) 80%); border-radius: 4px; }
+@container files (max-width: 680px) {
+    .na-filedate, .na-files-columns > span:last-of-type { display: none; }
+    .na-files-columns > span:nth-last-of-type(2) { margin-right: 40px; }
+    .na-files-tools nav, .na-client .na-files .na-files-tools label { flex-basis: 100%; }
+    .na-client .na-files input[type=search] { font-size: 16px; }
+    .na-files-actions { gap: 6px; width: 100%; }
+    .na-client .na-files-actions :is(button,a) { padding-inline: 8px; flex: 1 0 auto; min-height: 42px; }
+    .na-files .na-file-row .na-entry-details { gap: 7px; padding-inline: 8px; }
+}
+@container files (max-width: 440px) {
+    .na-filesize, .na-files-columns > span:nth-last-of-type(2) { display: none; }
+    .na-files-columns > span[role=status] { margin-left: auto; }
+    .na-file-selection { gap: 6px; padding: 8px; }
+    .na-file-selection span { flex-basis: 100%; text-align: center; }
 }

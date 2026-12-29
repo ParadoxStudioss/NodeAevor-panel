@@ -159,9 +159,11 @@ export default ({
         ));
     return (
         <section className={'bg-neutral-900 rounded p-3 mb-4 space-y-3'} aria-label={'Advanced file workspace'}>
-            <Link className={'mr-4'} to={`/server/${id}/editor`}>
-                Open tabbed editor
-            </Link>
+            {canContent && (
+                <Link className={'mr-4'} to={`/server/${id}/editor`}>
+                    Open tabbed editor
+                </Link>
+            )}
             <button type={'button'} aria-expanded={tree} onClick={() => setTree((v) => !v)}>
                 {tree ? 'Hide' : 'Show'} folder tree
             </button>

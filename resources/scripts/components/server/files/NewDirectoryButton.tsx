@@ -49,7 +49,7 @@ const generateDirectoryData = (name: string): FileObject => {
 };
 
 const NewDirectoryDialog = asDialog({
-    title: 'Create Directory',
+    title: 'New folder',
 })(() => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const directory = ServerContext.useStoreState((state) => state.files.directory);
@@ -78,7 +78,7 @@ const NewDirectoryDialog = asDialog({
         <Formik onSubmit={submit} validationSchema={schema} initialValues={{ directoryName: '' }}>
             {({ submitForm, values }) => (
                 <>
-                    <FlashMessageRender key={'files:directory-modal'} />
+                    <FlashMessageRender byKey={'files:directory-modal'} />
                     <Form css={tw`m-0`}>
                         <Field autoFocus id={'directoryName'} name={'directoryName'} label={'Name'} />
                         <p css={tw`mt-2 text-sm md:text-base break-all`}>
@@ -112,7 +112,7 @@ export default ({ className }: WithClassname) => {
         <>
             <NewDirectoryDialog open={open} onClose={setOpen.bind(this, false)} />
             <Button.Text onClick={setOpen.bind(this, true)} className={className}>
-                Create Directory
+                New folder
             </Button.Text>
         </>
     );
