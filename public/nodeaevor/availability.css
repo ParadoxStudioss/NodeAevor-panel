@@ -1,0 +1,56 @@
+/* Public snapshots are stateless and follow the visitor's color preference. */
+body.na-status { font:15px/1.55 "Segoe UI",system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+.na-status .na-page-banner {
+    background:none; padding:0 0 22px; border:0; border-radius:0; border-bottom:1px solid var(--line);
+}
+.na-status .na-page-banner::before { display:none; }
+.na-status .status-brand { border-left:3px solid var(--brand,var(--maint)); padding-left:12px; }
+.na-status .na-page-banner h1 { margin:14px 0 8px; letter-spacing:-.035em; font-size:clamp(24px,4vw,34px); font-weight:650; }
+.na-status .card { box-shadow:none; padding:clamp(16px,3vw,24px); border-radius:10px; }
+.na-status .card.summary { gap:14px; border-left:3px solid var(--brand,var(--muted)); }
+.na-status .summary h2.state { font-size:20px; margin:4px 0; }
+.na-status .summary time, .na-status .timeline time { font:13px/1.5 "Cascadia Mono",Consolas,monospace; }
+.na-status .period { background:var(--paper); padding:12px 16px; }
+.na-status .bars { gap:2px; height:24px; }
+.na-status summary { padding:10px 0; min-height:44px; }
+.na-status .scroll { border:1px solid var(--line); border-radius:6px; }
+.na-status .scroll th { position:sticky; top:0; background:var(--surface); }
+.na-status .scroll:focus-visible { outline:2px solid var(--maint); }
+.na-status .timeline { list-style:none; padding-left:22px; }
+.na-status .timeline li { position:relative; padding-bottom:10px; }
+.na-status .timeline li::before {
+    content:""; position:absolute; left:-28px; top:6px; width:10px; height:10px;
+    background:var(--surface); border:2px solid var(--maint); border-radius:50%;
+}
+.na-status .footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+.na-status :is(input,button) { font:inherit; padding:10px 14px; min-height:44px; border-radius:6px; }
+.na-status button { background:var(--accent); color:var(--onAccent); font-weight:600; border:0; }
+.na-status.embed .card { padding:12px; margin:8px 0; }
+@media(prefers-color-scheme:dark) {
+    html:not([data-theme]) body.na-status {
+        --canvas:#101214; --surface:#16191c; --elevated:#21262a; --border:#30363b;
+        --text:#edf1f3; --muted:#a1adb7; --accent:#7ddac9; --onAccent:#0c211e; --maint:#9bc7ff;
+    }
+}
+@media(max-width:600px) {
+    .na-status main { padding:22px 14px; }
+    .na-status .bars { gap:1px; }
+    .na-status .periods { grid-template-columns:1fr 1fr; }
+    .na-status .period { padding:10px; }
+    .na-status .period .muted { font-size:13px; }
+}
+.na-standalone .na-work-page.na-requests { max-width:1120px; margin-inline:auto; }
+.na-requests header { margin-block:24px; max-width:68ch; }
+.na-requests section { margin-top:28px; border-top:1px solid var(--border); }
+.na-requests section h2 { margin:20px 0 14px; font-size:18px; }
+.na-requests :is(header,section) p { color:var(--muted); }
+.na-requests .na-offers { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:16px; }
+.na-requests .na-offers article { padding:20px; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow-wrap:anywhere; }
+.na-requests .na-offers h3 { margin:0; font-size:17px; }
+.na-requests .na-offers dl { display:flex; gap:18px; flex-wrap:wrap; margin-block:20px; }
+.na-requests .na-offers dt { font-size:13px; color:var(--muted); font-weight:400; }
+.na-requests .na-offers dd { font-variant-numeric:tabular-nums; }
+.na-requests .na-offers label { display:block; margin:14px 0 6px; }
+.na-requests .na-offers .na-approve { display:flex; gap:10px; align-items:center; margin-bottom:16px; }
+.na-requests .na-approve input { flex-shrink:0; margin:0; accent-color:var(--accent); width:18px; height:18px; }
+.na-requests .na-history { overflow:auto; }
