@@ -14,6 +14,8 @@
 @endsection
 
 @section('content')
+@include('admin.partials.catalog')
+<div class="na-entity-form na-catalog">
 <div class="row">
     <form action="{{ route('admin.nests.view', $nest->id) }}" method="POST">
         <div class="col-md-6">
@@ -27,16 +29,16 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="control-label">Description</label>
+                        <label class="control-label" for="nest-description">Description</label>
                         <div>
-                            <textarea name="description" class="form-control" rows="7">{{ $nest->description }}</textarea>
+                            <textarea id="nest-description" name="description" class="form-control" rows="7">{{ $nest->description }}</textarea>
                         </div>
                     </div>
                 </div>
                 <div class="box-footer">
                     {!! csrf_field() !!}
                     <button type="submit" name="_method" value="PATCH" class="btn btn-primary btn-sm pull-right">Save</button>
-                    <button id="deleteButton" type="submit" name="_method" value="DELETE" class="btn btn-sm btn-danger muted muted-hover"><i class="fa fa-trash-o"></i></button>
+                    <button data-confirm-removal="Delete this nest?" id="deleteButton" type="submit" name="_method" value="DELETE" class="btn btn-sm btn-danger muted muted-hover">Delete nest</button>
                 </div>
             </div>
         </div>
@@ -45,23 +47,23 @@
         <div class="box">
             <div class="box-body">
                 <div class="form-group">
-                    <label class="control-label">Nest ID</label>
+                    <label class="control-label" for="nest-nest-id">Nest ID</label>
                     <div>
-                        <input type="text" readonly class="form-control" value="{{ $nest->id }}" />
+                        <input id="nest-nest-id" type="text" readonly class="form-control" value="{{ $nest->id }}" />
                         <p class="text-muted small">A unique ID used for identification of this nest internally and through the API.</p>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="control-label">Author</label>
+                    <label class="control-label" for="nest-author">Author</label>
                     <div>
-                        <input type="text" readonly class="form-control" value="{{ $nest->author }}" />
+                        <input id="nest-author" type="text" readonly class="form-control" value="{{ $nest->author }}" />
                         <p class="text-muted small">The author of this service option. Please direct questions and issues to them unless this is an official option authored by <code>support@pterodactyl.io</code>.</p>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="control-label">UUID</label>
+                    <label class="control-label" for="nest-uuid">UUID</label>
                     <div>
-                        <input type="text" readonly class="form-control" value="{{ $nest->uuid }}" />
+                        <input id="nest-uuid" type="text" readonly class="form-control" value="{{ $nest->uuid }}" />
                         <p class="text-muted small">A UUID that all servers using this option are assigned for identification purposes.</p>
                     </div>
                 </div>
@@ -91,27 +93,17 @@
                             <td class="col-xs-8 align-middle">{{ $egg->description }}</td>
                             <td class="text-center align-middle"><code>{{ $egg->servers->count() }}</code></td>
                             <td class="align-middle">
-                                <a href="{{ route('admin.nests.egg.export', ['egg' => $egg->id]) }}"><i class="fa fa-download"></i></a>
+                                <a aria-label="Export {{ $egg->name }}" href="{{ route('admin.nests.egg.export', ['egg' => $egg->id]) }}"><i class="fa fa-download"></i></a>
                             </td>
                         </tr>
                     @endforeach
                 </table>
             </div>
             <div class="box-footer">
-                <a href="{{ route('admin.nests.egg.new') }}"><button class="btn btn-success btn-sm pull-right">New Egg</button></a>
+                <a href="{{ route('admin.nests.egg.new') }}" class="btn btn-success btn-sm pull-right">New Egg</a>
             </div>
         </div>
     </div>
 </div>
-@endsection
-
-@section('footer-scripts')
-    @parent
-    <script>
-        $('#deleteButton').on('mouseenter', function (event) {
-            $(this).find('i').html(' Delete Nest');
-        }).on('mouseleave', function (event) {
-            $(this).find('i').html('');
-        });
-    </script>
+</div>
 @endsection

@@ -14,6 +14,8 @@
 @endsection
 
 @section('content')
+@include('admin.partials.catalog')
+<div class="na-entity-form na-catalog">
 <form action="{{ route('admin.nests.new') }}" method="POST">
     <div class="row">
         <div class="col-md-12">
@@ -23,16 +25,16 @@
                 </div>
                 <div class="box-body">
                     <div class="form-group">
-                        <label class="control-label">Name</label>
+                        <label class="control-label" for="nest-name">Name</label>
                         <div>
-                            <input type="text" name="name" class="form-control" value="{{ old('name') }}" />
+                            <input id="nest-name" type="text" name="name" class="form-control" value="{{ old('name') }}" />
                             <p class="text-muted"><small>This should be a descriptive category name that encompasses all of the eggs within the nest.</small></p>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="control-label">Description</label>
+                        <label class="control-label" for="nest-description">Description</label>
                         <div>
-                            <textarea name="description" class="form-control" rows="6">{{ old('description') }}</textarea>
+                            <textarea id="nest-description" name="description" class="form-control" rows="6">{{ old('description') }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -44,4 +46,5 @@
         </div>
     </div>
 </form>
+</div>
 @endsection

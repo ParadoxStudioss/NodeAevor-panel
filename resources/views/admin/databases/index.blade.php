@@ -5,7 +5,7 @@
 @endsection
 
 @section('content-header')
-    <h1>Database Hosts<small>Database hosts that servers can have databases created on.</small></h1>
+    <h1>Database Hosts<small>Database endpoints and their linked nodes.</small></h1>
     <ol class="breadcrumb">
         <li><a href="{{ route('admin.index') }}">Admin</a></li>
         <li class="active">Database Hosts</li>
@@ -13,28 +13,30 @@
 @endsection
 
 @section('content')
+@include('admin.partials.catalog')
+<div class="na-entity-form na-catalog">
 <div class="row">
     <div class="col-xs-12">
         <div class="box box-primary">
             <div class="box-header with-border">
                 <h3 class="box-title">Host List</h3>
                 <div class="box-tools">
-                    <button class="btn btn-sm btn-primary" data-toggle="modal" data-target="#newHostModal">Create New</button>
+                    <button class="btn btn-sm btn-primary" data-toggle="modal" data-target="#newHostModal">New database host</button>
                 </div>
             </div>
-            <div class="box-body table-responsive no-padding">
-                <table class="table table-hover">
+            <div class="box-body table-responsive no-padding" role="region" aria-label="Database host list" tabindex="0" data-catalog="Search hosts, usernames and nodes">
+                <table class="table table-hover" id="catalog-list">
                     <tbody>
                         <tr>
-                            <th>ID</th>
-                            <th>Name</th>
-                            <th>Host</th>
-                            <th>Port</th>
-                            <th>Username</th>
-                            <th class="text-center">Databases</th>
-                            <th class="text-center">Node</th>
+                            <th scope="col">ID</th>
+                            <th scope="col">Name</th>
+                            <th scope="col">Host</th>
+                            <th scope="col">Port</th>
+                            <th scope="col">Username</th>
+                            <th scope="col" class="text-center">Databases</th>
+                            <th scope="col" class="text-center">Node</th>
                         </tr>
-                        @foreach ($hosts as $host)
+                        @forelse ($hosts as $host)
                             <tr>
                                 <td><code>{{ $host->id }}</code></td>
                                 <td><a href="{{ route('admin.databases.view', $host->id) }}">{{ $host->name }}</a></td>
@@ -50,20 +52,22 @@
                                     @endif
                                 </td>
                             </tr>
-                        @endforeach
+                        @empty
+                        <tr class="na-empty"><td colspan="7">No database hosts configured.</td></tr>
+                    @endforelse
                     </tbody>
                 </table>
             </div>
         </div>
     </div>
 </div>
-<div class="modal fade" id="newHostModal" tabindex="-1" role="dialog">
+<div class="modal fade" id="newHostModal" tabindex="-1" role="dialog" aria-labelledby="newHostModalTitle" aria-modal="true">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <form action="{{ route('admin.databases') }}" method="POST">
                 <div class="modal-header">
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                    <h4 class="modal-title">Create New Database Host</h4>
+                    <h4 id="newHostModalTitle" class="modal-title">Create New Database Host</h4>
                 </div>
                 <div class="modal-body">
                     <div class="form-group">
@@ -91,7 +95,7 @@
                         </div>
                         <div class="col-md-6">
                             <label for="pPassword" class="form-label">Password</label>
-                            <input type="password" name="password" id="pPassword" class="form-control" />
+                            <input type="password" autocomplete="new-password" name="password" id="pPassword" class="form-control" />
                             <p class="text-muted small">The password to the account defined.</p>
                         </div>
                     </div>
@@ -119,6 +123,7 @@
             </form>
         </div>
     </div>
+</div>
 </div>
 @endsection
 

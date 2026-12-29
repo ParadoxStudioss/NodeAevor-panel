@@ -14,6 +14,8 @@
 @endsection
 
 @section('content')
+@include('admin.partials.catalog')
+<div class="na-entity-form na-catalog">
 @if(config('nodeaevor.stage09.database_host_health'))<div class="box"><div class="box-body"><form method="POST" action="{{ route('admin.databases.health',$host->id) }}">@csrf<button class="btn btn-default">Test registered host via restricted TLS account</button></form>@if(session('host-health'))<p role="status">{{ session('host-health.state') }} · {{ session('host-health.observed_at') }}</p>@endif<p class="help-block">No host administrator credentials are used for this check.</p></div></div>@endif
 <form action="{{ route('admin.databases.view', $host->id) }}" method="POST">
     <div class="row">
@@ -67,7 +69,7 @@
                     </div>
                     <div class="form-group">
                         <label for="pPassword" class="form-label">Password</label>
-                        <input type="password" name="password" id="pPassword" class="form-control" />
+                        <input type="password" autocomplete="new-password" name="password" id="pPassword" class="form-control" />
                         <p class="text-muted small">The password to the account defined. Leave blank to continue using the assigned password.</p>
                     </div>
                     <hr />
@@ -76,7 +78,7 @@
                 <div class="box-footer">
                     {!! csrf_field() !!}
                     <button name="_method" value="PATCH" class="btn btn-sm btn-primary pull-right">Save</button>
-                    <button name="_method" value="DELETE" class="btn btn-sm btn-danger pull-left muted muted-hover"><i class="fa fa-trash-o"></i></button>
+                    <button data-confirm-removal="Delete this database host?" name="_method" value="DELETE" class="btn btn-sm btn-danger pull-left muted muted-hover">Delete database host</button>
                 </div>
             </div>
         </div>
@@ -125,6 +127,7 @@
             @endif
         </div>
     </div>
+</div>
 </div>
 @endsection
 

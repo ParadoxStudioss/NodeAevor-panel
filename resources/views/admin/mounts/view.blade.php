@@ -15,7 +15,9 @@
 @endsection
 
 @section('content')
-    <div class="row">
+@include('admin.partials.catalog')
+<div class="na-entity-form na-catalog">
+<div class="row">
         <div class="col-sm-6">
             <div class="box box-primary">
                 <div class="box-header with-border">
@@ -53,33 +55,33 @@
 
                         <div class="row">
                             <div class="form-group col-md-6">
-                                <label class="form-label">Read Only</label>
+                                <span id="group-read_only">Read Only</span>
 
-                                <div>
+                                <div role="radiogroup" aria-labelledby="group-read_only">
                                     <div class="radio radio-success radio-inline">
                                         <input type="radio" id="pReadOnlyFalse" name="read_only" value="0" @if(!$mount->read_only) checked @endif>
-                                        <label for="pReadOnlyFalse">False</label>
+                                        <label for="pReadOnlyFalse">No</label>
                                     </div>
 
                                     <div class="radio radio-warning radio-inline">
                                         <input type="radio" id="pReadOnly" name="read_only" value="1" @if($mount->read_only) checked @endif>
-                                        <label for="pReadOnly">True</label>
+                                        <label for="pReadOnly">Yes</label>
                                     </div>
                                 </div>
                             </div>
 
                             <div class="form-group col-md-6">
-                                <label class="form-label">User Mountable</label>
+                                <span id="group-user_mountable">User Mountable</span>
 
-                                <div>
+                                <div role="radiogroup" aria-labelledby="group-user_mountable">
                                     <div class="radio radio-success radio-inline">
                                         <input type="radio" id="pUserMountableFalse" name="user_mountable" value="0" @if(!$mount->user_mountable) checked @endif>
-                                        <label for="pUserMountableFalse">False</label>
+                                        <label for="pUserMountableFalse">No</label>
                                     </div>
 
                                     <div class="radio radio-warning radio-inline">
                                         <input type="radio" id="pUserMountable" name="user_mountable" value="1" @if($mount->user_mountable) checked @endif>
-                                        <label for="pUserMountable">True</label>
+                                        <label for="pUserMountable">Yes</label>
                                     </div>
                                 </div>
                             </div>
@@ -91,7 +93,7 @@
                         {!! method_field('PATCH') !!}
 
                         <button name="action" value="edit" class="btn btn-sm btn-primary pull-right">Save</button>
-                        <button name="action" value="delete" class="btn btn-sm btn-danger pull-left muted muted-hover"><i class="fa fa-trash-o"></i></button>
+                        <button data-confirm-removal="Delete this mount?" name="action" value="delete" class="btn btn-sm btn-danger pull-left muted muted-hover">Delete mount</button>
                     </div>
                 </form>
             </div>
@@ -120,7 +122,7 @@
                                 <td class="col-sm-2 middle"><code>{{ $egg->id }}</code></td>
                                 <td class="middle"><a href="{{ route('admin.nests.egg.view', $egg->id) }}">{{ $egg->name }}</a></td>
                                 <td class="col-sm-1 middle">
-                                    <button data-action="detach-egg" data-id="{{ $egg->id }}" class="btn btn-sm btn-danger"><i class="fa fa-trash-o"></i></button>
+                                    <button aria-label="Detach egg {{ $egg->name }}" data-action="detach-egg" data-id="{{ $egg->id }}" class="btn btn-sm btn-danger"><i class="fa fa-trash-o"></i></button>
                                 </td>
                             </tr>
                         @endforeach
@@ -152,7 +154,7 @@
                                 <td class="middle"><a href="{{ route('admin.nodes.view', $node->id) }}">{{ $node->name }}</a></td>
                                 <td class="middle"><code>{{ $node->fqdn }}</code></td>
                                 <td class="col-sm-1 middle">
-                                    <button data-action="detach-node" data-id="{{ $node->id }}" class="btn btn-sm btn-danger"><i class="fa fa-trash-o"></i></button>
+                                    <button aria-label="Detach node {{ $node->name }}" data-action="detach-node" data-id="{{ $node->id }}" class="btn btn-sm btn-danger"><i class="fa fa-trash-o"></i></button>
                                 </td>
                             </tr>
                         @endforeach
@@ -162,7 +164,7 @@
         </div>
     </div>
 
-    <div class="modal fade" id="addEggsModal" tabindex="-1" role="dialog">
+    <div class="modal fade" id="addEggsModal" tabindex="-1" role="dialog" aria-labelledby="addEggsModalTitle" aria-modal="true">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
                 <form action="{{ route('admin.mounts.eggs', $mount->id) }}" method="POST">
@@ -171,7 +173,7 @@
                             <span aria-hidden="true" style="color: #FFFFFF">&times;</span>
                         </button>
 
-                        <h4 class="modal-title">Add Eggs</h4>
+                        <h4 id="addEggsModalTitle" class="modal-title">Add Eggs</h4>
                     </div>
 
                     <div class="modal-body">
@@ -206,7 +208,7 @@
         </div>
     </div>
 
-    <div class="modal fade" id="addNodesModal" tabindex="-1" role="dialog">
+    <div class="modal fade" id="addNodesModal" tabindex="-1" role="dialog" aria-labelledby="addNodesModalTitle" aria-modal="true">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
                 <form action="{{ route('admin.mounts.nodes', $mount->id) }}" method="POST">
@@ -215,7 +217,7 @@
                             <span aria-hidden="true" style="color: #FFFFFF">&times;</span>
                         </button>
 
-                        <h4 class="modal-title">Add Nodes</h4>
+                        <h4 id="addNodesModalTitle" class="modal-title">Add Nodes</h4>
                     </div>
 
                     <div class="modal-body">
@@ -249,6 +251,7 @@
             </div>
         </div>
     </div>
+</div>
 @endsection
 
 @section('footer-scripts')
