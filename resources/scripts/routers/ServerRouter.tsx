@@ -1,16 +1,16 @@
 import TransferListener from '@/components/server/TransferListener';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, Route, Switch, useRouteMatch } from 'react-router-dom';
 import TransitionRouter from '@/TransitionRouter';
 import WebsocketHandler from '@/components/server/WebsocketHandler';
 import { ServerContext } from '@/state/server';
-import { CSSTransition } from 'react-transition-group';
+
 import Can from '@/components/elements/Can';
 import Spinner from '@/components/elements/Spinner';
 import { NotFound, ServerError } from '@/components/elements/ScreenBlock';
 import { httpErrorToHuman } from '@/api/http';
 import { useStoreState } from 'easy-peasy';
-import SubNavigation from '@/components/elements/SubNavigation';
+import { pageContext } from '@/components/nodeaevor/navigation';
 import InstallListener from '@/components/server/InstallListener';
 import ErrorBoundary from '@/components/elements/ErrorBoundary';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -25,6 +25,11 @@ export default () => {
     const match = useRouteMatch<{ id: string }>();
     const location = useLocation();
 
+    const [pagesOpen, setPagesOpen] = useState(false);
+    const pagesButton = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        setPagesOpen(false);
+    }, [location.pathname]);
     const accountUuid = useStoreState((state) => state.user.data!.uuid);
     const rootAdmin = useStoreState((state) => state.user.data!.rootAdmin);
     const [error, setError] = useState('');
@@ -78,36 +83,76 @@ export default () => {
                 )
             ) : (
                 <>
-                    <div className={'na-server-heading'}>
-                        <span>Server /</span> <strong>{serverName || id}</strong>
-                    </div>
-                    <CSSTransition timeout={150} classNames={'fade'} appear in>
-                        <SubNavigation aria-label='Server pages'>
-                            <div>
-                                {routes.server
-                                    .filter((route) => !!route.name)
-                                    .map((route) =>
-                                        route.permission ? (
-                                            <Can key={route.path} action={route.permission} matchAny>
-                                                <NavLink to={to(route.path, true)} exact={route.exact}>
-                                                    {route.name}
-                                                </NavLink>
-                                            </Can>
-                                        ) : (
-                                            <NavLink key={route.path} to={to(route.path, true)} exact={route.exact}>
-                                                {route.name}
-                                            </NavLink>
-                                        )
-                                    )}
-                                {rootAdmin && (
-                                    // eslint-disable-next-line react/jsx-no-target-blank
-                                    <a href={`/admin/servers/view/${serverId}`} target={'_blank'}>
-                                        <FontAwesomeIcon icon={faExternalLinkAlt} />
-                                    </a>
-                                )}
-                            </div>
-                        </SubNavigation>
-                    </CSSTransition>
+                    <nav
+                        className='na-server-nav'
+                        aria-label='Server pages'
+                        onKeyDown={(event) => {
+                            if (event.key === 'Escape' && pagesOpen) {
+                                event.preventDefault();
+                                setPagesOpen(false);
+                                pagesButton.current?.focus();
+                            }
+                        }}
+                    >
+                        <header>
+                            <strong title={serverName || id}>{serverName || id}</strong>
+                            {rootAdmin && (
+                                <a
+                                    className='na-server-admin'
+                                    href={'/admin/servers/view/' + serverId}
+                                    target='_blank'
+                                    rel='noopener noreferrer'
+                                >
+                                    Manage in admin <FontAwesomeIcon icon={faExternalLinkAlt} />
+                                </a>
+                            )}
+                            <button
+                                ref={pagesButton}
+                                type='button'
+                                aria-expanded={pagesOpen}
+                                aria-controls='na-server-pages'
+                                onClick={() => setPagesOpen(!pagesOpen)}
+                            >
+                                {pageContext(location.pathname, false).current}
+                                <span className='sr-only'> · Server pages</span>
+                                <span aria-hidden='true'>⌄</span>
+                            </button>
+                        </header>
+                        <div id='na-server-pages' data-expanded={pagesOpen}>
+                            {routes.server
+                                .filter((route) => !!route.name)
+                                .map((route) => {
+                                    const link = (
+                                        <NavLink
+                                            key={route.path}
+                                            to={to(route.path, true)}
+                                            exact={route.exact}
+                                            onClick={(event) => {
+                                                if (
+                                                    pagesOpen &&
+                                                    !event.ctrlKey &&
+                                                    !event.metaKey &&
+                                                    !event.altKey &&
+                                                    !event.shiftKey
+                                                ) {
+                                                    setPagesOpen(false);
+                                                    pagesButton.current?.focus({ preventScroll: true });
+                                                }
+                                            }}
+                                        >
+                                            {route.name}
+                                        </NavLink>
+                                    );
+                                    return route.permission ? (
+                                        <Can key={route.path} action={route.permission} matchAny>
+                                            {link}
+                                        </Can>
+                                    ) : (
+                                        link
+                                    );
+                                })}
+                        </div>
+                    </nav>
                     <InstallListener />
                     <TransferListener />
                     <WebsocketHandler />

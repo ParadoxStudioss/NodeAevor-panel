@@ -164,6 +164,7 @@ export default ({
         const e = CodeMirror.fromTextArea(node, {
             mode: 'text/plain',
             theme: 'ayu-mirage',
+            screenReaderLabel: 'File contents',
             indentUnit: 4,
             smartIndent: true,
             tabSize: 4,

@@ -234,7 +234,42 @@ const Editor = () => {
     }
 
     return (
-        <PageContentBlock>
+        <PageContentBlock title={action === 'edit' ? 'Edit file' : 'New file'} className='na-editor'>
+            <header className='na-editor-head'>
+                <h1>{action === 'edit' ? 'Edit file' : 'New file'}</h1>{' '}
+                <div className='na-editor-actions'>
+                    <div className='na-language'>
+                        <Select
+                            aria-label='Syntax highlighting'
+                            value={mode}
+                            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setMode(e.currentTarget.value)}
+                        >
+                            {modes.map((mode) => (
+                                <option key={`${mode.name}_${mode.mime}`} value={mode.mime}>
+                                    {mode.name}
+                                </option>
+                            ))}
+                        </Select>
+                    </div>
+                    {action === 'edit' ? (
+                        <Can action={['file.update', 'file.create', 'file.read-content']}>
+                            <Button
+                                disabled={loading || versionBusy || !!conflict}
+                                css={tw`flex-1 sm:flex-none`}
+                                onClick={() => save()}
+                            >
+                                Save changes
+                            </Button>
+                        </Can>
+                    ) : (
+                        <Can action={'file.create'}>
+                            <Button css={tw`flex-1 sm:flex-none`} onClick={() => setModalVisible(true)}>
+                                Create file
+                            </Button>
+                        </Can>
+                    )}
+                </div>
+            </header>
             <Prompt
                 when={dirty}
                 message={() => (dirtyRef.current ? 'Leave this editor with unsaved changes?' : true)}
@@ -242,7 +277,7 @@ const Editor = () => {
             <FlashMessageRender byKey={'files:view'} css={tw`mb-4`} />
             <ErrorBoundary>
                 <div css={tw`mb-4`}>
-                    <FileManagerBreadcrumbs withinFileEditor isNewFile={action !== 'edit'} />
+                    <FileManagerBreadcrumbs renderLeft={<></>} withinFileEditor isNewFile={action !== 'edit'} />
                 </div>
             </ErrorBoundary>
             {hash.replace(/^#/, '').endsWith('.pteroignore') && (
@@ -293,10 +328,10 @@ const Editor = () => {
                     ))}
                 </nav>
             )}
-            <section className={'p-3 mb-3 bg-neutral-900 rounded text-sm space-y-2'} aria-label={'Editor safety'}>
+            <section className='na-editor-safety' aria-label={'Editor safety'}>
                 <div role={'status'}>
-                    {dirty ? 'Unsaved changes' : 'No unsaved changes'}
-                    {action === 'edit' && ' · Revision-checked save (not atomic against external writes)'}
+                    {dirty ? 'Unsaved changes' : 'No pending edits'}
+                    {action === 'edit' && ' · Saves check for newer revisions. External writes can still overlap.'}
                 </div>
                 {(action === 'edit' ? canRead && canUpdate && canCreate : canCreate) && (
                     <label>
@@ -568,37 +603,6 @@ const Editor = () => {
                     }}
                     onContentChanged={saveDraft}
                 />
-            </div>
-            <div css={tw`flex justify-end mt-4`}>
-                <div css={tw`flex-1 sm:flex-none rounded bg-neutral-900 mr-4`}>
-                    <Select
-                        value={mode}
-                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setMode(e.currentTarget.value)}
-                    >
-                        {modes.map((mode) => (
-                            <option key={`${mode.name}_${mode.mime}`} value={mode.mime}>
-                                {mode.name}
-                            </option>
-                        ))}
-                    </Select>
-                </div>
-                {action === 'edit' ? (
-                    <Can action={['file.update', 'file.create', 'file.read-content']}>
-                        <Button
-                            disabled={loading || versionBusy || !!conflict}
-                            css={tw`flex-1 sm:flex-none`}
-                            onClick={() => save()}
-                        >
-                            Save Content
-                        </Button>
-                    </Can>
-                ) : (
-                    <Can action={'file.create'}>
-                        <Button css={tw`flex-1 sm:flex-none`} onClick={() => setModalVisible(true)}>
-                            Create File
-                        </Button>
-                    </Can>
-                )}
             </div>
         </PageContentBlock>
     );

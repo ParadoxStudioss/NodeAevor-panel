@@ -126,19 +126,19 @@ export default () => {
         }
     };
     return (
-        <ServerContentBlock title='Tabbed editor'>
+        <ServerContentBlock title='Tabbed editor' className='na-editor na-tabbed'>
             <Prompt when={dirty || busy} message='Leave the editor and discard open unsaved buffers?' />
-            <div className='na-page-heading'>
+            <div className='na-editor-head'>
                 <div>
                     <h1>Tabbed editor</h1>
-                    <p>Keep up to six independent text buffers in memory. Server writes require matching revisions.</p>
+                    <p>Open up to six files. Saving checks each file’s revision.</p>
                 </div>
                 <Link to={`/server/${id}/files`}>File manager</Link>
             </div>
             {!read ? (
                 <p>File read permission is required.</p>
             ) : (
-                <section className='bg-neutral-900 rounded p-4 space-y-3'>
+                <section className='na-tabbed-body space-y-3'>
                     <form
                         className='flex flex-wrap gap-3 items-center'
                         onSubmit={(e) => {
@@ -147,9 +147,11 @@ export default () => {
                         }}
                     >
                         <label>
-                            Absolute file path{' '}
+                            File path{' '}
                             <input
                                 value={path}
+                                placeholder='/config/server.cfg'
+                                spellCheck={false}
                                 maxLength={1024}
                                 onChange={(e) => setPath(e.currentTarget.value)}
                                 className='bg-neutral-800 p-2'
@@ -276,6 +278,7 @@ export default () => {
                                 aria-label={'Edit ' + current.path}
                                 className='w-full bg-neutral-800 p-3 font-mono'
                                 rows={24}
+                                spellCheck={false}
                                 readOnly={busy || !update || !create}
                                 value={current.text}
                                 onChange={(e) => {
@@ -286,8 +289,7 @@ export default () => {
                         </>
                     )}
                     <p className='text-xs text-neutral-400'>
-                        Buffers are not saved to browser storage. A revision check is not atomic against SFTP or game
-                        processes.
+                        Edits stay in memory until you save. SFTP and game processes can still write during a save.
                     </p>
                 </section>
             )}
