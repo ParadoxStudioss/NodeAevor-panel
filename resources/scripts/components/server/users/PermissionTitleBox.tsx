@@ -2,7 +2,7 @@ import React, { memo, useCallback } from 'react';
 import { useField } from 'formik';
 import TitledGreyBox from '@/components/elements/TitledGreyBox';
 import tw from 'twin.macro';
-import Input from '@/components/elements/Input';
+
 import isEqual from 'react-fast-compare';
 
 interface Props {
@@ -31,8 +31,15 @@ const PermissionTitleBox: React.FC<Props> = memo(({ isEditable, title, permissio
             title={
                 <div css={tw`flex items-center`}>
                     <p css={tw`text-sm uppercase flex-1`}>{title}</p>
-                    {isEditable && (
-                        <Input
+                    {isEditable && permissions.length > 0 && (
+                        <input
+                            aria-label={'Select all available ' + title + ' permissions'}
+                            ref={(el) => {
+                                if (el)
+                                    el.indeterminate =
+                                        permissions.some((p) => value.includes(p)) &&
+                                        !permissions.every((p) => value.includes(p));
+                            }}
                             type={'checkbox'}
                             checked={permissions.every((p) => value.includes(p))}
                             onChange={onCheckboxClicked}

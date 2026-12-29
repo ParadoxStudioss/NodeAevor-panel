@@ -30,14 +30,16 @@ const ModalContent = ({ ...props }: RequiredModalProps) => {
                 <FlashMessageRender byKey={'backups:create'} css={tw`mb-4`} />
                 <h2 css={tw`text-2xl mb-6`}>Create server backup</h2>
                 <Field
+                    id='backup-name'
                     name={'name'}
                     label={'Backup name'}
-                    description={'If provided, the name that should be used to reference this backup.'}
+                    description={'Optional. Give this backup a name you can recognize later.'}
                 />
                 <div css={tw`mt-6`}>
                     <FormikFieldWrapper
+                        id='backup-ignore'
                         name={'ignored'}
-                        label={'Ignored Files & Directories'}
+                        label={'Excluded files and folders'}
                         description={`
                             Enter the files or folders to ignore while generating this backup. Leave blank to use
                             the contents of the .pteroignore file in the root of the server directory if present.
@@ -45,7 +47,7 @@ const ModalContent = ({ ...props }: RequiredModalProps) => {
                             prefixing the path with an exclamation point.
                         `}
                     >
-                        <FormikField as={Textarea} name={'ignored'} rows={6} />
+                        <FormikField as={Textarea} id='backup-ignore' name={'ignored'} rows={6} />
                     </FormikFieldWrapper>
                 </div>
                 <Can action={'backup.delete'}>

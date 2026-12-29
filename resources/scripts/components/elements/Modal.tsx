@@ -103,7 +103,12 @@ const Modal: React.FC<ModalProps> = ({
             >
                 <ModalContainer alignTop={top}>
                     {isDismissable && (
-                        <div className={'close-icon'} onClick={() => setRender(false)}>
+                        <button
+                            type='button'
+                            aria-label='Close dialog'
+                            className={'close-icon'}
+                            onClick={() => setRender(false)}
+                        >
                             <svg
                                 xmlns={'http://www.w3.org/2000/svg'}
                                 fill={'none'}
@@ -117,7 +122,7 @@ const Modal: React.FC<ModalProps> = ({
                                     d={'M6 18L18 6M6 6l12 12'}
                                 />
                             </svg>
-                        </div>
+                        </button>
                     )}
                     {showSpinnerOverlay && (
                         <Fade timeout={150} appear in>
@@ -130,6 +135,7 @@ const Modal: React.FC<ModalProps> = ({
                         </Fade>
                     )}
                     <div
+                        className='na-form-dialog'
                         css={tw`bg-neutral-800 p-3 sm:p-4 md:p-6 rounded shadow-md overflow-y-scroll transition-all duration-150`}
                     >
                         {children}
