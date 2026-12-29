@@ -16,6 +16,7 @@
 
 @section('content')
 @include('admin.servers.partials.navigation')
+<div class="na-entity-form">
 <div class="row">
     <div class="col-md-6">
         <div class="box">
@@ -29,7 +30,7 @@
             <div class="box-footer">
                 <form id="deleteform" action="{{ route('admin.servers.view.delete', $server->id) }}" method="POST">
                     {!! csrf_field() !!}
-                    <button id="deletebtn" class="btn btn-danger">Safely Delete This Server</button>
+                    <button type="button" id="deletebtn" class="btn btn-danger">Safely Delete This Server</button>
                 </form>
             </div>
         </div>
@@ -47,11 +48,12 @@
                 <form id="forcedeleteform" action="{{ route('admin.servers.view.delete', $server->id) }}" method="POST">
                     {!! csrf_field() !!}
                     <input type="hidden" name="force_delete" value="1" />
-                    <button id="forcedeletebtn"" class="btn btn-danger">Forcibly Delete This Server</button>
+                    <button type="button" id="forcedeletebtn" class="btn btn-danger">Forcibly Delete This Server</button>
                 </form>
             </div>
         </div>
     </div>
+</div>
 </div>
 @endsection
 
@@ -61,9 +63,9 @@
     $('#deletebtn').click(function (event) {
         event.preventDefault();
         swal({
-            title: '',
+            title: 'Delete this server?',
             type: 'warning',
-            text: 'Are you sure that you want to delete this server? There is no going back, all data will immediately be removed.',
+            text: 'This action removes the server and its data permanently.',
             showCancelButton: true,
             confirmButtonText: 'Delete',
             confirmButtonColor: '#d9534f',
@@ -76,11 +78,11 @@
     $('#forcedeletebtn').click(function (event) {
         event.preventDefault();
         swal({
-            title: '',
+            title: 'Force delete this server?',
             type: 'warning',
-            text: 'Are you sure that you want to delete this server? There is no going back, all data will immediately be removed.',
+            text: 'This removes the server even if Wings cannot delete its files. Files can remain on the node.',
             showCancelButton: true,
-            confirmButtonText: 'Delete',
+            confirmButtonText: 'Force delete',
             confirmButtonColor: '#d9534f',
             closeOnConfirm: false
         }, function () {

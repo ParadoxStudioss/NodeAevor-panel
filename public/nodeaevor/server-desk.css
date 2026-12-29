@@ -1,0 +1,20 @@
+.na-desk .na-server-overview .table { table-layout:fixed; }
+.na-desk .na-server-overview .table :is(th,td,code) { white-space:normal; overflow-wrap:anywhere; }
+.na-desk .na-server-overview .table th[scope] {
+    width:40%; vertical-align:middle; text-transform:none; letter-spacing:0; color:var(--muted); font:inherit;
+}
+.na-desk .na-server-overview .table td { font-variant-numeric:tabular-nums; }
+.na-desk .na-server-links h3 { margin:0; padding:16px; font-size:16px; }
+.na-desk .na-server-links a {
+    display:block; padding:14px 16px; border-top:1px solid var(--border); overflow-wrap:anywhere;
+    font-size:16px; font-weight:550; transition:background var(--shift);
+}
+.na-desk .na-server-links a:hover { background:color-mix(in srgb,var(--accent) 6%,transparent); }
+.na-desk .na-server-links a span { display:block; color:var(--muted); font-size:13px; margin-bottom:4px; font-weight:400; }
+.na-desk .na-install-state {
+    display:flex; align-items:center; flex-wrap:wrap; gap:8px; justify-content:space-between;
+    padding:12px 16px; margin-bottom:18px; background:var(--surface); border-left:3px solid currentColor; color:var(--warning);
+}
+.na-desk .na-install-state.na-failed { color:var(--critical); }
+.na-desk .na-entity-form label[for=pDockerImageCustom] { display:block; margin-top:16px; }
+.na-desk .na-entity-form .box-body code { overflow-wrap:anywhere; }

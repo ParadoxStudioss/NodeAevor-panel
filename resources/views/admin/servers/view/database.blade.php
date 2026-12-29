@@ -16,6 +16,7 @@
 
 @section('content')
 @include('admin.servers.partials.navigation')
+<div class="na-entity-form">
 <div class="row">
     <div class="col-sm-7">
         <div class="alert alert-info">
@@ -35,7 +36,7 @@
                         <th>Max Connections</th>
                         <th></th>
                     </tr>
-                    @foreach($server->databases as $database)
+                    @forelse($server->databases as $database)
                         <tr>
                             <td>{{ $database->database }}</td>
                             <td>{{ $database->username }}</td>
@@ -51,7 +52,9 @@
                                 <button type="button" aria-label="Delete {{ $database->database }}" data-action="remove" data-id="{{ $database->id }}" class="btn btn-xs btn-danger"><i class="fa fa-trash"></i></button>
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr><td colspan="6">No databases assigned to this server.</td></tr>
+                    @endforelse
                 </table>
             </div>
         </div>
@@ -99,12 +102,13 @@
         </div>
     </div>
 </div>
+</div>
 @endsection
 
 @section('footer-scripts')
     @parent
     <script>
-    $('#pDatabaseHost').select2();
+    $('#pDatabaseHostId').select2();
     $('[data-action="remove"]').click(function (event) {
         event.preventDefault();
         var self = $(this);
