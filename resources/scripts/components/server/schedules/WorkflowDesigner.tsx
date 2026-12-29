@@ -215,13 +215,19 @@ export default () => {
             ? ['true', 'false']
             : ['success', 'failure', 'always'];
     return (
-        <ServerContentBlock title={'Workflow designer'}>
+        <ServerContentBlock title='Workflow designer' className='na-resource na-workflow'>
+            <header className='na-resource-head'>
+                <div>
+                    <h1>Workflows</h1>
+                    <p>Connect steps and preview their order before running them.</p>
+                </div>
+                <span role='status'>{draft.nodes.length} / 64 steps</span>
+            </header>
             <p css={tw`text-sm text-neutral-300 mb-4`}>
-                Build and validate a dependency graph. Preview is side-effect-free. Manual execution is an opt-in
-                runtime; command and restart success mean request acknowledgement, while backup and start/stop wait for
-                observation. Exported definitions contain private command text; store them securely.
+                Preview runs no actions. Command and restart results confirm receipt only. Backup, start and stop wait
+                for an observed result. Exports can contain private commands.
             </p>
-            <div css={tw`flex flex-wrap gap-2 mb-4 items-center`}>
+            <div className='na-flow-builder'>
                 <label>
                     Action{' '}
                     <select
@@ -276,6 +282,7 @@ export default () => {
             <div css={tw`grid grid-cols-1 md:grid-cols-2 gap-4`}>
                 <section aria-label='Workflow nodes' css={tw`bg-neutral-800 p-4 rounded`}>
                     <h3 css={tw`font-semibold mb-3`}>Steps</h3>
+                    {!draft.nodes.length && <p>Select an action or load a template to begin.</p>}
                     {draft.nodes.map((n) => (
                         <div key={n.id} css={tw`flex justify-between items-center mb-2`}>
                             <button
@@ -286,7 +293,12 @@ export default () => {
                             >
                                 {n.id} · {n.kind}
                             </button>
-                            <button type='button' css={tw`text-red-400 p-2`} onClick={() => remove(n.id)}>
+                            <button
+                                type='button'
+                                css={tw`text-red-400 p-2`}
+                                aria-label={'Remove step ' + n.id}
+                                onClick={() => remove(n.id)}
+                            >
                                 Remove
                             </button>
                         </div>
@@ -521,8 +533,8 @@ export default () => {
                     </div>
                 ))}
             </section>
-            <section css={tw`mt-4 p-4 bg-neutral-800 rounded`}>
-                <h3 css={tw`font-semibold mb-2`}>Manual workflow execution</h3>
+            <details className='na-flow-details'>
+                <summary>Manual workflow execution</summary>
                 <p css={tw`text-sm text-neutral-300 mb-2`}>
                     Only supported, authorized effects can run. Unknown results stop the workflow for review.
                 </p>
@@ -636,9 +648,9 @@ export default () => {
                         ))}
                     </div>
                 )}
-            </section>
-            <section css={tw`mt-4 p-4 bg-neutral-800 rounded`}>
-                <h3 css={tw`font-semibold mb-2`}>Workflow notifications and requests</h3>
+            </details>
+            <details className='na-flow-details'>
+                <summary>Workflow notifications and requests</summary>
                 <p css={tw`text-sm text-neutral-300 mb-2`}>
                     Notifications appear here. Maintenance and update requests are durable handoffs for an operator or
                     later integration, not proof of completed maintenance or an installed update.
@@ -688,9 +700,9 @@ export default () => {
                         )}
                     </div>
                 ))}
-            </section>
-            <section css={tw`mt-4 p-4 bg-neutral-800 rounded`}>
-                <h3 css={tw`font-semibold mb-2`}>Scheduled and signed event triggers</h3>
+            </details>
+            <details className='na-flow-details'>
+                <summary>Scheduled and signed event triggers</summary>
                 <p css={tw`text-sm text-neutral-300 mb-2`}>
                     Save a reviewed definition. Cron uses the selected IANA timezone; signed events also require an
                     authorized Client API credential. Busy occurrences are skipped, not replayed.
@@ -822,7 +834,7 @@ export default () => {
                         </Button>
                     </div>
                 ))}
-            </section>
+            </details>
             {plan && (
                 <section
                     aria-label='Validated dependency graph'

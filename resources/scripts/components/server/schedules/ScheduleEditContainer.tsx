@@ -10,13 +10,13 @@ import DeleteScheduleButton from '@/components/server/schedules/DeleteScheduleBu
 import Can from '@/components/elements/Can';
 import useFlash from '@/plugins/useFlash';
 import { ServerContext } from '@/state/server';
+import { ResourceState } from '../ResourcePage';
 import PageContentBlock from '@/components/elements/PageContentBlock';
 import tw from 'twin.macro';
 import { Button } from '@/components/elements/button/index';
 import ScheduleTaskRow from '@/components/server/schedules/ScheduleTaskRow';
 import isEqual from 'react-fast-compare';
 import { format } from 'date-fns';
-import ScheduleCronRow from '@/components/server/schedules/ScheduleCronRow';
 import RunScheduleButton from '@/components/server/schedules/RunScheduleButton';
 
 interface Params {
@@ -60,6 +60,7 @@ export default () => {
         }[]
     >([]);
     const [receiptStatus, setReceiptStatus] = useState('');
+    const [attempt, setAttempt] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
     const [showEditModal, setShowEditModal] = useState(false);
 
@@ -74,35 +75,42 @@ export default () => {
             setIsLoading(false);
             return;
         }
-
+        let active = true;
+        setIsLoading(true);
         clearFlashes('schedules');
         getServerSchedule(uuid, Number(scheduleId))
-            .then((schedule) => appendSchedule(schedule))
-            .catch((error) => {
-                console.error(error);
-                clearAndAddHttpError({ error, key: 'schedules' });
+            .then((item) => {
+                if (active) appendSchedule(item);
             })
-            .then(() => setIsLoading(false));
-    }, [scheduleId]);
-
+            .catch((error) => {
+                if (active) clearAndAddHttpError({ error, key: 'schedules' });
+            })
+            .finally(() => {
+                if (active) setIsLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [uuid, scheduleId, attempt]);
     const toggleEditModal = useCallback(() => {
         setShowEditModal((s) => !s);
     }, []);
 
     return (
-        <PageContentBlock title={'Schedules'}>
+        <PageContentBlock title={schedule?.name || 'Schedules'} className='na-resource na-schedule-detail'>
             <FlashMessageRender byKey={'schedules'} css={tw`mb-4`} />
             {!schedule || isLoading ? (
-                <Spinner size={'large'} centered />
+                <ResourceState
+                    loading={isLoading}
+                    message={isLoading ? 'Loading schedule…' : 'Unable to open this schedule.'}
+                    retry={() => setAttempt(attempt + 1)}
+                />
             ) : (
                 <>
-                    <ScheduleCronRow cron={schedule.cron} css={tw`sm:hidden bg-neutral-700 rounded mb-4 p-3`} />
-                    <div css={tw`rounded shadow`}>
-                        <div
-                            css={tw`sm:flex items-center bg-neutral-900 p-3 sm:p-6 border-b-4 border-neutral-600 rounded-t`}
-                        >
+                    <div className='na-schedule-sheet'>
+                        <div className='na-resource-head'>
                             <div css={tw`flex-1`}>
-                                <h3 css={tw`flex items-center text-neutral-100 text-2xl`}>
+                                <h1 className='flex flex-wrap items-center'>
                                     {schedule.name}
                                     {schedule.isProcessing ? (
                                         <span
@@ -114,7 +122,7 @@ export default () => {
                                     ) : (
                                         <ActivePill active={schedule.isActive} />
                                     )}
-                                </h3>
+                                </h1>
                                 <p css={tw`mt-1 text-sm text-neutral-200`}>
                                     Last run at:&nbsp;
                                     {schedule.lastRunAt ? (
@@ -141,30 +149,32 @@ export default () => {
                                 </Can>
                             </div>
                         </div>
-                        <div css={tw`hidden sm:grid grid-cols-5 md:grid-cols-5 gap-4 mb-4 mt-4`}>
+                        <div className='na-cron-cells'>
                             <CronBox title={'Minute'} value={schedule.cron.minute} />
                             <CronBox title={'Hour'} value={schedule.cron.hour} />
                             <CronBox title={'Day (Month)'} value={schedule.cron.dayOfMonth} />
                             <CronBox title={'Month'} value={schedule.cron.month} />
                             <CronBox title={'Day (Week)'} value={schedule.cron.dayOfWeek} />
                         </div>
-                        <div css={tw`bg-neutral-700 rounded-b`}>
-                            {schedule.tasks.length > 0
-                                ? schedule.tasks
-                                      .sort((a, b) =>
-                                          a.sequenceId === b.sequenceId ? 0 : a.sequenceId > b.sequenceId ? 1 : -1
-                                      )
-                                      .map((task) => (
-                                          <ScheduleTaskRow
-                                              key={`${schedule.id}_${task.id}`}
-                                              task={task}
-                                              schedule={schedule}
-                                          />
-                                      ))
-                                : null}
+                        <div className='na-tasks'>
+                            {schedule.tasks.length > 0 ? (
+                                [...schedule.tasks]
+                                    .sort((a, b) =>
+                                        a.sequenceId === b.sequenceId ? 0 : a.sequenceId > b.sequenceId ? 1 : -1
+                                    )
+                                    .map((task) => (
+                                        <ScheduleTaskRow
+                                            key={`${schedule.id}_${task.id}`}
+                                            task={task}
+                                            schedule={schedule}
+                                        />
+                                    ))
+                            ) : (
+                                <ResourceState message='No tasks in this schedule.' />
+                            )}
                         </div>
                     </div>
-                    <section css={tw`mt-6 p-4 bg-neutral-800 rounded`}>
+                    <section className='na-resource-aside'>
                         <h3 css={tw`font-semibold`}>Execution history</h3>
                         <p css={tw`text-sm text-neutral-300`}>
                             Acknowledged means the daemon accepted the request, not that the operation completed.

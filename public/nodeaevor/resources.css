@@ -95,3 +95,54 @@
 @media (max-width: 640px) {
     .na-client .na-form-dialog :is(input:not([type=checkbox],[type=radio]),textarea,select) { font-size: 16px; }
 }
+
+/* Schedule list, run details and graph builder. */
+.na-client .na-schedule > svg { font-size: 18px; color: var(--accent); }
+.na-client .na-schedule .na-schedule-name { flex: 1 1 140px; }
+.na-schedule-name strong { font-weight: 600; font-size: 16px; }
+.na-schedule-name p { color: var(--muted); font-size: 13px; }
+.na-schedule-state { display:flex; align-items:center; gap: 8px; min-width: 94px; font-size: 13px; }
+.na-schedule-state::before { content:""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.na-schedule-state[data-active=true]::before { background: var(--accent); }
+.na-client .na-cron-line, .na-client .na-cron-cells {
+    display:grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; align-items:start;
+}
+.na-client .na-cron-line { flex: 1 1 335px; }
+.na-client .na-cron-line > div { width: auto; margin: 0; text-align: left; }
+.na-client .na-cron-line p:first-child, .na-client .na-cron-cells p:last-child { font: 15px var(--na-mono); color: var(--text); }
+.na-client .na-cron-line p:last-child, .na-client .na-cron-cells p:first-child { font-size: 12px; color: var(--muted); text-transform: none; }
+.na-client .na-cron-cells { margin: 18px 0; }
+.na-client .na-cron-cells > div { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.na-client .na-schedule-sheet p { color: var(--muted); }
+.na-client .na-tasks > div { color: var(--text); background: var(--surface); border-radius: 8px; }
+.na-client .na-workflow :is(section,details), .na-client .na-flow-builder {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px;
+    min-width: 0; color: var(--text);
+}
+.na-client .na-flow-builder { display:flex; gap: 10px; align-items:end; flex-wrap:wrap; margin-bottom: 18px; }
+.na-flow-builder label { flex:1 1 150px; min-width:0; }
+.na-flow-builder select { width: 100%; margin-top: 6px; }
+.na-client .na-workflow :is(h3,summary) { font-weight: 600; font-size: 16px; }
+.na-client .na-workflow :is(.text-neutral-300,.text-neutral-400) { color: var(--muted); }
+.na-client .na-workflow :is(input:not([type=checkbox],[type=radio]),textarea,select) {
+    color: var(--text); background: var(--canvas); border: 1px solid var(--border); min-height: 40px; max-width: 100%; padding: 8px; border-radius: 6px;
+}
+.na-client .na-workflow button:not([style]), .na-client .na-schedule-detail button {
+    font: 550 14px/1.4 var(--na-sans); letter-spacing: normal; text-transform: none;
+    padding: 9px 12px; border-radius: 6px; min-height: 38px;
+}
+.na-client .na-workflow button:not([style]) { background: var(--canvas); border: 1px solid var(--border); color: var(--text); }
+.na-client .na-workflow button:not([style]):enabled:hover { background: var(--elevated); border-color: var(--muted); }
+.na-client .na-workflow .na-flow-builder button:first-of-type { background: var(--accent); color: var(--onAccent); }
+.na-client .na-workflow button[aria-pressed=true]:not([style]) { border-color: var(--accent); color: var(--accent); }
+.na-client .na-workflow .na-flow-details { margin-top: 14px; }
+.na-flow-details summary { cursor:pointer; }
+.na-flow-details[open] summary { margin-bottom: 18px; }
+.na-client .na-workflow pre { overflow-x:auto; max-width:100%; }
+.na-client .na-form-dialog:has(#schedule-name) button[type=submit] { background: var(--accent); color: var(--onAccent); }
+@container resource (max-width: 690px) {
+    .na-client .na-schedule .na-cron-line { order: 3; flex-basis: 100%; }
+    .na-client .na-cron-cells { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .na-client .na-workflow :is(section,details,.na-flow-builder) { padding: 12px; }
+    .na-client .na-workflow :is(label,input,select) { min-width:0; max-width:100%; }
+}

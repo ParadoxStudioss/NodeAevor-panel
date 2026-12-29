@@ -125,7 +125,7 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
                             <Label>Action</Label>
                             <ActionListener />
                             <FormikFieldWrapper name={'action'}>
-                                <FormikField as={Select} name={'action'}>
+                                <FormikField as={Select} aria-label='Task action' name={'action'}>
                                     <option value={'command'}>Send command</option>
                                     <option value={'power'}>Send power action</option>
                                     <option value={'backup'}>Create backup</option>
@@ -134,6 +134,7 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
                         </div>
                         <div css={tw`flex-1 ml-6`}>
                             <Field
+                                id='task-delay'
                                 name={'timeOffset'}
                                 label={'Time offset (in seconds)'}
                                 description={
@@ -147,14 +148,14 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
                             <div>
                                 <Label>Payload</Label>
                                 <FormikFieldWrapper name={'payload'}>
-                                    <FormikField as={Textarea} name={'payload'} rows={6} />
+                                    <FormikField as={Textarea} aria-label='Task contents' name={'payload'} rows={6} />
                                 </FormikFieldWrapper>
                             </div>
                         ) : values.action === 'power' ? (
                             <div>
                                 <Label>Payload</Label>
                                 <FormikFieldWrapper name={'payload'}>
-                                    <FormikField as={Select} name={'payload'}>
+                                    <FormikField as={Select} aria-label='Power action' name={'payload'}>
                                         <option value={'start'}>Start the server</option>
                                         <option value={'restart'}>Restart the server</option>
                                         <option value={'stop'}>Stop the server</option>
@@ -171,7 +172,7 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
                                         'Optional. Include the files and folders to be excluded in this backup. By default, the contents of your .pteroignore file will be used. If you have reached your backup limit, the oldest backup will be rotated.'
                                     }
                                 >
-                                    <FormikField as={Textarea} name={'payload'} rows={6} />
+                                    <FormikField as={Textarea} aria-label='Task contents' name={'payload'} rows={6} />
                                 </FormikFieldWrapper>
                             </div>
                         )}
