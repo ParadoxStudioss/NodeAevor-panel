@@ -254,15 +254,15 @@ html[data-na-motion=off] .na-loading-row i { animation: none; }
     .na-client .na-security section > form { padding: 12px; }
 }
 .na-client .na-account-header p { color: var(--muted); font-size: 13px; }
-.na-client .na-account .na-history > div {
+.na-client :is(.na-account,.na-resource) .na-history > div {
     padding: 18px 0; background: transparent; border-block: 1px solid var(--border); margin-bottom: -1px;
 }
-.na-client .na-account .na-history > div:hover { background: var(--surface); }
+.na-client :is(.na-account,.na-resource) .na-history > div:hover { background: var(--surface); }
 .na-client .na-history :is(.text-gray-50,strong) { color: var(--text); }
-.na-client .na-account .na-history a { color: var(--accent); font: 13px var(--na-mono); }
-.na-client .na-account .na-history a:hover { text-decoration: underline; }
-.na-client .na-account .na-history :is(.flex-1,.flex) { min-width: 0; }
-.na-client .na-account .na-history .text-sm { color: var(--muted); }
+.na-client :is(.na-account,.na-resource) .na-history a { color: var(--accent); font: 13px var(--na-mono); }
+.na-client :is(.na-account,.na-resource) .na-history a:hover { text-decoration: underline; }
+.na-client :is(.na-account,.na-resource) .na-history :is(.flex-1,.flex) { min-width: 0; }
+.na-client :is(.na-account,.na-resource) .na-history .text-sm { color: var(--muted); }
 .na-client .na-notice-center.na-account { padding-block: 32px; }
 .na-client .na-notice-center .na-notice-controls { display: flex; gap: 16px; align-items: flex-end; }
 .na-client .na-notice-center .na-notice-controls label { margin: 0; }
@@ -280,7 +280,7 @@ html[data-na-motion=off] .na-loading-row i { animation: none; }
 .na-client .na-dialog input:focus-visible { outline-color: var(--accent) !important; }
 @container account (max-width: 540px) {
     .na-client .na-notice-center .na-notice-controls label { width: 100%; }
-    .na-client .na-account .na-history .text-sm { flex-wrap: wrap; }
+    .na-client :is(.na-account,.na-resource) .na-history .text-sm { flex-wrap: wrap; }
 }
 
 /* File manager */

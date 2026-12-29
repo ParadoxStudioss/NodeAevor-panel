@@ -1,6 +1,5 @@
 import React, { memo, useState } from 'react';
 import { ServerEggVariable } from '@/api/server/types';
-import TitledGreyBox from '@/components/elements/TitledGreyBox';
 import { usePermissions } from '@/plugins/usePermissions';
 import InputSpinner from '@/components/elements/InputSpinner';
 import Input from '@/components/elements/Input';
@@ -58,80 +57,87 @@ const VariableBox = ({ variable }: Props) => {
     const selectValues = variable.rules.find((v) => v.startsWith('in:'))?.split(',') || [];
 
     return (
-        <TitledGreyBox
-            title={
-                <p className='text-sm uppercase'>
-                    {!variable.isEditable && (
-                        <span className='bg-neutral-700 text-xs py-1 px-2 rounded-full mr-2 mb-1'>Read Only</span>
-                    )}
-                    {variable.name}
+        <section>
+            <div>
+                <h3>{variable.name}</h3>
+                <code>{variable.envVariable}</code>
+                {(!canEdit || !variable.isEditable) && <span>Read only</span>}
+                <p className='na-config-hint' id={'hint-' + variable.envVariable}>
+                    {variable.description}
                 </p>
-            }
-        >
-            <FlashMessageRender byKey={FLASH_KEY} className='mb-2 md:mb-4' />
-            <InputSpinner visible={loading}>
-                {useSwitch ? (
-                    <>
-                        <Switch
-                            readOnly={!canEdit || !variable.isEditable}
-                            name={variable.envVariable}
-                            defaultChecked={
-                                isStringSwitch ? variable.serverValue === 'true' : variable.serverValue === '1'
-                            }
-                            onChange={() => {
-                                if (canEdit && variable.isEditable) {
-                                    if (isStringSwitch) {
-                                        setVariableValue(variable.serverValue === 'true' ? 'false' : 'true');
-                                    } else {
-                                        setVariableValue(variable.serverValue === '1' ? '0' : '1');
-                                    }
+            </div>
+            <div aria-busy={loading}>
+                <FlashMessageRender byKey={FLASH_KEY} className='mb-2 md:mb-4' />
+                <InputSpinner visible={loading}>
+                    {useSwitch ? (
+                        <>
+                            <Switch
+                                onChange={(e) =>
+                                    setVariableValue(
+                                        isStringSwitch
+                                            ? String(e.currentTarget.checked)
+                                            : e.currentTarget.checked
+                                            ? '1'
+                                            : '0'
+                                    )
                                 }
-                            }}
-                        />
-                    </>
-                ) : (
-                    <>
-                        {selectValues.length > 0 ? (
-                            <>
-                                <Select
-                                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                                        setVariableValue(e.target.value)
-                                    }
-                                    name={variable.envVariable}
-                                    defaultValue={variable.serverValue ?? variable.defaultValue}
-                                    disabled={!canEdit || !variable.isEditable}
-                                >
-                                    {selectValues.map((selectValue) => (
-                                        <option
-                                            key={selectValue.replace('in:', '')}
-                                            value={selectValue.replace('in:', '')}
-                                        >
-                                            {selectValue.replace('in:', '')}
-                                        </option>
-                                    ))}
-                                </Select>
-                            </>
-                        ) : (
-                            <>
-                                <Input
-                                    onKeyUp={(e: React.KeyboardEvent<HTMLInputElement>) => {
-                                        if (canEdit && variable.isEditable) {
-                                            setVariableValue(e.currentTarget.value);
+                                readOnly={!canEdit || !variable.isEditable}
+                                name={variable.envVariable}
+                                defaultChecked={
+                                    isStringSwitch
+                                        ? (variable.serverValue ?? variable.defaultValue) === 'true'
+                                        : (variable.serverValue ?? variable.defaultValue) === '1'
+                                }
+                            />
+                        </>
+                    ) : (
+                        <>
+                            {selectValues.length > 0 ? (
+                                <>
+                                    <Select
+                                        aria-label={variable.name}
+                                        aria-describedby={'hint-' + variable.envVariable}
+                                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                                            setVariableValue(e.target.value)
                                         }
-                                    }}
-                                    readOnly={!canEdit || !variable.isEditable}
-                                    name={variable.envVariable}
-                                    defaultValue={variable.serverValue ?? ''}
-                                    placeholder={variable.defaultValue}
-                                />
-                            </>
-                        )}
-                    </>
-                )}
-            </InputSpinner>
+                                        name={variable.envVariable}
+                                        defaultValue={variable.serverValue ?? variable.defaultValue}
+                                        disabled={!canEdit || !variable.isEditable}
+                                    >
+                                        {selectValues.map((selectValue) => (
+                                            <option
+                                                key={selectValue.replace('in:', '')}
+                                                value={selectValue.replace('in:', '')}
+                                            >
+                                                {selectValue.replace('in:', '')}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                </>
+                            ) : (
+                                <>
+                                    <Input
+                                        aria-label={variable.name}
+                                        aria-describedby={'hint-' + variable.envVariable}
+                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                                            setVariableValue(e.currentTarget.value)
+                                        }
+                                        readOnly={!canEdit || !variable.isEditable}
+                                        name={variable.envVariable}
+                                        defaultValue={variable.serverValue ?? ''}
+                                        placeholder={variable.defaultValue}
+                                    />
+                                </>
+                            )}
+                        </>
+                    )}
+                </InputSpinner>
 
-            <p className='mt-1 text-xs text-neutral-300'>{variable.description}</p>
-        </TitledGreyBox>
+                <span role='status' className='sr-only'>
+                    {loading ? 'Saving ' + variable.name : ''}
+                </span>
+            </div>
+        </section>
     );
 };
 
