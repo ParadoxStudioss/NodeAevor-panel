@@ -1,6 +1,6 @@
 import { consoleState } from './consoleState';
 
-const live = { connected: true, status: 'running', maintenance: false, installing: false, transferring: false };
+const live = { connected: true, status: 'running', maintenance: false, lifecycle: null, transferring: false };
 
 describe('Console state', () => {
     test.each(['offline', 'running', 'starting', 'stopping'])(
@@ -25,7 +25,7 @@ describe('Console state', () => {
             showPower: false,
         });
     });
-    test.each(['maintenance', 'installing', 'transferring'])('hides controls during %s', (restriction) => {
+    test.each(['maintenance', 'transferring'])('hides controls during %s', (restriction) => {
         expect(consoleState({ ...live, [restriction]: true })).toMatchObject({
             state: restriction,
             acceptsCommands: false,
@@ -33,3 +33,13 @@ describe('Console state', () => {
         });
     });
 });
+
+test.each(['installing', 'install_failed', 'reinstall_failed', 'suspended', 'restoring_backup'] as const)(
+    'preserves %s despite a running process',
+    (lifecycle) => {
+        const result = consoleState({ ...live, lifecycle });
+        expect(result).toMatchObject({ state: lifecycle, showPower: false, acceptsCommands: false });
+        expect(result.restriction?.failed).toBe(lifecycle.endsWith('_failed'));
+        if (lifecycle.endsWith('_failed')) expect(result.label).toMatch(/failed/);
+    }
+);

@@ -34,7 +34,7 @@ const server: ServerDataStore = {
     }),
 
     isInstalling: computed((state) => {
-        return state.data?.status === 'installing' || state.data?.status === 'install_failed';
+        return state.data?.status === 'installing';
     }),
 
     getServer: thunk(async (actions, payload) => {

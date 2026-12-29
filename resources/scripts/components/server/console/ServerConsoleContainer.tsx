@@ -18,7 +18,7 @@ export type PowerAction = 'start' | 'stop' | 'restart' | 'kill';
 const ServerConsoleContainer = () => {
     const name = ServerContext.useStoreState((state) => state.server.data!.name);
     const description = ServerContext.useStoreState((state) => state.server.data!.description);
-    const isInstalling = ServerContext.useStoreState((state) => state.server.isInstalling);
+    const lifecycle = ServerContext.useStoreState((state) => state.server.data!.status);
     const isTransferring = ServerContext.useStoreState((state) => state.server.data!.isTransferring);
     const eggFeatures = ServerContext.useStoreState((state) => state.server.data!.eggFeatures, isEqual);
     const isNodeUnderMaintenance = ServerContext.useStoreState((state) => state.server.data!.isNodeUnderMaintenance);
@@ -29,19 +29,15 @@ const ServerConsoleContainer = () => {
         connected,
         status,
         maintenance: isNodeUnderMaintenance,
-        installing: isInstalling,
+        lifecycle,
         transferring: isTransferring,
     });
 
     return (
         <ServerContentBlock title={'Console'}>
-            {(isNodeUnderMaintenance || isInstalling || isTransferring) && (
-                <Alert type={'warning'} className={'mb-4'}>
-                    {isNodeUnderMaintenance
-                        ? 'The node of this server is currently under maintenance and all actions are unavailable.'
-                        : isInstalling
-                        ? 'This server is currently running its installation process and most actions are unavailable.'
-                        : 'This server is currently being transferred to another node and all actions are unavailable.'}
+            {runtime.restriction && (
+                <Alert type='warning' className='mb-4'>
+                    {runtime.restriction.message}
                 </Alert>
             )}
             <header className='na-console-hero'>
@@ -87,7 +83,9 @@ const ServerConsoleContainer = () => {
                     </Spinner.Suspense>
                 ) : (
                     <p className='na-graph-notice'>
-                        {runtime.state === 'offline'
+                        {runtime.restriction
+                            ? 'Resource history is unavailable in this state.'
+                            : runtime.state === 'offline'
                             ? 'Start the server to see CPU, memory and network history.'
                             : 'Waiting for live resource data.'}
                     </p>
