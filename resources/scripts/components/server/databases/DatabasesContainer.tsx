@@ -4,12 +4,12 @@ import { ServerContext } from '@/state/server';
 import { httpErrorToHuman } from '@/api/http';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import DatabaseRow from '@/components/server/databases/DatabaseRow';
-import Spinner from '@/components/elements/Spinner';
+
 import CreateDatabaseButton from '@/components/server/databases/CreateDatabaseButton';
 import Can from '@/components/elements/Can';
 import useFlash from '@/plugins/useFlash';
 import tw from 'twin.macro';
-import Fade from '@/components/elements/Fade';
+
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import { useDeepMemoize } from '@/plugins/useDeepMemoize';
 
@@ -23,57 +23,86 @@ export default () => {
     const databases = useDeepMemoize(ServerContext.useStoreState((state) => state.databases.data));
     const setDatabases = ServerContext.useStoreActions((state) => state.databases.setDatabases);
 
+    const [failed, setFailed] = useState(false);
+    const [request, retry] = useState(0);
     useEffect(() => {
-        setLoading(!databases.length);
+        let active = true;
+        setLoading(true);
+        setFailed(false);
         clearFlashes('databases');
-
         getServerDatabases(uuid)
-            .then((databases) => setDatabases(databases))
-            .catch((error) => {
-                console.error(error);
-                addError({ key: 'databases', message: httpErrorToHuman(error) });
+            .then((items) => {
+                if (active) setDatabases(items);
             })
-            .then(() => setLoading(false));
-    }, []);
-
+            .catch((error) => {
+                if (active) {
+                    setFailed(true);
+                    addError({ key: 'databases', message: httpErrorToHuman(error) });
+                }
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [uuid, request]);
+    const used = databases.length;
     return (
-        <ServerContentBlock title={'Databases'}>
-            <FlashMessageRender byKey={'databases'} css={tw`mb-4`} />
-            {!databases.length && loading ? (
-                <Spinner size={'large'} centered />
+        <ServerContentBlock title='Databases' className='na-account na-databases'>
+            <header className='na-account-header'>
+                <h1>Databases</h1>
+                {!loading && !failed && used < databaseLimit && (
+                    <Can action='database.create'>
+                        <CreateDatabaseButton />
+                    </Can>
+                )}
+            </header>
+            <FlashMessageRender byKey='databases' css={tw`mb-4`} />
+            {loading ? (
+                <div role='status' className='na-file-loading'>
+                    <span className='sr-only'>Loading databases…</span>
+                    <i />
+                    <i />
+                </div>
+            ) : failed ? (
+                <div className='na-files-empty'>
+                    <p role='alert'>Unable to load databases.</p>
+                    <button type='button' className='na-button' onClick={() => retry(request + 1)}>
+                        Retry
+                    </button>
+                </div>
             ) : (
-                <Fade timeout={150}>
-                    <>
-                        {databases.length > 0 ? (
-                            databases.map((database, index) => (
-                                <DatabaseRow
-                                    key={database.id}
-                                    database={database}
-                                    className={index > 0 ? 'mt-1' : undefined}
-                                />
-                            ))
-                        ) : (
-                            <p css={tw`text-center text-sm text-neutral-300`}>
+                <>
+                    {databaseLimit > 0 && (
+                        <div className='na-db-capacity'>
+                            <span>
+                                {used} of {databaseLimit} databases allocated
+                            </span>
+                            <meter
+                                aria-label='Database allocation'
+                                value={Math.min(used, databaseLimit)}
+                                min={0}
+                                max={databaseLimit}
+                            />
+                            {used >= databaseLimit && <strong>Limit reached</strong>}
+                        </div>
+                    )}
+                    {used > 0 ? (
+                        databases.map((database) => (
+                            <DatabaseRow key={database.id} database={database} className='na-db-row' />
+                        ))
+                    ) : (
+                        <section className='na-db-empty'>
+                            <h2>{databaseLimit > 0 ? 'No databases yet' : 'Databases disabled'}</h2>
+                            <p>
                                 {databaseLimit > 0
-                                    ? 'It looks like you have no databases.'
-                                    : 'Databases cannot be created for this server.'}
+                                    ? 'Connection details will appear here once a database is created.'
+                                    : 'This server has no database allocation. Contact your hosting provider to request access.'}
                             </p>
-                        )}
-                        <Can action={'database.create'}>
-                            <div css={tw`mt-6 flex items-center justify-end`}>
-                                {databaseLimit > 0 && databases.length > 0 && (
-                                    <p css={tw`text-sm text-neutral-300 mb-4 sm:mr-6 sm:mb-0`}>
-                                        {databases.length} of {databaseLimit} databases have been allocated to this
-                                        server.
-                                    </p>
-                                )}
-                                {databaseLimit > 0 && databaseLimit !== databases.length && (
-                                    <CreateDatabaseButton css={tw`flex justify-end mt-6`} />
-                                )}
-                            </div>
-                        </Can>
-                    </>
-                </Fade>
+                        </section>
+                    )}
+                </>
             )}
         </ServerContentBlock>
     );

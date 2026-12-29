@@ -441,3 +441,30 @@ html[data-theme=dark] .na-client .na-editor :is(.CodeMirror,.CodeMirror-gutters)
 .na-client .na-editor .na-editor-actions button:hover { background: color-mix(in srgb,var(--accent) 90%,var(--text)); }
 .na-client .na-editor-safety > label { flex-wrap: nowrap; align-items: flex-start; }
 .na-client .na-editor-safety > label input { margin-top: 2px; }
+
+/* Server database allocation and connection records */
+.na-client .na-databases .na-account-header button {
+    background: var(--accent); color: var(--onAccent); border: 1px solid transparent; border-radius: 6px;
+    min-height: 42px; padding: 9px 15px; text-transform: none; font: 600 14px/1.45 var(--na-sans);
+    letter-spacing: normal; transition: background-color var(--na-control-motion);
+}
+.na-client .na-databases .na-account-header button:enabled:hover { background: color-mix(in srgb,var(--accent) 88%,var(--text)); }
+.na-db-capacity { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; color: var(--muted); margin-bottom: 22px; }
+.na-db-capacity meter { width: min(180px,100%); accent-color: var(--accent); }
+.na-db-capacity meter::-webkit-meter-optimum-value { background: var(--accent); }
+.na-db-capacity strong { color: var(--warning); }
+.na-client .na-db-empty { border-block: 1px solid var(--border); padding-block: 32px; }
+.na-client .na-databases .na-db-row {
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 18px;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); box-shadow: none;
+}
+.na-client .na-db-row > div { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.na-client .na-db-row > div:last-child { margin-left: auto; display: flex; gap: 6px; }
+.na-client .na-db-row button { min-width: 40px; min-height: 40px; margin: 0; border-radius: 6px; }
+.na-client .na-db-row p:not(:first-child) { color: var(--muted); text-transform: none; font-size: 13px; }
+@container account (max-width: 760px) {
+    .na-client .na-db-row > div:nth-child(n+3):not(:last-child) { display: flex; flex-direction: column-reverse; flex-basis: 100%; text-align: left; }
+    .na-client .na-db-row > div:first-child { display: none; }
+    .na-client .na-db-row > div:last-child { order: -1; }
+    .na-client .na-db-row > div:nth-child(2) { order: -2; }
+}

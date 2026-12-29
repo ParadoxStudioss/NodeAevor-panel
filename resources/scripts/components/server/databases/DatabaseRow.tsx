@@ -457,6 +457,7 @@ export default ({ database, className }: Props) => {
                 </div>
                 <div css={tw`ml-8`}>
                     <Button
+                        aria-label={'Connection details for ' + database.name}
                         isSecondary
                         css={tw`mr-2`}
                         onClick={() => {
@@ -467,7 +468,12 @@ export default ({ database, className }: Props) => {
                         <FontAwesomeIcon icon={faEye} fixedWidth />
                     </Button>
                     <Can action={'database.delete'}>
-                        <Button color={'red'} isSecondary onClick={() => setVisible(true)}>
+                        <Button
+                            aria-label={'Delete database ' + database.name}
+                            color={'red'}
+                            isSecondary
+                            onClick={() => setVisible(true)}
+                        >
                             <FontAwesomeIcon icon={faTrashAlt} fixedWidth />
                         </Button>
                     </Can>
