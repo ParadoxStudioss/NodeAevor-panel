@@ -15,7 +15,9 @@
 @endsection
 
 @section('content')
-@if($approvalDigest)<div class="box box-info"><div class="box-header"><h3 class="box-title">Reviewed egg and image catalog</h3></div><div class="box-body">@if(session('status'))<p role="status">{{ session('status') }}</p>@endif<p>Current effective digest: <code style="overflow-wrap:anywhere">{{ $approvalDigest }}</code></p><p>{{ \Pterodactyl\Services\NodeAevor\Stage09\EggApproval::matches($approval,$approvalDigest) ? 'Approved' : 'Review required' }}. Read the script, variables, startup and all images before approving.</p><form method="POST" action="{{ route('admin.nodeaevor.egg.approval',$egg->id) }}">@csrf<input type="hidden" name="digest" value="{{ $approvalDigest }}"><label><input name="reviewed" type="checkbox" value="1" required> I reviewed this exact effective revision.</label><label for="approval-password">Current password</label><input class="form-control" id="approval-password" name="current_password" type="password" autocomplete="current-password" required><button class="btn btn-primary" name="action" value="approve">Approve exact revision</button> <button class="btn btn-warning" name="action" value="revoke">Revoke approval</button></form></div></div>@endif
+@include('admin.eggs.navigation')
+<div class="na-entity-form na-egg na-catalog">
+@if($approvalDigest)<div class="box box-info"><div class="box-header"><h3 class="box-title">Reviewed egg and image catalog</h3></div><div class="box-body">@if(session('status'))<p role="status">{{ session('status') }}</p>@endif<p>Current effective digest: <code style="overflow-wrap:anywhere">{{ $approvalDigest }}</code></p><p>{{ \Pterodactyl\Services\NodeAevor\Stage09\EggApproval::matches($approval,$approvalDigest) ? 'Approved' : 'Review required' }}. Read the script, variables, startup and all images before approving.</p><form class="na-egg-review" method="POST" action="{{ route('admin.nodeaevor.egg.approval',$egg->id) }}">@csrf<input type="hidden" name="digest" value="{{ $approvalDigest }}"><label><input name="reviewed" type="checkbox" value="1" required> I reviewed this exact effective revision.</label><label for="approval-password">Current password</label><input class="form-control" id="approval-password" name="current_password" type="password" autocomplete="current-password" required><button class="btn btn-primary" name="action" value="approve">Approve exact revision</button> <button class="btn btn-warning" name="action" value="revoke">Revoke approval</button></form></div></div>@endif
 
 @if(config('nodeaevor.stage09.egg_review_history'))
 <div class="box"><div class="box-header"><h3 class="box-title">Executable import review history</h3></div><div class="box-body table-responsive">
@@ -24,34 +26,23 @@
 @forelse($reviewHistory as $item)<tr><td>{{ $item->created_at }}</td><td>{{ $item->actor_id }}</td><td>{{ $item->operation }}</td><td><code style="overflow-wrap:anywhere">{{ $item->source_digest }}</code></td><td>{{ hash_equals($effectiveDigest,$item->effective_digest) ? 'Matches current digest' : 'Changed since review' }}</td></tr>@empty<tr><td colspan="5">No import review recorded.</td></tr>@endforelse
 </tbody></table></div></div>
 @endif
-<div class="row">
-    <div class="col-xs-12">
-        <div class="nav-tabs-custom nav-tabs-floating">
-            <ul class="nav nav-tabs">
-                <li class="active"><a href="{{ route('admin.nests.egg.view', $egg->id) }}">Configuration</a></li>
-                <li><a href="{{ route('admin.nests.egg.variables', $egg->id) }}">Variables</a></li>
-                <li><a href="{{ route('admin.nests.egg.scripts', $egg->id) }}">Install Script</a></li>
-            </ul>
-        </div>
-    </div>
-</div>
 <form action="{{ route('admin.nests.egg.view', $egg->id) }}" enctype="multipart/form-data" method="POST">
     <div class="row">
         <div class="col-xs-12">
             <div class="box box-danger">
                 <div class="box-body">
                     <div class="row">
-                        <div class="col-xs-8">
+                        <div class="col-sm-8">
                             <div class="form-group no-margin-bottom">
-                                <label for="pName" class="control-label">Egg File</label>
+                                <label for="egg-file" class="control-label">Egg File</label>
                                 <div>
-                                    <input type="file" name="import_file" class="form-control" style="border: 0;margin-left:-10px;" />
-                            <label class="small"><input type="checkbox" name="reviewed_executable" value="1" required> I reviewed this egg, its installation script, container images and source. I understand importing it trusts executable code.</label>
+                                    <input type="file" id="egg-file" required name="import_file" class="form-control" />
+                            <label class="small na-egg-trust"><input type="checkbox" name="reviewed_executable" value="1" required> I reviewed this egg, its installation script, container images and source. I understand importing it trusts executable code.</label>
                                     <p class="text-muted small no-margin-bottom">If you would like to replace settings for this Egg by uploading a new JSON file, simply select it here and press "Update Egg". This will not change any existing startup strings or Docker images for existing servers.</p>
                                 </div>
                             </div>
                         </div>
-                        <div class="col-xs-4">
+                        <div class="col-sm-4">
                             {!! csrf_field() !!}
                             <button type="submit" name="_method" value="PUT" class="btn btn-sm btn-danger pull-right">Update Egg</button>
                         </div>
@@ -87,7 +78,7 @@
                                 <p class="text-muted small">The author of this version of the Egg. Uploading a new Egg configuration from a different author will change this.</p>
                             </div>
                             <div class="form-group">
-                                <label for="pDockerImage" class="control-label">Docker Images <span class="field-required"></span></label>
+                                <label for="pDockerImages" class="control-label">Docker Images <span class="field-required"></span></label>
                                 <textarea id="pDockerImages" name="docker_images" class="form-control" rows="4">{{ implode(PHP_EOL, $images) }}</textarea>
                                 <p class="text-muted small">
                                     The docker images available to servers using this egg. Enter one per line. Users
@@ -143,7 +134,7 @@
         <div class="col-xs-12">
             <div class="box">
                 <div class="box-header with-border">
-                    <h3 class="box-title">Process Management</h3>
+                    <h3 class="box-title">Process management</h3><p class="text-muted">Use Ctrl + ] to indent JSON. Tab moves to the next field.</p>
                 </div>
                 <div class="box-body">
                     <div class="row">
@@ -171,19 +162,19 @@
                             </div>
                             <div class="form-group">
                                 <label for="pConfigLogs" class="form-label">Log Configuration</label>
-                                <textarea data-action="handle-tabs" id="pConfigLogs" name="config_logs" class="form-control" rows="6">{{ ! is_null($egg->config_logs) ? json_encode(json_decode($egg->config_logs), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '' }}</textarea>
+                                <textarea data-indent aria-keyshortcuts="Control+]" spellcheck="false" id="pConfigLogs" name="config_logs" class="form-control" rows="6">{{ ! is_null($egg->config_logs) ? json_encode(json_decode($egg->config_logs), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '' }}</textarea>
                                 <p class="text-muted small">This should be a JSON representation of where log files are stored, and whether or not the daemon should be creating custom logs.</p>
                             </div>
                         </div>
                         <div class="col-sm-6">
                             <div class="form-group">
                                 <label for="pConfigFiles" class="form-label">Configuration Files</label>
-                                <textarea data-action="handle-tabs" id="pConfigFiles" name="config_files" class="form-control" rows="6">{{ ! is_null($egg->config_files) ? json_encode(json_decode($egg->config_files), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '' }}</textarea>
+                                <textarea data-indent aria-keyshortcuts="Control+]" spellcheck="false" id="pConfigFiles" name="config_files" class="form-control" rows="6">{{ ! is_null($egg->config_files) ? json_encode(json_decode($egg->config_files), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '' }}</textarea>
                                 <p class="text-muted small">This should be a JSON representation of configuration files to modify and what parts should be changed.</p>
                             </div>
                             <div class="form-group">
                                 <label for="pConfigStartup" class="form-label">Start Configuration</label>
-                                <textarea data-action="handle-tabs" id="pConfigStartup" name="config_startup" class="form-control" rows="6">{{ ! is_null($egg->config_startup) ? json_encode(json_decode($egg->config_startup), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '' }}</textarea>
+                                <textarea data-indent aria-keyshortcuts="Control+]" spellcheck="false" id="pConfigStartup" name="config_startup" class="form-control" rows="6">{{ ! is_null($egg->config_startup) ? json_encode(json_decode($egg->config_startup), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '' }}</textarea>
                                 <p class="text-muted small">This should be a JSON representation of what values the daemon should be looking for when booting a server to determine completion.</p>
                             </div>
                         </div>
@@ -193,36 +184,21 @@
                     {!! csrf_field() !!}
                     <button type="submit" name="_method" value="PATCH" class="btn btn-primary btn-sm pull-right">Save</button>
                     <a href="{{ route('admin.nests.egg.export', $egg->id) }}" class="btn btn-sm btn-info pull-right" style="margin-right:10px;">Export</a>
-                    <button id="deleteButton" type="submit" name="_method" value="DELETE" class="btn btn-danger btn-sm muted muted-hover">
-                        <i class="fa fa-trash-o"></i>
+                    <button data-confirm-removal="Delete this egg?" id="deleteButton" type="submit" name="_method" value="DELETE" class="btn btn-danger btn-sm muted muted-hover">
+                        Delete egg
                     </button>
                 </div>
             </div>
         </div>
     </div>
 </form>
+</div>
 @endsection
 
 @section('footer-scripts')
     @parent
     <script>
     $('#pConfigFrom').select2();
-    $('#deleteButton').on('mouseenter', function (event) {
-        $(this).find('i').html(' Delete Egg');
-    }).on('mouseleave', function (event) {
-        $(this).find('i').html('');
-    });
-    $('textarea[data-action="handle-tabs"]').on('keydown', function(event) {
-        if (event.keyCode === 9) {
-            event.preventDefault();
-
-            var curPos = $(this)[0].selectionStart;
-            var prepend = $(this).val().substr(0, curPos);
-            var append = $(this).val().substr(curPos);
-
-            $(this).val(prepend + '    ' + append);
-        }
-    });
     $('#pConfigFeatures').select2({
         tags: true,
         selectOnClose: false,

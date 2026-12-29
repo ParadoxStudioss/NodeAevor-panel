@@ -14,6 +14,8 @@
 @endsection
 
 @section('content')
+@include('admin.eggs.navigation')
+<div class="na-entity-form na-egg na-catalog">
 <form action="{{ route('admin.nests.egg.new') }}" method="POST">
     <div class="row">
         <div class="col-xs-12">
@@ -63,7 +65,7 @@
                         </div>
                         <div class="col-sm-6">
                             <div class="form-group">
-                                <label for="pDockerImage" class="control-label">Docker Images</label>
+                                <label for="pDockerImages" class="control-label">Docker Images</label>
                                 <textarea id="pDockerImages" name="docker_images" rows="4" placeholder="ghcr.io/pterodactyl/yolks" class="form-control">{{ old('docker_images') }}</textarea>
                                 <p class="text-muted small">The docker images available to servers using this egg. Enter one per line. Users will be able to select from this list of images if more than one value is provided.</p>
                             </div>
@@ -88,7 +90,7 @@
         <div class="col-xs-12">
             <div class="box">
                 <div class="box-header with-border">
-                    <h3 class="box-title">Process Management</h3>
+                    <h3 class="box-title">Process management</h3><p class="text-muted">Use Ctrl + ] to indent JSON. Tab moves to the next field.</p>
                 </div>
                 <div class="box-body">
                     <div class="row">
@@ -112,19 +114,19 @@
                             </div>
                             <div class="form-group">
                                 <label for="pConfigLogs" class="form-label">Log Configuration</label>
-                                <textarea data-action="handle-tabs" id="pConfigLogs" name="config_logs" class="form-control" rows="6">{{ old('config_logs') }}</textarea>
+                                <textarea data-indent aria-keyshortcuts="Control+]" spellcheck="false" id="pConfigLogs" name="config_logs" class="form-control" rows="6">{{ old('config_logs') }}</textarea>
                                 <p class="text-muted small">This should be a JSON representation of where log files are stored, and whether or not the daemon should be creating custom logs.</p>
                             </div>
                         </div>
                         <div class="col-sm-6">
                             <div class="form-group">
                                 <label for="pConfigFiles" class="form-label">Configuration Files</label>
-                                <textarea data-action="handle-tabs" id="pConfigFiles" name="config_files" class="form-control" rows="6">{{ old('config_files') }}</textarea>
+                                <textarea data-indent aria-keyshortcuts="Control+]" spellcheck="false" id="pConfigFiles" name="config_files" class="form-control" rows="6">{{ old('config_files') }}</textarea>
                                 <p class="text-muted small">This should be a JSON representation of configuration files to modify and what parts should be changed.</p>
                             </div>
                             <div class="form-group">
                                 <label for="pConfigStartup" class="form-label">Start Configuration</label>
-                                <textarea data-action="handle-tabs" id="pConfigStartup" name="config_startup" class="form-control" rows="6">{{ old('config_startup') }}</textarea>
+                                <textarea data-indent aria-keyshortcuts="Control+]" spellcheck="false" id="pConfigStartup" name="config_startup" class="form-control" rows="6">{{ old('config_startup') }}</textarea>
                                 <p class="text-muted small">This should be a JSON representation of what values the daemon should be looking for when booting a server to determine completion.</p>
                             </div>
                         </div>
@@ -138,6 +140,7 @@
         </div>
     </div>
 </form>
+</div>
 @endsection
 
 @section('footer-scripts')
@@ -157,17 +160,6 @@
                 };
             }),
         });
-    });
-    $('textarea[data-action="handle-tabs"]').on('keydown', function(event) {
-        if (event.keyCode === 9) {
-            event.preventDefault();
-
-            var curPos = $(this)[0].selectionStart;
-            var prepend = $(this).val().substr(0, curPos);
-            var append = $(this).val().substr(curPos);
-
-            $(this).val(prepend + '    ' + append);
-        }
     });
     $('#pConfigFeatures').select2({
         tags: true,

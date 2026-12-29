@@ -16,23 +16,15 @@
 @endsection
 
 @section('content')
-<div class="row">
-    <div class="col-xs-12">
-        <div class="nav-tabs-custom nav-tabs-floating">
-            <ul class="nav nav-tabs">
-                <li><a href="{{ route('admin.nests.egg.view', $egg->id) }}">Configuration</a></li>
-                <li><a href="{{ route('admin.nests.egg.variables', $egg->id) }}">Variables</a></li>
-                <li class="active"><a href="{{ route('admin.nests.egg.scripts', $egg->id) }}">Install Script</a></li>
-            </ul>
-        </div>
-    </div>
-</div>
+@include('admin.eggs.navigation')
+<div class="na-entity-form na-egg na-catalog">
 <form action="{{ route('admin.nests.egg.scripts', $egg->id) }}" method="POST">
     <div class="row">
         <div class="col-xs-12">
             <div class="box">
                 <div class="box-header with-border">
-                    <h3 class="box-title">Install Script</h3>
+                    <h3 class="box-title">Install script</h3>
+                    <button type="button" class="btn btn-default btn-sm pull-right" id="na-editor-toggle" hidden>Use plain text</button>
                 </div>
                 @if(! is_null($egg->copyFrom))
                     <div class="box-body">
@@ -42,12 +34,14 @@
                     </div>
                 @endif
                 <div class="box-body no-padding">
-                    <div id="editor_install"style="height:300px">{{ $egg->script_install }}</div>
+                    <textarea id="na-script-source" name="script_install" aria-label="Install script" class="form-control" spellcheck="false">
+{{ old('script_install', $egg->script_install) }}</textarea>
+                    <div id="editor_install" hidden></div>
                 </div>
                 <div class="box-body">
                     <div class="row">
                         <div class="form-group col-sm-4">
-                            <label class="control-label">Copy Script From</label>
+                            <label for="pCopyScriptFrom" class="control-label">Copy Script From</label>
                             <select id="pCopyScriptFrom" name="copy_script_from">
                                 <option value="">None</option>
                                 @foreach($copyFromOptions as $opt)
@@ -57,13 +51,13 @@
                             <p class="text-muted small">If selected, script above will be ignored and script from selected option will be used in place.</p>
                         </div>
                         <div class="form-group col-sm-4">
-                            <label class="control-label">Script Container</label>
-                            <input type="text" name="script_container" class="form-control" value="{{ $egg->script_container }}" />
+                            <label for="script_container" class="control-label">Script Container</label>
+                            <input type="text" id="script_container" name="script_container" class="form-control" value="{{ $egg->script_container }}" />
                             <p class="text-muted small">Docker container to use when running this script for the server.</p>
                         </div>
                         <div class="form-group col-sm-4">
-                            <label class="control-label">Script Entrypoint Command</label>
-                            <input type="text" name="script_entry" class="form-control" value="{{ $egg->script_entry }}" />
+                            <label for="script_entry" class="control-label">Script Entrypoint Command</label>
+                            <input type="text" id="script_entry" name="script_entry" class="form-control" value="{{ $egg->script_entry }}" />
                             <p class="text-muted small">The entrypoint command to use for this script.</p>
                         </div>
                     </div>
@@ -84,35 +78,20 @@
                 </div>
                 <div class="box-footer">
                     {!! csrf_field() !!}
-                    <textarea name="script_install" class="hidden"></textarea>
+                    <span class="text-muted">Press Escape to leave the code editor.</span>
                     <button type="submit" name="_method" value="PATCH" class="btn btn-primary btn-sm pull-right">Save</button>
                 </div>
             </div>
         </div>
     </div>
 </form>
+</div>
 @endsection
 
 @section('footer-scripts')
     @parent
     {!! Theme::js('vendor/ace/ace.js') !!}
-    {!! Theme::js('vendor/ace/ext-modelist.js') !!}
     <script>
-    $(document).ready(function () {
         $('#pCopyScriptFrom').select2();
-
-        const InstallEditor = ace.edit('editor_install');
-        const Modelist = ace.require('ace/ext/modelist')
-
-        InstallEditor.setTheme('ace/theme/chrome');
-        InstallEditor.getSession().setMode('ace/mode/sh');
-        InstallEditor.getSession().setUseWrapMode(true);
-        InstallEditor.setShowPrintMargin(false);
-
-        $('form').on('submit', function (e) {
-            $('textarea[name="script_install"]').val(InstallEditor.getValue());
-        });
-    });
     </script>
-
 @endsection

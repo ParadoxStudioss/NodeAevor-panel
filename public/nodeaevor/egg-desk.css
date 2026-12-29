@@ -1,0 +1,27 @@
+.na-desk .na-egg-export { margin-left:auto; }
+.na-desk .na-egg [hidden] { display:none!important; }
+.na-desk .na-egg .na-variables-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+.na-desk .na-egg .na-variables-head h2 { font-size:18px; margin:0; }
+.na-desk .na-egg .na-variables { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr)); }
+.na-desk .na-egg .na-variables .box { min-width:0; margin:0; }
+.na-desk .na-egg .na-variables .box-title { overflow-wrap:anywhere; }
+.na-desk .na-egg .na-variables .form-group { min-width:0; }
+.na-desk .na-egg :is(textarea:not(#pDescription),input[name=env_variable],input[name=rules]) { font:13px/1.6 var(--na-mono); }
+.na-desk .na-egg :is(#editor_install,#na-script-source) { height:clamp(280px,42vh,560px); font:14px/1.6 var(--na-mono); }
+.na-desk .na-egg #editor_install:focus-within { outline:2px solid var(--accent); outline-offset:-2px; }
+html[data-theme=dark] .na-egg #editor_install.ace-chrome,
+html[data-theme=dark] .na-egg #editor_install .ace_gutter { background:var(--canvas); color:var(--text); }
+html[data-theme=dark] .na-egg #editor_install .ace_marker-layer :is(.ace_active-line,.ace_selection),
+html[data-theme=dark] .na-egg #editor_install .ace_gutter-active-line { background:var(--elevated); }
+html[data-theme=dark] .na-egg #editor_install .ace_marker-layer .ace_selection { background:#35556a; }
+html[data-theme=dark] .na-egg #editor_install .ace_cursor { color:var(--text); }
+html[data-theme=dark] .na-egg #editor_install :is(.ace_keyword,.ace_support,.ace_variable,.ace_storage) { color:#a7ccf7; }
+html[data-theme=dark] .na-egg #editor_install .ace_comment { color:var(--muted); }
+html[data-theme=dark] .na-egg #editor_install .ace_string { color:var(--accent); }
+html[data-theme=dark] .na-egg #editor_install .ace_constant { color:var(--warning); }
+.na-desk .na-egg .na-egg-review { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; }
+.na-desk .na-egg .na-egg-review label { margin:0; }
+.na-desk .na-egg .na-egg-review label:first-of-type { display:flex; gap:8px; align-items:center; width:100%; }
+.na-desk .na-egg .na-egg-review input[type=password] { flex:1 1 200px; min-width:0; max-width:360px; }
+.na-desk .na-egg .na-egg-trust { display:flex; gap:10px; margin:14px 0; align-items:flex-start; }
+.na-desk .na-egg .na-egg-trust input { flex-shrink:0; }
