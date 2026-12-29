@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import ContentBox from '@/components/elements/ContentBox';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import PageContentBlock from '@/components/elements/PageContentBlock';
@@ -15,7 +14,7 @@ import DeleteSSHKeyButton from '@/components/dashboard/ssh/DeleteSSHKeyButton';
 
 export default () => {
     const { clearAndAddHttpError } = useFlashKey('account');
-    const { data, isValidating, error } = useSSHKeys({
+    const { data, isValidating, error, mutate } = useSSHKeys({
         revalidateOnMount: true,
         revalidateOnFocus: false,
     });
@@ -25,21 +24,29 @@ export default () => {
     }, [error]);
 
     return (
-        <PageContentBlock title={'SSH Keys'}>
+        <PageContentBlock className='na-account' title='SSH keys'>
+            <header className='na-account-header'>
+                <h1>SSH keys</h1>
+            </header>
             <FlashMessageRender byKey={'account'} />
-            <div css={tw`md:flex flex-nowrap my-10`}>
-                <ContentBox title={'Add SSH Key'} css={tw`flex-none w-full md:w-1/2`}>
+            <div className='na-credentials'>
+                <section>
+                    <h2>Add SSH key</h2>
                     <CreateSSHKeyForm />
-                </ContentBox>
-                <ContentBox title={'SSH Keys'} css={tw`flex-1 overflow-hidden mt-8 md:mt-0 md:ml-8`}>
+                </section>
+                <section>
+                    <h2>Authorized keys</h2>
                     <SpinnerOverlay visible={!data && isValidating} />
-                    {!data || !data.length ? (
-                        <p css={tw`text-center text-sm`}>
-                            {!data ? 'Loading...' : 'No SSH Keys exist for this account.'}
-                        </p>
+                    {error && !data ? (
+                        <button className='na-button' disabled={isValidating} onClick={() => mutate()}>
+                            Retry loading SSH keys
+                        </button>
+                    ) : !data || !data.length ? (
+                        <p css={tw`text-center text-sm`}>{!data ? 'Loading...' : 'No SSH keys added yet.'}</p>
                     ) : (
                         data.map((key, index) => (
                             <GreyRowBox
+                                className='na-key-entry'
                                 key={key.fingerprint}
                                 css={[tw`bg-neutral-600 flex space-x-4 items-center`, index > 0 && tw`mt-2`]}
                             >
@@ -56,7 +63,7 @@ export default () => {
                             </GreyRowBox>
                         ))
                     )}
-                </ContentBox>
+                </section>
             </div>
         </PageContentBlock>
     );

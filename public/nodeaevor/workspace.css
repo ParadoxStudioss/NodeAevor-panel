@@ -29,26 +29,26 @@ html[data-theme=dark] .na-client {
 .na-client :is(button,input,select,textarea) { font-family: inherit; }
 .na-client :is(button,a,select,summary,input,textarea):focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 3px; }
 .na-client :is(button,select,input):disabled { cursor: not-allowed; opacity: .58; }
-.na-client :is(.na-inventory,.na-inspector,.na-auth) input:is([type=checkbox],[type=radio]) {
-    appearance: none; display: inline-grid; place-content: center; width: 18px; height: 18px; padding: 0;
+.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account) input:is([type=checkbox],[type=radio]) {
+    appearance: none; display: inline-grid; place-content: center; width: 18px; height: 18px; flex-shrink: 0; padding: 0;
     border-radius: 4px; border: 1px solid var(--muted); background: var(--canvas); cursor: pointer; vertical-align: middle;
 }
 .na-client input:is([type=checkbox],[type=radio]):is(:checked,:indeterminate) { accent-color: var(--accent); }
-.na-client :is(.na-inventory,.na-inspector,.na-auth) input[type=radio] { border-radius: 50%; }
-.na-client :is(.na-inventory,.na-inspector,.na-auth) input:is([type=checkbox]:checked,[type=checkbox]:indeterminate,[type=radio]:checked) {
+.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account) input[type=radio] { border-radius: 50%; }
+.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account) input:is([type=checkbox]:checked,[type=checkbox]:indeterminate,[type=radio]:checked) {
     background: var(--accent); border-color: var(--accent); color: var(--onAccent);
 }
-.na-client :is(.na-inventory,.na-inspector,.na-auth) input[type=checkbox]:checked::after {
+.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account) input[type=checkbox]:checked::after {
     content: ""; width: 6px; height: 11px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg);
 }
-.na-client :is(.na-inventory,.na-inspector,.na-auth) input[type=checkbox]:indeterminate::after {
+.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account) input[type=checkbox]:indeterminate::after {
     content: ""; width: 10px; height: 2px; background: currentColor; border: none; transform: none;
 }
-.na-client :is(.na-inventory,.na-inspector,.na-auth) input[type=radio]:checked::after {
+.na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account) input[type=radio]:checked::after {
     content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor;
 }
 @media (forced-colors: active) {
-    .na-client :is(.na-inventory,.na-inspector,.na-auth) input:is([type=checkbox],[type=radio]) { appearance: auto; }
+    .na-client :is(.na-inventory,.na-inspector,.na-auth,.na-account) input:is([type=checkbox],[type=radio]) { appearance: auto; }
     .na-client input::after { display: none; }
 }
 
@@ -173,4 +173,112 @@ html[data-na-motion=off] .na-loading-row i { animation: none; }
     .na-client .na-inventory-tools .na-dashboard-search { flex-basis: 0; }
     .na-client .na-inventory-tools .na-dashboard-search:has(button[type=button]) { flex-basis: 100%; }
     .na-client .na-layout-choice button { padding-inline: 8px; }
+}
+
+/* Personal security, browser access and credential management. */
+.na-client .na-account {
+    max-width: 1040px; container: account / inline-size; color: var(--text);
+    margin-inline: auto; padding-inline: clamp(16px, 3vw, 32px); overflow-wrap: anywhere;
+}
+.na-account-header, .na-factor, .na-session {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+}
+.na-account-header { margin-bottom: 24px; }
+.na-client .na-account h1 { font-size: clamp(23px, 3vw, 30px); line-height: 1.2; font-weight: 650; letter-spacing: -.035em; }
+.na-client .na-account h2 { font-size: 18px; line-height: 1.4; font-weight: 600; letter-spacing: -.02em; margin-bottom: 8px; color: var(--text); }
+.na-account-settings > section {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12%;
+    padding: 28px 0; border-top: 1px solid var(--border);
+}
+.na-account-settings > section > div:first-child p, .na-client .na-account section > p:not([role]),
+.na-client .na-account .input-help:not(.error), .na-client .na-account .na-session p {
+    color: var(--muted); font-size: 13px; line-height: 1.55;
+}
+.na-client .na-account .na-factor-status { display: flex; align-items: center; gap: 9px; font-weight: 550; }
+.na-factor-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
+.na-factor-status[data-enabled=true]::before { background: var(--accent); }
+.na-client .na-account :is(form,fieldset) { min-width: 0; position: relative; }
+.na-client .na-account label {
+    color: var(--text); display: block; font-size: 13px; font-weight: 550; text-transform: none;
+    letter-spacing: normal; margin-bottom: 7px;
+}
+.na-client .na-account :is(input:not([type=checkbox],[type=radio]),textarea,select) {
+    display: block; width: 100%; max-width: 100%; min-height: 42px; padding: 9px 12px;
+    background: var(--canvas); border: 1px solid color-mix(in srgb,var(--border) 78%,var(--muted)); border-radius: 6px;
+    color: var(--text); font-size: 14px; line-height: 1.45; box-shadow: none;
+}
+.na-client .na-account :is(input:not([type=checkbox],[type=radio]),textarea,select):hover { border-color: var(--muted); }
+.na-client .na-account :is(input,textarea,select):focus { border-color: var(--accent); }
+.na-client .na-account :is(.has-error,:has(> .input-help.error)) > :is(input,textarea) { border-color: var(--danger, #e57f80); }
+.na-client .na-account :is(.input-help.error,[role=alert]) { color: var(--danger, #e57f80); }
+.na-client .na-account :is(form,.na-factor,.na-key-entry,section) button {
+    padding: 8px 14px; border-radius: 6px; min-height: 38px; font: 550 14px/1.4 var(--na-sans);
+    text-transform: none; letter-spacing: normal; white-space: normal; transition: background-color var(--na-control-motion), border-color var(--na-control-motion);
+}
+.na-client .na-account form button:not([type=button]), .na-client .na-factor:has([data-enabled=false]) button {
+    color: var(--onAccent); background: var(--accent); border: 1px solid var(--accent);
+}
+.na-client .na-account form button:not([type=button]):enabled:hover { background: color-mix(in srgb,var(--accent) 89%,var(--text)); }
+.na-client .na-account section button:is([type=button],:not([type])):not(form button),
+.na-client .na-account form button[type=button] { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+.na-client .na-account section button:is([type=button],:not([type])):not(form button):enabled:hover,
+.na-client .na-account form button[type=button]:enabled:hover { border-color: var(--muted); background: var(--elevated); }
+.na-client .na-account .na-factor:has([data-enabled=true]) button,
+.na-client .na-account .na-key-entry button, .na-client .na-account .na-session button { color: var(--danger, #e57f80); }
+.na-client .na-credentials { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 22px; align-items: start; }
+.na-client :is(.na-credentials,.na-security) > section {
+    position: relative; padding: clamp(16px, 3cqw, 26px); background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px; min-width: 0;
+}
+.na-client .na-credentials section h2 { margin-bottom: 22px; }
+.na-client .na-credentials .na-key-entry {
+    padding: 14px 0; margin: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border);
+}
+.na-client .na-key-entry > div { min-width: 0; }
+.na-client .na-key-entry :is(svg,p,code) { color: var(--text); }
+.na-client .na-key-entry code { font-family: var(--na-mono); background: var(--canvas); }
+.na-client .na-key-entry p:not(:first-child) { text-transform: none; color: var(--muted); }
+.na-account .na-session { padding: 17px 0; border-top: 1px solid var(--border); }
+.na-account .na-session:last-child { padding-bottom: 0; }
+.na-account .na-session strong { display: block; margin-bottom: 4px; font-weight: 600; }
+.na-account .na-session[data-current=true] strong { color: var(--accent); }
+.na-client .na-security section > form { border: 1px solid var(--border); border-radius: 8px; padding: 18px; }
+.na-client .na-security form :is(input:not([type=checkbox],[type=radio]),select) { max-width: 480px; margin: 5px 0 15px; }
+.na-client .na-security section > div { border-color: var(--border); }
+.na-account-loading::before { display: block; content: ""; width: 50%; height: 12px; margin-block: 16px; border-radius: 4px; background: var(--elevated); }
+@container account (max-width: 680px) {
+    .na-account-settings > section, .na-client .na-credentials { grid-template-columns: minmax(0,1fr); gap: 18px; }
+    .na-account-settings > section { padding-block: 22px; }
+    .na-client .na-account :is(input:not([type=checkbox],[type=radio]),textarea,select) { font-size: 16px; }
+    .na-account-header { margin-bottom: 18px; }
+    .na-client .na-security section > form { padding: 12px; }
+}
+.na-client .na-account-header p { color: var(--muted); font-size: 13px; }
+.na-client .na-account .na-history > div {
+    padding: 18px 0; background: transparent; border-block: 1px solid var(--border); margin-bottom: -1px;
+}
+.na-client .na-account .na-history > div:hover { background: var(--surface); }
+.na-client .na-history :is(.text-gray-50,strong) { color: var(--text); }
+.na-client .na-account .na-history a { color: var(--accent); font: 13px var(--na-mono); }
+.na-client .na-account .na-history a:hover { text-decoration: underline; }
+.na-client .na-account .na-history :is(.flex-1,.flex) { min-width: 0; }
+.na-client .na-account .na-history .text-sm { color: var(--muted); }
+.na-client .na-notice-center.na-account { padding-block: 32px; }
+.na-client .na-notice-center .na-notice-controls { display: flex; gap: 16px; align-items: flex-end; }
+.na-client .na-notice-center .na-notice-controls label { margin: 0; }
+.na-client .na-notice-center .na-notice-controls select { margin-top: 6px; }
+.na-client .na-notice-center .na-notice-card { border-radius: 10px; background: var(--surface); padding: 20px; }
+.na-client .na-notice-center form label { display: flex; align-items: center; gap: 10px; margin-block: 14px; }
+.na-client .na-notice-center form legend { padding-top: 16px; border-top: 1px solid var(--border); width: 100%; }
+.na-client .na-dialog {
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px;
+    font: 14px/1.5 var(--na-sans); box-shadow: 0 16px 48px rgb(0 0 0 / 28%);
+}
+.na-client .na-dialog :is(h2,h3) { font: 600 20px/1.4 var(--na-sans); letter-spacing: -.02em; padding-right: 32px; }
+.na-client .na-dialog .na-dialog-actions { border-top: 1px solid var(--border); background: var(--surface); border-radius: 0 0 12px 12px; }
+.na-client .na-dialog input:not([type=checkbox],[type=radio]) { background: var(--canvas); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+.na-client .na-dialog input:focus-visible { outline-color: var(--accent) !important; }
+@container account (max-width: 540px) {
+    .na-client .na-notice-center .na-notice-controls label { width: 100%; }
+    .na-client .na-account .na-history .text-sm { flex-wrap: wrap; }
 }

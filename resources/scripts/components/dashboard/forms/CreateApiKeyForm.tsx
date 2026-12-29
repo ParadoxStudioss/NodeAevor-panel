@@ -37,8 +37,6 @@ export default ({ onKeyCreated }: { onKeyCreated: (key: ApiKey) => void }) => {
                 onKeyCreated(key);
             })
             .catch((error) => {
-                console.error(error);
-
                 addError({ key: 'account', message: httpErrorToHuman(error) });
                 setSubmitting(false);
             });
@@ -60,23 +58,25 @@ export default ({ onKeyCreated }: { onKeyCreated: (key: ApiKey) => void }) => {
                         <SpinnerOverlay visible={isSubmitting} />
                         <FormikFieldWrapper
                             label={'Description'}
+                            id='credential-description'
                             name={'description'}
-                            description={'A description of this API key.'}
+                            description={'Name the application that will use this key.'}
                             css={tw`mb-6`}
                         >
-                            <Field name={'description'} as={Input} />
+                            <Field id='credential-description' name={'description'} as={Input} />
                         </FormikFieldWrapper>
                         <FormikFieldWrapper
                             label={'Allowed IPs'}
+                            id='credential-allowedIps'
                             name={'allowedIps'}
                             description={
                                 'Leave blank to allow any IP address to use this API key, otherwise provide each IP address on a new line.'
                             }
                         >
-                            <Field name={'allowedIps'} as={CustomTextarea} />
+                            <Field id='credential-allowedIps' name={'allowedIps'} as={CustomTextarea} />
                         </FormikFieldWrapper>
                         <div css={tw`flex justify-end mt-6`}>
-                            <Button>Create</Button>
+                            <Button disabled={isSubmitting}>Create API key</Button>
                         </div>
                     </Form>
                 )}

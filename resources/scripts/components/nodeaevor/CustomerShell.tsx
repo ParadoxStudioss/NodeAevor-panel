@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useHistory, useLocation } from 'react-router-dom';
 import { Dialog } from '@headlessui/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -124,6 +124,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
     const communications = useStoreState((state) => !!state.settings.data?.communications);
     const notices = useNotificationSummary(communications);
     const location = useLocation();
+    const history = useHistory();
     const [overlay, setOverlay] = useState<Overlay>(null);
     const [collapsed, setCollapsed] = usePersistedState('nodeaevor:navigation-collapsed', false);
     const [loggingOut, setLoggingOut] = useState(false);
@@ -167,7 +168,9 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
     }, []);
     useEffect(() => {
         setOverlay(null);
-    }, [location.pathname]);
+        // Scroll new pages into view without moving users on filter changes or history traversal.
+        if (history.action === 'PUSH') window.scrollTo(0, 0);
+    }, [history, location.pathname]);
     useEffect(() => {
         const keydown = (e: KeyboardEvent) => {
             if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k' && !e.repeat && !loggingOut) {

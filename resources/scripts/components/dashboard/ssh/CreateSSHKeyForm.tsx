@@ -48,18 +48,19 @@ export default () => {
                 {({ isSubmitting }) => (
                     <Form>
                         <SpinnerOverlay visible={isSubmitting} />
-                        <FormikFieldWrapper label={'SSH Key Name'} name={'name'} css={tw`mb-6`}>
-                            <Field name={'name'} as={Input} />
+                        <FormikFieldWrapper label={'Key name'} id='credential-name' name={'name'} css={tw`mb-6`}>
+                            <Field id='credential-name' name={'name'} as={Input} />
                         </FormikFieldWrapper>
                         <FormikFieldWrapper
-                            label={'Public Key'}
+                            label={'Public key'}
+                            id='credential-publicKey'
                             name={'publicKey'}
-                            description={'Enter your public SSH key.'}
+                            description={'Paste the public key only. Keep the private key on your device.'}
                         >
-                            <Field name={'publicKey'} as={CustomTextarea} />
+                            <Field id='credential-publicKey' name={'publicKey'} as={CustomTextarea} />
                         </FormikFieldWrapper>
                         <div css={tw`flex justify-end mt-6`}>
-                            <Button>Save</Button>
+                            <Button disabled={isSubmitting}>Add SSH key</Button>
                         </div>
                     </Form>
                 )}

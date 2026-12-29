@@ -252,9 +252,11 @@ export default function Notifications() {
     };
     if (!enabled) return <p>Notification center is not enabled on this installation.</p>;
     return (
-        <section className={'na-notice-center'}>
-            <h1>Notification center</h1>
-            <p>Announcements and operational events for your current access.</p>
+        <section className='na-notice-center na-account'>
+            <header className='na-account-header'>
+                <h1>Notifications</h1>
+            </header>
+            <p>Announcements and service updates for your account.</p>
             <div className={'na-notice-controls'}>
                 <label>
                     View{' '}

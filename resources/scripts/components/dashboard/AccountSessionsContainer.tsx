@@ -42,6 +42,7 @@ export default function AccountSessionsContainer() {
             active = false;
         };
     }, []);
+    const selectedSession = result?.sessions.find((item) => item.id === selected);
     const management = result?.device_management;
     const canManageDevices = management?.state === 'ready' && management.remaining_seconds > 0;
     useEffect(() => {
@@ -102,7 +103,10 @@ export default function AccountSessionsContainer() {
         }
     };
     return (
-        <PageContentBlock title='Active sessions'>
+        <PageContentBlock title='Sessions & devices' className='na-account na-security'>
+            <header className='na-account-header'>
+                <h1>Sessions &amp; devices</h1>
+            </header>
             <section className='p-4 rounded bg-neutral-800 text-neutral-100'>
                 <h2 className='text-xl font-medium mb-3'>Browser sessions</h2>
                 <p className='text-sm mb-4'>
@@ -119,16 +123,17 @@ export default function AccountSessionsContainer() {
                         {notice}
                     </p>
                 )}
-                {!result && !error && <p role='status'>Loading sessions…</p>}
+                {!result && !error && (
+                    <div role='status' className='na-account-loading'>
+                        Loading sessions…
+                    </div>
+                )}
                 {result && !result.enabled && <p>Tracked sessions have not been enabled by your provider.</p>}
                 {result?.enabled && result.sessions.length === 0 && <p>No active tracked sessions.</p>}
                 {result?.sessions.map((session) => (
-                    <div
-                        key={session.id}
-                        className='border-t border-neutral-600 py-3 flex flex-wrap items-center justify-between gap-3'
-                    >
+                    <div key={session.id} className='na-session' data-current={session.current}>
                         <div>
-                            <p>{session.current ? 'This browser' : 'Other browser session'}</p>
+                            <strong>{session.current ? 'This browser' : 'Other browser session'}</strong>
                             <p className='text-sm text-neutral-300'>
                                 Signed in {date(session.authenticated_at)} · Last active {date(session.last_seen_at)}
                             </p>
@@ -136,7 +141,8 @@ export default function AccountSessionsContainer() {
                         </div>
                         {!session.current && (
                             <button
-                                className='px-3 py-2 rounded border border-neutral-400'
+                                aria-label={'Revoke session started ' + date(session.authenticated_at)}
+                                aria-expanded={selected === session.id}
                                 disabled={busy || !!deviceAction}
                                 onClick={() => {
                                     setSelected(session.id);
@@ -148,17 +154,18 @@ export default function AccountSessionsContainer() {
                         )}
                     </div>
                 ))}
-                {selected && (
+                {selectedSession && (
                     <form onSubmit={revoke} className='mt-4 p-3 border border-neutral-500 rounded'>
                         <p className='mb-2'>
-                            Confirm your current password. Sign in again first if your session is older than ten
-                            minutes.
+                            Revoke the session started {date(selectedSession.authenticated_at)}? Sign in again first if
+                            your session is older than ten minutes.
                         </p>
                         <label htmlFor='session-password' className='block'>
                             Current password
                         </label>
                         <input
                             id='session-password'
+                            autoFocus
                             type='password'
                             autoComplete='current-password'
                             required
