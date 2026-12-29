@@ -1,0 +1,45 @@
+/* Navigation fits inside the entity workspace, including narrow admin layouts. */
+.na-desk .na-entity-nav {
+    display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding:0; margin:0 0 24px;
+    border-bottom:1px solid var(--border); font-weight:550;
+}
+.na-desk .na-entity-nav a {
+    color:var(--muted); display:inline-flex; align-items:center; gap:8px; padding:10px 6px; min-height:42px;
+    border-bottom:2px solid transparent; transition:color var(--shift),border-color var(--shift);
+}
+.na-desk .na-entity-nav a:hover { color:var(--text); border-color:var(--muted); }
+.na-desk .na-entity-nav a[aria-current] { border-color:currentColor; color:var(--accent); }
+.na-desk .na-entity-nav a.na-remove { color:var(--critical); }
+.na-desk .na-entity-nav a[target] { margin-left:auto; }
+.na-desk .na-entity-form .box .form-group { min-width:0; }
+.na-desk .na-entity-form .box .form-group p { margin-top:6px; line-height:1.5; }
+.na-desk .na-entity-form .radio.radio-inline {
+    padding:0; display:inline-flex; align-items:center; gap:8px; margin:2px 10px 2px 0; vertical-align:middle;
+}
+.na-desk .na-entity-form .radio.radio-inline input[type=radio] { position:static; opacity:1; margin:0; }
+.na-desk .na-entity-form .radio.radio-inline label {
+    padding:9px 0; margin:0; min-height:40px; color:var(--muted); font-weight:500;
+}
+.na-desk .na-entity-form .radio.radio-inline input:checked+label { color:var(--text); }
+.na-desk .na-entity-form .radio.radio-inline label::before,.na-desk .na-entity-form .radio.radio-inline label::after { display:none; }
+.na-desk .na-entity-form .select2-container { width:100%!important; }
+.na-desk .na-entity-form .input-group { max-width:100%; }
+.na-desk .na-entity-form .box-body.row { margin:0; padding-inline:4px; }
+.na-desk .na-entity-form .box-body .text-muted small { font-size:13px; }
+.na-desk .na-node-config summary { display:list-item; padding-block:6px; color:var(--accent); cursor:pointer; }
+.na-desk .na-node-config p { margin-block:10px; color:var(--warning); }
+.na-desk .na-node-config pre { padding:16px; background:var(--canvas); color:var(--text); overflow:auto; border:1px solid var(--border); white-space:pre; font:13px/1.6 var(--na-mono); }
+.na-desk .wrapper .na-host-table .table td { white-space:normal; overflow-wrap:anywhere; }
+.na-desk .na-port-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:14px 16px; }
+.na-desk .na-port-tools span { margin-right:auto; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.na-desk .na-port-list input[type=text] { min-width:94px; }
+.na-desk .na-port-list { overflow:auto; }
+.na-desk .na-port-list td,.na-desk .na-port-list th { white-space:nowrap; }
+.na-desk .na-port-list tr:has(.select-file:checked) { background:color-mix(in srgb,var(--accent) 8%,transparent); }
+.na-desk .na-port-list td:first-child,.na-desk .na-port-list th:first-child { position:sticky; left:0; background-color:var(--surface); z-index:1; }
+@media(max-width:767px) {
+    .na-desk .na-entity-nav { gap:2px 8px; margin-bottom:18px; }
+    .na-desk .na-entity-nav a { font-size:13px; padding:8px 5px; }
+    .na-desk .na-entity-form .box-body { padding:14px; }
+    .na-desk .na-port-tools span { width:100%; }
+}

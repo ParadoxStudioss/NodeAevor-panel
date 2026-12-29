@@ -20,19 +20,7 @@
         <a class="btn btn-primary" href="{{ route('nodeaevor.staff.monitoring.detail', $node->id) }}">Open node inspector</a>
     </div>
 @endif
-<div class="row">
-    <div class="col-xs-12">
-        <div class="nav-tabs-custom nav-tabs-floating">
-            <ul class="nav nav-tabs">
-                <li class="active"><a href="{{ route('admin.nodes.view', $node->id) }}">About</a></li>
-                <li><a href="{{ route('admin.nodes.view.settings', $node->id) }}">Settings</a></li>
-                <li><a href="{{ route('admin.nodes.view.configuration', $node->id) }}">Configuration</a></li>
-                <li><a href="{{ route('admin.nodes.view.allocation', $node->id) }}">Allocation</a></li>
-                <li><a href="{{ route('admin.nodes.view.servers', $node->id) }}">Servers</a></li>
-            </ul>
-        </div>
-    </div>
-</div>
+@include('admin.nodes.partials.navigation')
 <div class="row">
     <div class="col-sm-8">
         <div class="row">
@@ -41,7 +29,7 @@
                     <div class="box-header with-border">
                         <h3 class="box-title">Host information</h3>
                     </div>
-                    <div class="box-body table-responsive no-padding">
+                    <div class="box-body table-responsive no-padding na-host-table">
                         <table class="table table-hover">
                             <tr>
                                 <td>Daemon Version</td>
@@ -84,7 +72,7 @@
                         <form action="{{ route('admin.nodes.view.delete', $node->id) }}" method="POST">
                             {!! csrf_field() !!}
                             {!! method_field('DELETE') !!}
-                            <button type="submit" class="btn btn-danger btn-sm pull-right" {{ ($node->servers_count < 1) ?: 'disabled' }}>Yes, Delete This Node</button>
+                            <button type="submit" class="btn btn-danger btn-sm pull-right" {{ ($node->servers_count < 1) ?: 'disabled' }}>Delete node</button>
                         </form>
                     </div>
                 </div>

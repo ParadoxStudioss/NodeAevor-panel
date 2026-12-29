@@ -5,7 +5,7 @@
 @endsection
 
 @section('content-header')
-    <h1>New Node<small>Create a new local or remote node for servers to be installed to.</small></h1>
+    <h1>New node<small>Create a new local or remote node for servers to be installed to.</small></h1>
     <ol class="breadcrumb">
         <li><a href="{{ route('admin.index') }}">Admin</a></li>
         <li><a href="{{ route('admin.nodes') }}">Nodes</a></li>
@@ -14,12 +14,13 @@
 @endsection
 
 @section('content')
-<form action="{{ route('admin.nodes.new') }}" method="POST">
+<link rel="stylesheet" href="/nodeaevor/entities.css?v=1">
+<form class="na-entity-form" action="{{ route('admin.nodes.new') }}" method="POST">
     <div class="row">
         <div class="col-sm-6">
             <div class="box box-primary">
                 <div class="box-header with-border">
-                    <h3 class="box-title">Basic Details</h3>
+                    <h3 class="box-title">Identity and connection</h3>
                 </div>
                 <div class="box-body">
                     <div class="form-group">
@@ -60,15 +61,15 @@
                         <p class="text-muted small">Please enter domain name (e.g <code>node.example.com</code>) to be used for connecting to the daemon. An IP address may be used <em>only</em> if you are not using SSL for this node.</p>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Communicate Over SSL</label>
+                        <label class="form-label">Connection security</label>
                         <div>
                             <div class="radio radio-success radio-inline">
                                 <input type="radio" id="pSSLTrue" value="https" name="scheme" checked>
-                                <label for="pSSLTrue"> Use SSL Connection</label>
+                                <label for="pSSLTrue"> HTTPS</label>
                             </div>
                             <div class="radio radio-danger radio-inline">
                                 <input type="radio" id="pSSLFalse" value="http" name="scheme" @if(request()->isSecure()) disabled @endif>
-                                <label for="pSSLFalse"> Use HTTP Connection</label>
+                                <label for="pSSLFalse"> HTTP</label>
                             </div>
                         </div>
                         @if(request()->isSecure())
@@ -78,15 +79,15 @@
                         @endif
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Behind Proxy</label>
+                        <label class="form-label">Behind a proxy</label>
                         <div>
                             <div class="radio radio-success radio-inline">
                                 <input type="radio" id="pProxyFalse" value="0" name="behind_proxy" checked>
-                                <label for="pProxyFalse"> Not Behind Proxy </label>
+                                <label for="pProxyFalse"> Direct connection </label>
                             </div>
                             <div class="radio radio-info radio-inline">
                                 <input type="radio" id="pProxyTrue" value="1" name="behind_proxy">
-                                <label for="pProxyTrue"> Behind Proxy </label>
+                                <label for="pProxyTrue"> Behind a proxy </label>
                             </div>
                         </div>
                         <p class="text-muted small">If you are running the daemon behind a proxy such as Cloudflare, select this to have the daemon skip looking for certificates on boot.</p>
@@ -159,7 +160,7 @@
                 </div>
                 <div class="box-footer">
                     {!! csrf_field() !!}
-                    <button type="submit" class="btn btn-success pull-right">Create Node</button>
+                    <button type="submit" class="btn btn-success pull-right">Create node</button>
                 </div>
             </div>
         </div>
