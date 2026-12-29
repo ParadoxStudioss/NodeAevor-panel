@@ -5,66 +5,51 @@
 @endsection
 
 @section('content-header')
-    <h1>Application API<small>Control access credentials for managing this Panel via the API.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li class="active">Application API</li>
-    </ol>
+    <h1>Application API<small>Manage credentials for applications that access the panel.</small></h1>
+    <a href="{{ route('admin.api.new') }}" class="btn btn-primary">Create API key</a>
 @endsection
 
 @section('content')
-    <div class="row">
-        <div class="col-xs-12">
-            <div class="box box-primary">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Credentials List</h3>
-                    <div class="box-tools">
-                        <a href="{{ route('admin.api.new') }}" class="btn btn-sm btn-primary">Create New</a>
-                    </div>
-                </div>
-                <div class="box-body table-responsive no-padding">
-                    <table class="table table-hover">
-                        <tr>
-                            <th>Key</th>
-                            <th>Memo</th>
-                            <th>Last Used</th>
-                            <th>Created</th>
-                            <th>Created by</th>
-                            <th></th>
-                        </tr>
-                        @foreach($keys as $key)
-                            <tr>
-                                <td><code>
-                                    @if (Auth::user()->is($key->user))
-                                        {{ $key->identifier . decrypt($key->token) }}
-                                    @else
-                                        {{ $key->identifier . '****' }}
-                                    @endif
-                                </code></td>
-                                <td>{{ $key->memo }}</td>
-                                <td>
-                                    @if(!is_null($key->last_used_at))
-                                        @datetimeHuman($key->last_used_at)
-                                    @else
-                                        &mdash;
-                                    @endif
-                                </td>
-                                <td>@datetimeHuman($key->created_at)</td>
-                                <td>
-                                    <a href="{{ route('admin.users.view', $key->user->id) }}">{{ $key->user->username }}</a>
-                                </td>
-                                <td>
-                                    <a href="#" data-action="revoke-key" data-attr="{{ $key->identifier }}">
-                                        <i class="fa fa-trash-o text-danger"></i>
-                                    </a>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
+<link rel="stylesheet" href="/nodeaevor/access.css?v=1">
+<p id="na-keys-empty" class="na-directory-empty" @if($keys->isNotEmpty()) hidden @endif>No application keys.</p>
+@if($keys->isNotEmpty())
+<div class="na-directory" id="na-keys">
+    <table class="table" role="table" aria-label="Application keys">
+        <thead role="rowgroup">
+            <tr role="row">@foreach(['Description', 'Key', 'Last used', 'Created', 'Creator', 'Access'] as $label)<th scope="col" role="columnheader">{{ $label }}</th>@endforeach</tr>
+        </thead>
+        <tbody role="rowgroup">
+        @foreach($keys as $key)
+            <tr role="row">
+                <td role="cell">{{ $key->memo }}</td>
+                <td role="cell" data-label="Key">
+                    @if(Auth::user()->is($key->user))
+                        <details>
+                            <summary>Key {{ $key->identifier }}</summary>
+                            <code>{{ $key->identifier . decrypt($key->token) }}</code>
+                        </details>
+                    @else
+                        <code>{{ $key->identifier }}****</code>
+                    @endif
+                </td>
+                <td role="cell" data-label="Last used">
+                    @if($key->last_used_at)
+                        @datetimeHuman($key->last_used_at)
+                    @else
+                        Never
+                    @endif
+                </td>
+                <td role="cell" data-label="Created">@datetimeHuman($key->created_at)</td>
+                <td role="cell" data-label="Creator"><a href="{{ route('admin.users.view', $key->user->id) }}">{{ $key->user->username }}</a></td>
+                <td role="cell" data-label="Access">
+                    <button type="button" class="btn btn-danger btn-sm" data-action="revoke-key" data-attr="{{ $key->identifier }}" aria-label="Revoke {{ $key->memo }}">Revoke</button>
+                </td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+</div>
+@endif
 @endsection
 
 @section('footer-scripts')
@@ -97,9 +82,12 @@
                             title: '',
                             text: 'API Key has been revoked.'
                         });
-                        self.parent().parent().slideUp();
-                    }).fail(function (jqXHR) {
-                        console.error(jqXHR);
+                        self.closest('tr').remove();
+                        if (!$('#na-keys tbody tr').length) {
+                            $('#na-keys').remove();
+                            $('#na-keys-empty').prop('hidden', false);
+                        }
+                    }).fail(function () {
                         swal({
                             type: 'error',
                             title: 'Whoops!',

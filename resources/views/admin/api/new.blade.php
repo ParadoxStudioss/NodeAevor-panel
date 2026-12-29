@@ -5,124 +5,71 @@
 @endsection
 
 @section('content-header')
-    <h1>Application API<small>Create a new application API key.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.api.index') }}">Application API</a></li>
-        <li class="active">New Credentials</li>
-    </ol>
+    <h1>Create API key<small>Grant only the access this application needs.</small></h1>
+    <a href="{{ route('admin.api.index') }}" class="btn btn-default">Back to keys</a>
 @endsection
 
 @section('content')
-    <div class="row">
-        <form method="POST" action="{{ route('admin.api.new') }}">
-            <div class="col-sm-8 col-xs-12">
-                <div class="box box-primary">
-                    <div class="box-header with-border">
-                        <h3 class="box-title">Select Permissions</h3>
-                        <div class="box-tools">
-                            <div class="btn-group">
-                                <button type="button" class="btn btn-sm btn-default" id="btn-bulk-read">Read All</button>
-                                <button type="button" class="btn btn-sm btn-default" id="btn-bulk-rw">Read &amp; Write All</button>
-                                <button type="button" class="btn btn-sm btn-default" id="btn-bulk-none">None All</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="box-body table-responsive no-padding">
-                        <table class="table table-hover" style="min-width: 650px;">
-                            @foreach($resources as $resource)
-                                <tr>
-                                    <td class="strong" style="vertical-align: middle; padding-left: 15px;">
-                                        {{ str_replace('_', ' ', title_case($resource)) }}
-                                    </td>
-                                    
-                                    <td class="text-center" style="vertical-align: middle;">
-                                        <div class="radio radio-primary" style="margin: 0;">
-                                            <input type="radio" id="r_{{ $resource }}" name="r_{{ $resource }}" value="{{ $permissions['r'] }}">
-                                            <label for="r_{{ $resource }}">Read</label>
-                                        </div>
-                                    </td>
-                                    
-                                    <td class="text-center" style="vertical-align: middle;">
-                                        <div class="radio radio-primary" style="margin: 0;">
-                                            <input type="radio" id="rw_{{ $resource }}" name="r_{{ $resource }}" value="{{ $permissions['rw'] }}">
-                                            <label for="rw_{{ $resource }}">Read &amp; Write</label>
-                                        </div>
-                                    </td>
-                                    
-                                    <td class="text-center" style="vertical-align: middle;">
-                                        <div class="radio" style="margin: 0;">
-                                            <input type="radio" id="n_{{ $resource }}" name="r_{{ $resource }}" value="{{ $permissions['n'] }}" checked>
-                                            <label for="n_{{ $resource }}">None</label>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </table>
-                    </div>
-                </div>
+<link rel="stylesheet" href="/nodeaevor/access.css?v=1">
+<form id="na-key-form" method="POST" action="{{ route('admin.api.new') }}">
+    @csrf
+    <section class="na-scope-list" aria-labelledby="scope-heading">
+        <div class="na-scope-head">
+            <h2 id="scope-heading">Permissions</h2>
+            <div role="group" aria-label="Apply to all resources">
+                <button type="button" class="btn btn-default btn-sm" data-bulk="r">Read all</button>
+                <button type="button" class="btn btn-default btn-sm" data-bulk="rw">Read and write all</button>
+                <button type="button" class="btn btn-default btn-sm" data-bulk="n">Clear access</button>
             </div>
-            <div class="col-sm-4 col-xs-12">
-                <div class="box box-primary">
-                    <div class="box-body">
-                        <div class="form-group">
-                            <label class="control-label" for="memoField">Description <span class="field-required"></span></label>
-                            <input id="memoField" type="text" name="memo" class="form-control">
-                        </div>
-                        <p class="text-muted">Once you have assigned permissions and created this set of credentials you will be unable to come back and edit it. If you need to make changes down the road you will need to create a new set of credentials.</p>
-                    </div>
-                    <div class="box-footer">
-                        {{ csrf_field() }}
-                        <button type="submit" class="btn btn-success btn-sm pull-right">Create Credentials</button>
-                    </div>
-                </div>
-            </div>
-        </form>
-    </div>
+        </div>
+        @foreach($resources as $resource)
+            <fieldset class="na-scope">
+                <legend>{{ str_replace('_', ' ', title_case($resource)) }}</legend>
+                @foreach(['n'=>'None', 'r'=>'Read', 'rw'=>'Read and write'] as $level=>$label)
+                    <label>
+                        <input type="radio" name="r_{{ $resource }}" data-level="{{ $level }}" value="{{ $permissions[$level] }}" @checked($level === 'n')>
+                        {{ $label }}
+                    </label>
+                @endforeach
+            </fieldset>
+        @endforeach
+    </section>
+    <section class="na-key-review" aria-label="Review permissions">
+        <label for="memoField">Description</label>
+        <input id="memoField" type="text" name="memo" class="form-control" required>
+        <p class="text-muted">Permissions are fixed when you create a key. To change access, replace the key and revoke the old one.</p>
+        <p role="status" id="na-scope-total"></p>
+        <button type="submit" class="btn btn-primary">Create API key</button>
+    </section>
+</form>
 @endsection
-
 
 @section('footer-scripts')
     @parent
     <script>
-        $(document).ready(function() {
-            
-            function setButtonActive(activeButton) {
-                $('#btn-bulk-read, #btn-bulk-rw, #btn-bulk-none')
-                    .removeClass('btn-primary')
-                    .addClass('btn-default');
-                $(activeButton)
-                    .removeClass('btn-default')
-                    .addClass('btn-primary');
+        (() => {
+            const form = document.getElementById('na-key-form');
+            const presets = form.querySelectorAll('[data-bulk]');
+            function review() {
+                const choices = [...form.querySelectorAll('[data-level]:checked')];
+                const count = level => choices.filter(input => input.dataset.level === level).length;
+                for (const preset of presets) {
+                    preset.setAttribute('aria-pressed', String(choices.length > 0 && count(preset.dataset.bulk) === choices.length));
+                }
+                document.getElementById('na-scope-total').textContent =
+                    count('r') + ' read only · ' + count('rw') + ' read and write · ' + count('n') + ' excluded';
             }
-
-            
-            setButtonActive('#btn-bulk-none');
-
-            $('#btn-bulk-read').click(function(e) {
-                e.preventDefault();
-                $('input[id^="r_"]').prop('checked', true);
-                setButtonActive(this); 
-            });
-
-            $('#btn-bulk-rw').click(function(e) {
-                e.preventDefault();
-                $('input[id^="rw_"]').prop('checked', true);
-                setButtonActive(this); 
-            });
-
-            $('#btn-bulk-none').click(function(e) {
-                e.preventDefault();
-                $('input[id^="n_"]').prop('checked', true);
-                setButtonActive(this); 
-            });
-            
-            
-            $('input[type="radio"]').change(function() {
-                $('#btn-bulk-read, #btn-bulk-rw, #btn-bulk-none')
-                    .removeClass('btn-primary')
-                    .addClass('btn-default');
-            });
-        });
+            for (const preset of presets) {
+                preset.addEventListener('click', () => {
+                    for (const input of form.querySelectorAll('[data-level]')) {
+                        if (input.dataset.level === preset.dataset.bulk) input.checked = true;
+                    }
+                    review();
+                });
+            }
+            form.addEventListener('change', review);
+            window.addEventListener('pageshow', review);
+            review();
+        })();
     </script>
 @endsection
