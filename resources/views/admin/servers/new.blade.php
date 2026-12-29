@@ -5,7 +5,7 @@
 @endsection
 
 @section('content-header')
-    <h1>Create Server<small>Assign a node, network ports and a runtime.</small></h1>
+    <h1>Create server<small>Choose the owner, allocation and runtime. Review the installation before creating the server.</small></h1>
     <ol class="breadcrumb">
         <li><a href="{{ route('admin.index') }}">Admin</a></li>
         <li><a href="{{ route('admin.servers') }}">Servers</a></li>
@@ -14,45 +14,54 @@
 @endsection
 
 @section('content')
+<link rel="stylesheet" href="/nodeaevor/provision.css?v=1">
 <form id="na-provision-form" data-validation-errors="{{ $errors->any() ? 'true' : 'false' }}" action="{{ route('admin.servers.new') }}" method="POST">
-    <div id="na-provision-nav" hidden class="box box-solid"><div class="box-body"><p id="na-provision-step" role="status" aria-live="polite"></p><button id="na-provision-back" type="button" class="btn btn-default">Back</button> <button id="na-provision-next" type="button" class="btn btn-primary">Next</button> <button id="na-provision-all" type="button" class="btn btn-default">Show all fields</button></div></div>
+    <div id="na-provision-nav" hidden>
+        <nav aria-label="Server creation steps"><ol id="na-provision-steps"></ol></nav>
+        <div class="na-provision-controls">
+            <p id="na-provision-step" role="status" aria-live="polite"></p>
+            <button id="na-provision-all" type="button" class="btn btn-default">Show all fields</button>
+            <button id="na-provision-back" type="button" class="btn btn-default">Back</button>
+            <button id="na-provision-next" type="button" class="btn btn-primary">Next</button>
+        </div>
+    </div>
     <div class="row">
         <div class="col-xs-12">
             <div class="box">
                 <div class="box-header with-border">
-                    <h3 class="box-title">Core Details</h3>
+                    <h3 class="box-title">Server details</h3>
                 </div>
 
                 <div class="box-body row">
                     <div class="col-md-6">
                         <div class="form-group">
-                            <label for="pName">Server Name</label>
-                            <input type="text" class="form-control" id="pName" name="name" value="{{ old('name') }}" placeholder="Server Name">
-                            <p class="small text-muted no-margin">Character limits: <code>a-z A-Z 0-9 _ - .</code> and <code>[Space]</code>.</p>
+                            <label for="pName">Server name</label>
+                            <input type="text" class="form-control" id="pName" name="name" value="{{ old('name') }}" placeholder="Server name">
+                            <p class="small text-muted no-margin">Use letters, numbers, spaces, underscores, periods or hyphens.</p>
                         </div>
 
                         <div class="form-group">
-                            <label for="pUserId">Server Owner</label>
+                            <label for="pUserId">Server owner</label>
                             <select id="pUserId" name="owner_id" class="form-control" data-search-url="{{ route('admin.users.json') }}">
                                 @if($selectedOwner)
                                     <option value="{{ $selectedOwner->id }}" selected>{{ $selectedOwner->email }}</option>
                                 @endif
                             </select>
-                            <p class="small text-muted no-margin">Email address of the Server Owner.</p>
+                            <p class="small text-muted no-margin">Enter at least two characters of the owner’s email.</p>
                         </div>
                     </div>
 
                     <div class="col-md-6">
                         <div class="form-group">
-                            <label for="pDescription" class="control-label">Server Description</label>
+                            <label for="pDescription" class="control-label">Server description</label>
                             <textarea id="pDescription" name="description" rows="3" class="form-control">{{ old('description') }}</textarea>
-                            <p class="text-muted small">A brief description of this server.</p>
+                            <p class="text-muted small">Optional. Visible to users with access to this server.</p>
                         </div>
 
                         <div class="form-group">
                             <div class="checkbox checkbox-primary no-margin-bottom">
                                 <input id="pStartOnCreation" name="start_on_completion" value="1" type="checkbox" {{ \Pterodactyl\Helpers\Utilities::checked('start_on_completion', 1) }} />
-                                <label for="pStartOnCreation" class="strong">Start Server when Installed</label>
+                                <label for="pStartOnCreation" class="strong">Start after installation</label>
                             </div>
                         </div>
                     </div>
@@ -65,7 +74,7 @@
         <div class="col-xs-12">
             <div class="box">
                 <div class="box-header with-border">
-                    <h3 class="box-title">Allocation Management</h3>
+                    <h3 class="box-title">Network allocation</h3>
                 </div>
 
                 <div class="box-body row">
@@ -88,13 +97,13 @@
                     </div>
 
                     <div class="form-group col-sm-4">
-                        <label for="pAllocation">Default Allocation</label>
-                        <select id="pAllocation" name="allocation_id" class="form-control"></select>
+                        <label for="pAllocation">Primary allocation</label>
+                        <select id="pAllocation" aria-describedby="na-allocation-status" name="allocation_id" class="form-control"></select>
                         <p id="na-allocation-status" class="small text-muted no-margin" role="status">The primary address and port for this server.</p>
                     </div>
 
                     <div class="form-group col-sm-4">
-                        <label for="pAllocationAdditional">Additional Allocation(s)</label>
+                        <label for="pAllocationAdditional">Additional allocations</label>
                         <select id="pAllocationAdditional" name="allocation_additional[]" class="form-control" multiple></select>
                         <p class="small text-muted no-margin">Additional allocations to assign to this server on creation.</p>
                     </div>
@@ -107,7 +116,7 @@
         <div class="col-xs-12">
             <div class="box">
                 <div class="box-header with-border">
-                    <h3 class="box-title">Application Feature Limits</h3>
+                    <h3 class="box-title">Feature limits</h3>
                 </div>
 
                 <div class="box-body row">
@@ -140,7 +149,7 @@
         <div class="col-xs-12">
             <div class="box">
                 <div class="box-header with-border">
-                    <h3 class="box-title">Resource Management</h3>
+                    <h3 class="box-title">Compute and storage</h3>
                 </div>
 
                 <div class="box-body row">
@@ -228,7 +237,7 @@
         <div class="col-md-6">
             <div class="box">
                 <div class="box-header with-border">
-                    <h3 class="box-title">Nest Configuration</h3>
+                    <h3 class="box-title">Nest and egg</h3>
                 </div>
 
                 <div class="box-body row">
@@ -253,7 +262,7 @@
                     <div class="form-group col-xs-12">
                         <div class="checkbox checkbox-primary no-margin-bottom">
                             <input type="checkbox" id="pSkipScripting" name="skip_scripts" value="1" {{ \Pterodactyl\Helpers\Utilities::checked('skip_scripts', 0) }} />
-                            <label for="pSkipScripting" class="strong">Skip Egg Install Script</label>
+                            <label for="pSkipScripting" class="strong">Skip the egg install script</label>
                         </div>
 
                         <p class="small text-muted no-margin">If the selected Egg has an install script attached to it, the script will run during the install. If you would like to skip this step, check this box.</p>
@@ -265,14 +274,14 @@
         <div class="col-md-6">
             <div class="box">
                 <div class="box-header with-border">
-                    <h3 class="box-title">Docker Configuration</h3>
+                    <h3 class="box-title">Container</h3>
                 </div>
 
                 <div class="box-body row">
                     <div class="form-group col-xs-12">
                         <label for="pDefaultContainer">Docker Image</label>
                         <select id="pDefaultContainer" name="image" class="form-control"></select>
-                        <input id="pDefaultContainerCustom" name="custom_image" value="{{ old('custom_image') }}" class="form-control" placeholder="Or enter a custom image..." style="margin-top:1rem"/>
+                        <input aria-label="Custom Docker image" id="pDefaultContainerCustom" name="custom_image" value="{{ old('custom_image') }}" class="form-control" placeholder="Or enter a custom image..." style="margin-top:1rem"/>
                         <p class="small text-muted no-margin">This is the default Docker image that will be used to run this server. Select an image from the dropdown above, or enter a custom image in the text field above.</p>
                     </div>
                 </div>
@@ -284,7 +293,7 @@
         <div class="col-md-12">
             <div class="box">
                 <div class="box-header with-border">
-                    <h3 class="box-title">Startup Configuration</h3>
+                    <h3 class="box-title">Startup command</h3>
                 </div>
 
                 <div class="box-body row">
@@ -296,15 +305,15 @@
                 </div>
 
                 <div class="box-header with-border" style="margin-top:-10px;">
-                    <h3 class="box-title">Service Variables</h3>
+                    <h3 class="box-title">Service variables</h3>
                 </div>
 
                 <div class="box-body row" id="appendVariablesTo"></div>
 
                 <div class="box-footer">
-                    <div class="well" id="na-provision-review"><h3>Review provisioning</h3><div id="na-provision-summary" aria-live="polite"></div><p>Review the selected egg, image, startup, resource limits and install-script behavior. Allocation availability is rechecked at creation. Creating a server can consume node resources and run privileged installation code.</p><label><input id="na-provision-confirm" type="checkbox" name="reviewed_provisioning" value="1" required> I reviewed these settings and authorize provisioning.</label></div>
+                    <div class="well" id="na-provision-review"><h3>Review provisioning</h3><div id="na-provision-summary"></div><p>Check the startup command and variables above. Creating this server reserves node resources and can run privileged installation code. The panel rechecks port availability on submission.</p><label><input id="na-provision-confirm" type="checkbox" name="reviewed_provisioning" value="1" required> I reviewed these settings and authorize provisioning.</label></div>
                     {!! csrf_field() !!}
-                    <input type="submit" class="btn btn-success pull-right" value="Create Server" />
+                    <input type="submit" class="btn btn-primary pull-right" value="Create server" />
                 </div>
             </div>
         </div>
@@ -314,7 +323,7 @@
 
 @section('footer-scripts')
     @parent
-    <script defer src="/nodeaevor/provision-wizard.js?v=2"></script>
+    <script defer src="/nodeaevor/provision-wizard.js?v=3"></script>
     @php
         $provisioningInput = request()->session()->getOldInput();
         $provisioningFields = \Illuminate\Support\Arr::only($provisioningInput, [
