@@ -72,7 +72,7 @@ const ServerConsoleContainer = () => {
             <div className='na-console-layout'>
                 <section className='na-console-main' aria-label='Server terminal'>
                     <Spinner.Suspense>
-                        <Console />
+                        <Console acceptsCommands={runtime.acceptsCommands} />
                     </Spinner.Suspense>
                 </section>
                 <aside className='na-console-instruments' aria-label='Resource readings'>
@@ -81,9 +81,17 @@ const ServerConsoleContainer = () => {
                 </aside>
             </div>
             <section aria-label='Resource history' className='na-console-graphs'>
-                <Spinner.Suspense>
-                    <StatGraphs />
-                </Spinner.Suspense>
+                {runtime.acceptsCommands ? (
+                    <Spinner.Suspense>
+                        <StatGraphs />
+                    </Spinner.Suspense>
+                ) : (
+                    <p className='na-graph-notice'>
+                        {runtime.state === 'offline'
+                            ? 'Start the server to see CPU, memory and network history.'
+                            : 'Waiting for live resource data.'}
+                    </p>
+                )}
             </section>
             <ConsoleSnapshots />
             <Features enabled={eggFeatures} />

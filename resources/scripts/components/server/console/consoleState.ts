@@ -15,6 +15,7 @@ export function consoleState({ connected, status, maintenance, installing, trans
         state,
         label:
             state === 'connecting' ? 'Awaiting server status' : state === 'disconnected' ? 'Status unavailable' : state,
+        acceptsCommands: state === 'running' || state === 'starting',
         showPower: connected && !restriction && !!power,
     };
 }

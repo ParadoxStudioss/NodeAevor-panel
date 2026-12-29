@@ -59,10 +59,10 @@
 .na-console-surface {
     position: relative;
     overflow: hidden;
-    border: 1px solid #293950;
+    border: 1px solid #30363b;
     border-radius: 12px;
-    background: #0a101d;
-    color: #dce8f9;
+    background: #0e1012;
+    color: #edf1f3;
     box-shadow: 0 22px 48px -34px #050810;
     animation-delay: .04s;
 }
@@ -74,22 +74,22 @@
     align-items: center;
     gap: 10px;
     padding: 8px 11px;
-    border-bottom: 1px solid #293950;
-    background: #131f2e;
+    border-bottom: 1px solid #30363b;
+    background: #16191c;
 }
-.na-console-switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: #0a1221; }
+.na-console-switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: #0e1012; }
 .na-console-switch button, .na-console-tool, .na-console-logs button, .na-console-presets button {
     min-height: 34px;
     padding: 5px 10px;
     border: 1px solid transparent;
     border-radius: 7px;
     font-size: 12px;
-    color: #aec1db;
+    color: #a9b6be;
     transition: background .2s, border-color .2s, color .2s, transform .2s;
 }
-.na-console-tool { border-color: #293950; margin-left: auto; }
-.na-console-switch button[aria-pressed="true"], .na-console-logs button[aria-pressed="true"] { border-color: #45618d; color: #f0f6ff; background: #203453; }
-.na-console-switch button:hover, .na-console-tool:hover, .na-console-logs button:not(:disabled):hover, .na-console-presets button:hover { color: #fff; background: #223756; transform: translateY(-1px); }
+.na-console-tool { border-color: #30363b; margin-left: auto; }
+.na-console-switch button[aria-pressed="true"], .na-console-logs button[aria-pressed="true"] { border-color: #40685f; color: #d7fff6; background: #1e3834; }
+.na-console-switch button:hover, .na-console-tool:hover, .na-console-logs button:not(:disabled):hover, .na-console-presets button:hover { color: #fff; background: #283538; transform: translateY(-1px); }
 .na-console-status {
     --na-console-state: #aab9cf;
     display: inline-flex;
@@ -102,12 +102,12 @@
     font-size: 12px;
     text-transform: capitalize;
 }
-.na-console-surface .na-console-status { border-color: #2a3952; color: #dce8f9; }
+.na-console-surface .na-console-status { border-color: #30363b; color: #edf1f3; }
 .na-console-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--na-console-state); box-shadow: 0 0 0 3px color-mix(in srgb, var(--na-console-state) 16%, transparent); transition: background .25s, box-shadow .25s; }
 .na-console-status[data-state="connected"], .na-console-status[data-state="running"] { --na-console-state: #54deaa; }
 .na-console-status:is([data-state="maintenance"], [data-state="installing"], [data-state="transferring"], [data-state="starting"]), .na-console-status[data-state="stopping"] { --na-console-state: #f9cb73; }
 .na-console-status[data-state="offline"], .na-console-status[data-state="disconnected"] { --na-console-state: #f396a4; }
-.na-console-surface .na-console-terminal { min-height: 250px; height: clamp(330px, 48vh, 630px); flex: none; padding: 12px; background: #0a101d; }
+.na-console-surface .na-console-terminal { min-height: 250px; height: clamp(330px, 48vh, 630px); flex: none; padding: 12px; background: #0e1012; }
 .na-console-surface:fullscreen .na-console-terminal { height: calc(100dvh - 146px); }
 .na-console-aside { align-content: start; gap: 7px; }
 .na-console-stat { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 9px 11px; box-shadow: none; }
@@ -116,22 +116,22 @@
 .na-console-stat .bg-gray-700 { background-color: var(--elevated); }
 .na-console-stat .bg-gray-700 svg { color: var(--info); }
 .na-console-logs { padding: 16px; animation: na-rise .25s ease both; }
-.na-console-log-output { max-height: 28rem; margin-top: 12px; padding: 12px; border-radius: 10px; background: #060c16; color: #dce8f9; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-.na-console-presets, .na-console-command { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #131f2e; border-top: 1px solid #293950; }
+.na-console-log-output { max-height: 28rem; margin-top: 12px; padding: 12px; border-radius: 10px; background: #0e1012; color: #edf1f3; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.na-console-presets, .na-console-command { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #16191c; border-top: 1px solid #30363b; }
 .na-console-presets { flex-wrap: wrap; }
 .na-console-presets .na-console-tool { margin-left: 0; }
 .na-console-surface .na-console-command input {
-    min-height: 44px; border-radius: 7px; border: 1px solid #344760;
-    color: #edf4fe; background: #0b1420; padding-inline: 40px 12px;
+    min-height: 44px; border-radius: 7px; border: 1px solid #41494e;
+    color: #edf1f3; background: #101214; padding-inline: 40px 12px;
 }
-.na-console-surface .na-console-command input:focus { border-color: #91c3fc; }
-.na-console-surface :is(button, input, pre):focus-visible { outline: 2px solid #91c3fc; outline-offset: 2px; }
+.na-console-surface .na-console-command input:focus { border-color: #7ddac9; }
+.na-console-surface :is(button, input, pre):focus-visible { outline: 2px solid #7ddac9; outline-offset: 2px; }
 .na-console-surface .na-console-presets { max-height: 112px; overflow-y: auto; }
 .na-console-presets > span { max-width: 100%; overflow-wrap: anywhere; }
 .na-console-presets > span button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .na-console-surface .na-console-toolbar .na-console-status { font-size: 12px; border: none; }
-.na-console-command .na-console-send { min-height: 44px; background: #91bde8; color: #0b1827; }
-.na-console-command .na-console-send:not(:disabled):hover { background: #b5d6f7; color: #0b1827; }
+.na-console-command .na-console-send { min-height: 44px; background: #7ddac9; color: #0c211e; }
+.na-console-command .na-console-send:not(:disabled):hover { background: #b5d6f7; color: #0c211e; }
 .na-console-send { min-height: 40px; padding-inline: 12px; border-radius: 8px; color: #fff; background: #315b9f; font-weight: 650; transition: background .2s, transform .2s; }
 .na-console-send:not(:disabled):hover { background: #4270b8; transform: translateY(-1px); }
 .na-console-send:disabled { opacity: .55; cursor: not-allowed; }
@@ -159,3 +159,21 @@
     .na-console-hero, .na-console-surface, .na-console-aside, .na-console-graphs > *, .na-console-logs { animation: none; }
 }
 html[data-na-motion="off"] :is(.na-console-hero, .na-console-surface, .na-console-aside, .na-console-graphs > *, .na-console-logs) { animation: none; }
+
+.na-console-surface .na-console-logs :is(input,select) {
+    color: #edf1f3; background: #16191c; border: 1px solid #41494e;
+    padding: 7px 10px; border-radius: 6px; max-width: 100%;
+}
+.na-console-surface .na-console-logs button:disabled,
+.na-console-surface .na-console-command button:disabled { opacity: .55; cursor: not-allowed; }
+.na-console-surface .na-console-command input { font: 14px/1.5 var(--na-mono); }
+.na-console-command .na-console-send:enabled:hover { background: #92e6d5; }
+.na-console-graphs .na-graph-notice {
+    border-top: 1px solid var(--border); color: var(--muted); padding-block: 16px; font-size: 14px;
+}
+.na-client .na-console-graphs > div {
+    color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: none;
+}
+.na-client .na-console-graphs h3 { font: 600 15px/1.5 var(--na-sans); }
+.na-client .na-console-surface .na-console-logs { overflow-wrap: anywhere; min-width: 0; }
+.na-console-surface .na-console-logs label { min-width: 0; max-width: 100%; }

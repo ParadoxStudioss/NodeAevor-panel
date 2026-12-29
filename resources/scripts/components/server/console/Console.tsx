@@ -31,7 +31,7 @@ import {
 } from '@/nodeaevor/consoleBuffer';
 
 const theme = {
-    background: '#0a101d',
+    background: '#0e1012',
     cursor: 'transparent',
     black: th`colors.black`.toString(),
     red: '#E54B4B',
@@ -56,13 +56,13 @@ const terminalProps: ITerminalOptions = {
     disableStdin: true,
     cursorStyle: 'underline',
     allowTransparency: true,
-    fontSize: 12,
-    fontFamily: th('fontFamily.mono'),
+    fontSize: 13,
+    fontFamily: '"Cascadia Mono", Consolas, monospace',
     rows: 24,
     theme: theme,
 };
 
-export default () => {
+export default ({ acceptsCommands }: { acceptsCommands: boolean }) => {
     const TERMINAL_PRELUDE = '\u001b[1m\u001b[33m[NodeAevor] \u001b[0m';
     const ref = useRef<HTMLDivElement>(null);
     const terminal = useMemo(() => new Terminal({ ...terminalProps }), []);
@@ -91,6 +91,12 @@ export default () => {
     const [view, setView] = useState<'terminal' | 'logs'>('terminal');
     const [paused, setPaused] = useState(false);
     const [presets, setPresets] = useState<string[]>([]);
+    const [fullscreen, setFullscreen] = useState(false);
+    useEffect(() => {
+        const update = () => setFullscreen(!!container.current && document.fullscreenElement === container.current);
+        document.addEventListener('fullscreenchange', update);
+        return () => document.removeEventListener('fullscreenchange', update);
+    }, []);
     const [fullscreenError, setFullscreenError] = useState('');
     const [showExportWarning, setShowExportWarning] = useState(false);
     // Secondary log viewer holds only the most recent bounded, masked lines in memory.
@@ -202,7 +208,7 @@ export default () => {
     const sendCommand = (event: React.FormEvent) => {
         event.preventDefault();
         const input = commandInput.current;
-        if (!input || !input.value.trim() || !connected || !instance || !canSendCommands) return;
+        if (!input || !input.value.trim() || !connected || !instance || !canSendCommands || !acceptsCommands) return;
         const command = input.value;
         if (redact(command) === command && command.length <= 512) {
             setHistory((previous) => [command, ...previous].slice(0, 32));
@@ -337,7 +343,7 @@ export default () => {
                         else setFullscreenError('Fullscreen is unavailable.');
                     }}
                 >
-                    Fullscreen
+                    {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
                 </button>
                 {fullscreenError && <span role={'alert'}>{fullscreenError}</span>}
             </div>
@@ -472,7 +478,7 @@ export default () => {
                     <div id={styles.terminal} ref={ref} />
                 </div>
             </div>
-            {canSendCommands && connected && (
+            {canSendCommands && connected && acceptsCommands && (
                 <div className='na-console-presets'>
                     <button
                         type={'button'}
@@ -512,11 +518,11 @@ export default () => {
                             ref={commandInput}
                             className={classNames('peer', styles.command_input)}
                             type='text'
-                            placeholder='Type a command…'
+                            placeholder={acceptsCommands ? 'Type a command…' : 'Commands unavailable'}
                             aria-label='Console command'
                             autoComplete='off'
                             spellCheck={false}
-                            disabled={!instance || !connected}
+                            disabled={!instance || !connected || !acceptsCommands}
                             onKeyDown={handleCommandKeyDown}
                             autoCorrect='off'
                             autoCapitalize='none'
@@ -525,7 +531,11 @@ export default () => {
                             <ChevronDoubleRightIcon className={'w-4 h-4'} />
                         </div>
                     </div>
-                    <button type='submit' className='na-console-send' disabled={!instance || !connected}>
+                    <button
+                        type='submit'
+                        className='na-console-send'
+                        disabled={!instance || !connected || !acceptsCommands}
+                    >
                         Send <kbd>↵</kbd>
                     </button>
                 </form>
