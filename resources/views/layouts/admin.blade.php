@@ -27,7 +27,7 @@
         @include('partials.nodeaevor.head')
         <link rel="stylesheet" href="/nodeaevor/admin.css?v=7">
         <link rel="stylesheet" href="/nodeaevor/admin-surface.css?v=5">
-        <link rel="stylesheet" href="/nodeaevor/administration.css?v=2">
+        <link rel="stylesheet" href="/nodeaevor/administration.css?v=3">
         @if(strtoupper($nodeaevorBrand['accent']) === '#69A8FF' && strtoupper($nodeaevorBrand['canvas']) === '#0E131B')
             <style>html[data-theme="dark"] .na-admin { --accent:#7ddac9; --onAccent:#0c211e; --canvas:#101214; --info:var(--accent); }</style>
         @endif
