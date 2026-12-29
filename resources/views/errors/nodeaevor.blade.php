@@ -8,7 +8,7 @@
         <link rel="stylesheet" href="/nodeaevor/branding/tokens.css?v=4">
         <link rel="stylesheet" href="/nodeaevor/shell.css?v=7">
         <link rel="stylesheet" href="/nodeaevor/surfaces.css?v=2">
-        <script src="/nodeaevor/preferences.js?v=2"></script>
+        <script src="/nodeaevor/preferences.js?v=4"></script>
     </head>
     <body class="na-error">
         <main class="na-work-page">

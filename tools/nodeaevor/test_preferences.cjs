@@ -7,7 +7,11 @@ function fixture(stored = {}, osDark = true, osReduced = false, rejectStorage = 
     const values = new Map(Object.entries(stored)); const callbacks = {}, windowCallbacks = {}, mediaCallbacks = {};
     const root = { dataset: {} };
     const media = { '(prefers-color-scheme: dark)': {matches: osDark}, '(prefers-reduced-motion: reduce)': {matches: osReduced} };
-    class Element { constructor(name) { this.name = name; } closest() { return this; } hasAttribute(name) { return name === this.name; } }
+    class Element { constructor(name) { this.name = name; } closest(selector) {
+        // An ordinary click has no preference control, but the root carries the effective motion state.
+        if (!this.name) return root.dataset.naMotion && selector.split(',').includes('[data-na-motion]') ? new Element('data-na-motion') : null;
+        return this;
+    } hasAttribute(name) { return name === this.name; } }
     const document = { documentElement: root, querySelectorAll: () => [], addEventListener: (n,f) => {callbacks[n] = f;} };
     const window = { matchMedia: (n) => Object.assign(media[n], { addEventListener: (_,f) => {mediaCallbacks[n] = f;} }), addEventListener: (n,f) => {windowCallbacks[n] = f;}, dispatchEvent: () => {} };
     const localStorage = {getItem: k => { if (rejectStorage) throw Error('denied'); return values.get(k) || null; }, setItem: (k,v) => { if (rejectStorage) throw Error('denied'); values.set(k,v); }};
@@ -52,4 +56,14 @@ test('OS changes affect only system mode', () => {
         f.mediaCallbacks[query]();
         assert.equal(f.root.dataset.theme, choice === 'system' ? 'light' : 'dark');
     }
+});
+
+test('ordinary page clicks leave the user motion choice alone', () => {
+    const f = fixture();
+    f.click(null);
+    assert.equal(f.root.dataset.naMotionChoice, 'system');
+    assert.equal(f.values.has('na:appearance:motion:v1'), false);
+    f.click('data-na-motion');
+    f.click(null);
+    assert.equal(f.root.dataset.naMotionChoice, 'off');
 });

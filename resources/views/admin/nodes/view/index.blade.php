@@ -101,7 +101,7 @@
                     @if($node->maintenance_mode)
                     <div class="col-sm-12">
                         <div class="info-box bg-orange">
-                            <span class="info-box-icon"><i class="ion ion-wrench"></i></span>
+                            <span class="info-box-icon"><i class="fa fa-wrench"></i></span>
                             <div class="info-box-content" style="padding: 23px 10px 0;">
                                 <span class="info-box-text">This node is under</span>
                                 <span class="info-box-number">Maintenance</span>
@@ -111,7 +111,7 @@
                     @endif
                     <div class="col-sm-12">
                         <div class="info-box na-node-capacity" data-level="{{ $stats['disk']['css'] }}">
-                            <span class="info-box-icon"><i class="ion ion-ios-folder-outline"></i></span>
+                            <span class="info-box-icon"><i class="fa fa-folder-o"></i></span>
                             <div class="info-box-content" style="padding: 15px 10px 0;">
                                 <span class="info-box-text">Disk Space Allocated</span>
                                 <span class="info-box-number">{{ $stats['disk']['value'] }} / {{ $stats['disk']['max'] }} MiB</span>
@@ -123,7 +123,7 @@
                     </div>
                     <div class="col-sm-12">
                         <div class="info-box na-node-capacity" data-level="{{ $stats['memory']['css'] }}">
-                            <span class="info-box-icon"><i class="ion ion-ios-barcode-outline"></i></span>
+                            <span class="info-box-icon"><i class="fa fa-barcode"></i></span>
                             <div class="info-box-content" style="padding: 15px 10px 0;">
                                 <span class="info-box-text">Memory Allocated</span>
                                 <span class="info-box-number">{{ $stats['memory']['value'] }} / {{ $stats['memory']['max'] }} MiB</span>
@@ -135,7 +135,7 @@
                     </div>
                     <div class="col-sm-12">
                         <div class="info-box na-node-capacity">
-                            <span class="info-box-icon"><i class="ion ion-social-buffer-outline"></i></span>
+                            <span class="info-box-icon"><i class="fa fa-database"></i></span>
                             <div class="info-box-content" style="padding: 23px 10px 0;">
                                 <span class="info-box-text">Total Servers</span>
                                 <span class="info-box-number">{{ $node->servers_count }}</span>

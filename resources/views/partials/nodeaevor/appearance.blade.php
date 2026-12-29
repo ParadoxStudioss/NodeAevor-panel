@@ -3,4 +3,4 @@
 <link rel="stylesheet" href="/nodeaevor/workspace-motion.css?v=2">
 <link rel="stylesheet" href="/nodeaevor/surfaces.css?v=2">
 <link rel="stylesheet" href="/nodeaevor/control-plane.css?v=4">
-<script src="/nodeaevor/preferences.js?v=3"></script>
+<script src="/nodeaevor/preferences.js?v=4"></script>

@@ -19,12 +19,12 @@
         root.dataset.naThemeChoice = theme;
         root.dataset.naMotion = motion === 'off' || reduced.matches ? 'off' : 'on';
         root.dataset.naMotionChoice = motion;
-        document.querySelectorAll('[data-na-theme]').forEach(function (b) { b.setAttribute('aria-label', 'Theme: ' + theme + '. Cycle theme'); b.setAttribute('title', 'Theme: ' + theme); });
-        document.querySelectorAll('[data-na-motion]').forEach(function (b) { b.setAttribute('aria-pressed', String(motion === 'off')); b.setAttribute('title', 'Motion: ' + motion); });
+        document.querySelectorAll('button[data-na-theme]').forEach(function (b) { b.setAttribute('aria-label', 'Theme: ' + theme + '. Cycle theme'); b.setAttribute('title', 'Theme: ' + theme); });
+        document.querySelectorAll('button[data-na-motion]').forEach(function (b) { b.setAttribute('aria-pressed', String(motion === 'off')); b.setAttribute('title', 'Motion: ' + motion); });
         window.dispatchEvent(new Event('nodeaevor:appearance'));
     }
     document.addEventListener('click', function (e) {
-        var target = e.target instanceof Element && e.target.closest('[data-na-theme],[data-na-motion]');
+        var target = e.target instanceof Element && e.target.closest('button[data-na-theme],button[data-na-motion]');
         if (!target) return;
         if (target.hasAttribute('data-na-theme')) { theme = themes[(themes.indexOf(theme) + 1) % themes.length]; write(themeKey, theme); }
         else { motion = motion === 'off' ? 'system' : 'off'; write(motionKey, motion); }
