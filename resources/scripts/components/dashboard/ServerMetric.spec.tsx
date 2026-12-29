@@ -29,3 +29,9 @@ it('formats byte limits without confusing MiB and GiB', () => {
     expect(markup).toContain('512 MiB of 1 GiB');
     expect(markup).toContain('aria-valuenow="50"');
 });
+
+it('uses the warning color only above the fleet threshold', () => {
+    expect(render(85, 100)).toContain('data-alert="false"');
+    expect(render(86, 100)).toContain('data-alert="true"');
+    expect(render(99, 0)).toContain('data-alert="false"');
+});

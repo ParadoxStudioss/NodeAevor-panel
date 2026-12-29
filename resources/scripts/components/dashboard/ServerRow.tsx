@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AdjustmentsIcon, StarIcon } from '@heroicons/react/solid';
+import { RefreshIcon, AdjustmentsIcon, StarIcon } from '@heroicons/react/solid';
 import axios from 'axios';
 import getServer, { Server } from '@/api/server/getServer';
 import getServerResourceUsage, { ServerStats } from '@/api/server/getServerResourceUsage';
@@ -164,12 +164,9 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
                     <Link className='na-row-name' to={`/server/${server.id}`}>
                         {server.name}
                     </Link>
-                    <div className='na-row-meta'>{[server.eggName, group].filter(Boolean).join(' · ')}</div>
-                    {server.node && (
-                        <span className='na-row-node'>
-                            Node <b>{server.node}</b>
-                        </span>
-                    )}
+                    <div className='na-row-meta'>
+                        {[server.eggName, server.node, group].filter(Boolean).join(' · ')}
+                    </div>
                     {allocation && (
                         <span className='na-row-endpoint'>
                             {allocation.alias || ip(allocation.ip)}:{allocation.port}
@@ -197,8 +194,14 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
             </div>
             <div className='na-row-operations'>
                 {stale && available && (
-                    <button type='button' className='na-button' onClick={() => refresh.current()}>
-                        Retry stats
+                    <button
+                        type='button'
+                        className='na-row-icon na-retry'
+                        aria-label={'Retry stats for ' + server.name}
+                        title='Retry statistics'
+                        onClick={() => refresh.current()}
+                    >
+                        <RefreshIcon aria-hidden='true' />
                     </button>
                 )}
                 <div className='na-row-actions'>
@@ -221,7 +224,7 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
                         <AdjustmentsIcon aria-hidden='true' />
                     </button>
                     <Link className='na-button na-manage' to={`/server/${server.id}`}>
-                        Manage <span aria-hidden='true'>↗</span>
+                        Console <span aria-hidden='true'>↗</span>
                     </Link>
                 </div>
             </div>

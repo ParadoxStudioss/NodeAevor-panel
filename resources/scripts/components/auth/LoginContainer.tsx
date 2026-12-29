@@ -142,7 +142,7 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
             })}
         >
             {({ isSubmitting, setSubmitting, submitForm }) => (
-                <LoginFormContainer title={'Login to Continue'} css={tw`w-full flex`}>
+                <LoginFormContainer title={'Sign in'} css={tw`w-full flex`}>
                     <Field
                         type={'text'}
                         label={'Username or Email'}
@@ -168,7 +168,7 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
                             isLoading={isSubmitting}
                             disabled={isSubmitting || passkeyBusy || identityBusy}
                         >
-                            Login
+                            Sign in
                         </Button>
                     </div>
                     {passkeys && (

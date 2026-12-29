@@ -36,12 +36,30 @@ export const useBrand = (): PublicBrand => {
     );
 };
 
+export const BrandSymbol = () => {
+    const brand = useBrand();
+    const symbol = (url: string, theme: string) =>
+        /^\/nodeaevor\/branding\/mark(-light)?\.svg$/.test(url) ? (
+            <svg className={theme} viewBox='0 0 64 64' aria-hidden='true' focusable='false'>
+                <path fill='currentColor' d='M2 2H17L47 36V22L62 39V62H47L17 28V62H2Z' />
+                <path fill='var(--accent)' d='M47 2H62V29L47 12Z' />
+            </svg>
+        ) : (
+            <img className={theme} src={url} alt='' />
+        );
+    return (
+        <span className='na-symbol' aria-hidden='true'>
+            {symbol(brand.logoDark, 'na-logo-dark')}
+            {symbol(brand.logoLight, 'na-logo-light')}
+        </span>
+    );
+};
+
 export const BrandMark = () => {
     const brand = useBrand();
     return (
         <span className={'na-brand'}>
-            <img className={'na-logo-dark'} src={brand.logoDark} alt={''} />
-            <img className={'na-logo-light'} src={brand.logoLight} alt={''} />
+            <BrandSymbol />
             <strong title={brand.name}>{brand.name}</strong>
         </span>
     );

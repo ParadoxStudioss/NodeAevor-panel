@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Server } from '@/api/server/getServer';
 import getServers from '@/api/getServers';
 import ServerRow from '@/components/dashboard/ServerRow';
-import Spinner from '@/components/elements/Spinner';
 import PageContentBlock from '@/components/elements/PageContentBlock';
 import useFlash from '@/plugins/useFlash';
 import { useStoreState } from 'easy-peasy';
@@ -158,7 +157,7 @@ export default () => {
             <div className='na-inventory'>
                 <header className='na-inventory-heading'>
                     <div>
-                        <h1>{rootAdmin && showOnlyAdmin ? 'Other users’ servers' : 'Your servers'}</h1>
+                        <h1>{rootAdmin && showOnlyAdmin ? 'Other users’ servers' : 'Server fleet'}</h1>
                         {rootAdmin && (
                             <label className='na-scope'>
                                 <span className='sr-only'>Server ownership</span>
@@ -171,9 +170,7 @@ export default () => {
                                 </select>
                             </label>
                         )}
-                        {servers && !error && !prefs.widgets.includes('summary') && (
-                            <span>{servers.pagination.total} in this view</span>
-                        )}
+                        {servers && !error && <span>{servers.pagination.total} in this view</span>}
                     </div>
                     <button className='na-button' type='button' disabled={isValidating} onClick={() => revalidate()}>
                         {isValidating && <span className='na-refresh-spinner' aria-hidden='true' />}
@@ -404,8 +401,16 @@ export default () => {
                             />
                         ) : !servers ? (
                             <div role='status' className='na-inventory-loading'>
-                                <Spinner centered size={'large'} />
-                                Loading servers…
+                                <span className='sr-only'>Loading servers…</span>
+                                {Array.from({ length: 5 }, (_, index) => (
+                                    <div key={index} className='na-loading-row' aria-hidden='true'>
+                                        <i />
+                                        <i />
+                                        <i />
+                                        <i />
+                                        <i />
+                                    </div>
+                                ))}
                             </div>
                         ) : (
                             <Pagination data={servers} onPageSelect={setPage}>

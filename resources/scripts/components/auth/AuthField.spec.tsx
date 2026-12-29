@@ -42,3 +42,16 @@ it('announces the touched field error in place of the hint', () => {
     expect(markup).toContain('Code required');
     expect(markup).not.toContain('Check the app');
 });
+
+it('starts masked and keeps the visibility control separate from form submission', () => {
+    const markup = renderToStaticMarkup(
+        <Formik initialValues={{ password: '' }} onSubmit={jest.fn()}>
+            <AuthField name='password' type='password' label='Password' autoComplete='current-password' />
+        </Formik>
+    );
+    expect(markup).toContain('type="password"');
+    expect(markup).toContain('type="button"');
+    expect(markup).toContain('aria-controls="na-auth-password"');
+    expect(markup).toContain('aria-label="Show password"');
+    expect(renderCode(false)).not.toContain('na-reveal');
+});

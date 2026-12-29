@@ -10,6 +10,10 @@
             <meta name="csrf-token" content="{{ csrf_token() }}">
             <meta name="robots" content="noindex">
             @include('partials.nodeaevor.head')
+            <link rel="stylesheet" href="/nodeaevor/workspace.css?v=1">
+            @if (strtoupper($nodeaevorBrand["accent"]) === "#69A8FF" && strtoupper($nodeaevorBrand["canvas"]) === "#0E131B")
+                <style>html[data-theme="dark"] .na-client { --accent: #7ddac9; --onAccent: #0c211e; --canvas: #101214; --info: var(--accent); }</style>
+            @endif
         @show
 
         @section('user-data')

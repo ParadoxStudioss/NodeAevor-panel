@@ -11,10 +11,10 @@ const LoginFormContainer = forwardRef<HTMLFormElement, Props>(({ title, children
     return (
         <div className={'na-auth-card'}>
             <div className='na-auth-identity'>
-                <BrandMark />
                 <AevorStack />
             </div>
             <main className='na-auth-form' aria-labelledby='na-auth-heading'>
+                <BrandMark />
                 {title && (
                     <h1 id='na-auth-heading' className={'na-auth-title'}>
                         {title}

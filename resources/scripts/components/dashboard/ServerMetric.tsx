@@ -19,7 +19,7 @@ export default function ServerMetric({
             ? Math.max(0, Math.min(100, (reading / limit) * 100))
             : null;
     return (
-        <div className='na-grid-metric' data-alert={percent !== null && percent >= 90}>
+        <div className='na-grid-metric' data-alert={percent !== null && percent > 85}>
             <span>{label}</span>
             <strong>{reading === undefined ? '—' : format(reading)}</strong>
             <small>

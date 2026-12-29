@@ -1,0 +1,176 @@
+/* Client workspace. Keep operator-selected palettes and the light theme intact. */
+.na-client {
+    --na-nav-wide: 226px;
+    --na-control-radius: 6px;
+    --na-focus: var(--accent);
+    --na-mono: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    --na-sans: "Segoe UI", system-ui, sans-serif;
+    --na-control-motion: 200ms cubic-bezier(.22,.72,.28,1);
+    color: var(--text);
+    font: 14px/1.5 var(--na-sans);
+}
+html[data-theme=dark] .na-client {
+    color-scheme: dark;
+    --surface: #16191c;
+    --elevated: #21262a;
+    --border: #30363b;
+    --text: #edf1f3;
+    --muted: #a1adb7;
+    --warning: #f3c16d;
+}
+.na-client :is(.na-shell,.na-auth,.na-overlay) { font-family: var(--na-sans); }
+.na-symbol { width: 26px; flex: none; display: grid; place-items: center; color: var(--text); }
+.na-client .na-symbol :is(img,svg) { display: block; width: 100%; height: auto; max-height: none; object-fit: contain; }
+.na-client .na-symbol img { aspect-ratio: 1; }
+.na-client .na-brand strong { font-weight: 650; letter-spacing: -.04em; }
+.na-client :is(.na-button,.na-row-icon,.na-nav-link,select,input,textarea,summary) {
+    transition: background-color var(--na-control-motion), border-color var(--na-control-motion), color var(--na-control-motion);
+}
+.na-client :is(button,input,select,textarea) { font-family: inherit; }
+.na-client :is(button,a,select,summary,input,textarea):focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 3px; }
+.na-client :is(button,select,input):disabled { cursor: not-allowed; opacity: .58; }
+.na-client :is(.na-inventory,.na-inspector,.na-auth) input:is([type=checkbox],[type=radio]) {
+    appearance: none; display: inline-grid; place-content: center; width: 18px; height: 18px; padding: 0;
+    border-radius: 4px; border: 1px solid var(--muted); background: var(--canvas); cursor: pointer; vertical-align: middle;
+}
+.na-client input:is([type=checkbox],[type=radio]):is(:checked,:indeterminate) { accent-color: var(--accent); }
+.na-client :is(.na-inventory,.na-inspector,.na-auth) input[type=radio] { border-radius: 50%; }
+.na-client :is(.na-inventory,.na-inspector,.na-auth) input:is([type=checkbox]:checked,[type=checkbox]:indeterminate,[type=radio]:checked) {
+    background: var(--accent); border-color: var(--accent); color: var(--onAccent);
+}
+.na-client :is(.na-inventory,.na-inspector,.na-auth) input[type=checkbox]:checked::after {
+    content: ""; width: 6px; height: 11px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg);
+}
+.na-client :is(.na-inventory,.na-inspector,.na-auth) input[type=checkbox]:indeterminate::after {
+    content: ""; width: 10px; height: 2px; background: currentColor; border: none; transform: none;
+}
+.na-client :is(.na-inventory,.na-inspector,.na-auth) input[type=radio]:checked::after {
+    content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor;
+}
+@media (forced-colors: active) {
+    .na-client :is(.na-inventory,.na-inspector,.na-auth) input:is([type=checkbox],[type=radio]) { appearance: auto; }
+    .na-client input::after { display: none; }
+}
+
+/* Identity and account recovery */
+html .na-client .na-auth { padding: 0; background: var(--canvas); }
+.na-auth .na-auth-card {
+    width: 100%; max-width: none; min-height: 100svh;
+    grid-template-columns: 48% minmax(0,1fr); grid-template-rows: 1fr auto;
+}
+.na-auth .na-auth-identity {
+    grid-row: 1 / -1; border: 0; border-radius: 0; background: #0d1419; color: #e1eded;
+}
+.na-auth .na-auth-identity::before { content: none; }
+.na-contours,.na-contours > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.na-contours { display: grid; place-items: center; }
+.na-contours > svg { stroke: #34525b; stroke-width: .9; opacity: .68; }
+.na-contours .na-symbol { position: relative; width: min(60%,53vh); color: inherit; }
+.na-client .na-auth .na-auth-card .na-auth-form {
+    background: none; box-shadow: none; border: none; border-radius: 0;
+    padding: 64px 0 36px; width: min(430px,80%); justify-self: center;
+}
+.na-auth-form .na-brand { padding: 0; gap: 10px; margin-bottom: clamp(32px,7vh,76px); }
+.na-auth-form .na-brand .na-symbol { width: 34px; }
+.na-auth-form .na-brand strong { font-size: 24px; }
+.na-auth-form .na-auth-title { font-size: 30px; margin-bottom: 28px; }
+.na-auth .na-credential label { font-weight: 500; font-size: 14px; }
+.na-auth .na-auth-fields .na-credential input { height: 48px; border-radius: 6px; background: var(--surface); font-size: 16px; }
+.na-auth .na-auth-fields .na-auth-entry { position: relative; }
+.na-auth .na-auth-entry:has(.na-reveal) input { padding-inline-end: 76px; }
+.na-auth .na-auth-fields .na-auth-entry .na-reveal {
+    position: absolute; right: 5px; top: 5px; width: auto; height: 38px; min-height: 0; padding: 0 12px;
+    color: var(--muted); background: transparent; font-weight: 500; font-size: 13px; border: none;
+}
+.na-auth .na-auth-fields .na-auth-entry .na-reveal:hover { color: var(--text); background: var(--elevated); }
+.na-auth .na-auth-form .na-auth-fields button[type=submit] { border-radius: 6px; min-height: 46px; font-size: 15px; }
+.na-auth .na-auth-card > .na-footer { grid-column: 2; width: min(430px,80%); margin: auto; padding: 12px 0 38px; text-align: start; }
+@media (max-width: 800px) {
+    .na-auth .na-auth-card { grid-template-columns: minmax(0,1fr); }
+    .na-auth .na-auth-identity { display: none; }
+    .na-client .na-auth .na-auth-card .na-auth-form,.na-auth .na-auth-card > .na-footer { grid-column: 1; width: min(430px,100% - 48px); }
+    .na-auth-form .na-brand { margin-bottom: 44px; }
+}
+
+/* Navigation and fleet */
+.na-client .na-shell .na-sidebar,.na-client .na-navigation-drawer .na-sidebar { background: var(--surface); padding-inline: 12px; }
+.na-client .na-sidebar .na-brand-link { border: 0; margin-bottom: 12px; }
+.na-client .na-sidebar .na-brand-link::after, .na-client .na-nav-label::after { display: none; }
+.na-client .na-sidebar .na-nav-label { font-weight: 500; letter-spacing: .1em; }
+.na-client .na-sidebar .na-nav-section .na-nav-link { border: none; border-radius: 6px; font-weight: 450; min-height: 40px; }
+.na-client .na-sidebar .na-nav-section .na-nav-link.active { background: color-mix(in srgb,var(--accent) 10%,transparent); color: var(--accent); }
+.na-client .na-shell .na-topbar { background: var(--canvas); box-shadow: none; backdrop-filter: none; }
+.na-client .na-shell .na-topbar .na-button { border-radius: 6px; background: transparent; border-color: transparent; }
+.na-client .na-shell .na-topbar .na-button:hover { background: var(--surface); }
+.na-client .na-inventory-columns { grid-template-columns: minmax(0,1fr); gap: 28px; }
+.na-client .na-inventory-heading { align-items: center; padding-bottom: 0; border: 0; margin-bottom: 20px; }
+.na-client .na-inventory-heading h1 { font-size: clamp(24px,3vw,31px); letter-spacing: -.04em; }
+.na-inventory .na-scope select { padding: 5px 8px; font-size: 13px; }
+.na-inventory .na-inventory-tools { justify-content: flex-end; gap: 12px; }
+.na-inventory .na-inventory-tools .na-dashboard-search { max-width: 480px; margin: 0; }
+.na-client .na-inventory .na-inventory-tabs { border-bottom: 1px solid var(--border); gap: 22px; }
+.na-client .na-inventory-tabs > button { background: none; border: 0; border-radius: 0; padding: 10px 0; color: var(--muted); font-weight: 550; }
+.na-client .na-inventory-tabs > button[aria-pressed=true] { box-shadow: inset 0 -2px var(--accent); color: var(--text); background: none; }
+.na-client .na-inventory .na-dashboard-controls { border: 0; background: transparent; margin-bottom: 8px; }
+.na-client .na-inventory .na-dashboard-controls summary { padding: 5px 0; color: var(--muted); font-weight: 500; }
+.na-client .na-server-inventory .na-inventory-row { background: var(--surface); box-shadow: none; border-radius: 8px; gap: 12px; }
+.na-client .na-row-mark { width: 34px; color: var(--muted); }
+.na-client .na-row-name { font-size: 16px; letter-spacing: -.016em; }
+.na-client .na-row-state::before { box-shadow: none; }
+.na-client .na-row-state { font-weight: 500; }
+.na-client .na-row-icon { border-color: transparent; background: none; border-radius: 5px; width: 36px; height: 36px; }
+.na-client .na-row-actions,.na-client .na-row-operations { gap: 3px; }
+.na-client .na-row-actions .na-manage { background: none; border-color: transparent; padding: 6px; color: var(--accent); }
+.na-client .na-grid-meter { height: 4px; border-radius: 1px; mask-image: none; }
+.na-client .na-grid-meter > span { transition: width 220ms ease; }
+.na-client .na-inventory-rail { grid-template-columns: repeat(auto-fit,minmax(min(340px,100%),1fr)); }
+.na-client .na-inventory-rail .na-inventory-summary { align-content: start; }
+.na-client .na-inventory-rail .na-stat { border: 1px solid var(--border); }
+@container (min-width: 740px) {
+    .na-client .na-server-inventory[data-layout=list] { gap: 0; }
+    .na-client .na-server-inventory[data-layout=list] .na-inventory-row {
+        padding: 14px 8px; border: none; border-bottom: 1px solid var(--border); border-radius: 0;
+        background: transparent; transition: background-color var(--na-control-motion);
+        grid-template-columns: minmax(190px,1.2fr) minmax(245px,1.45fr) minmax(0,206px);
+        grid-template-areas: "identity resources health" "identity resources operations"; gap: 1px 24px;
+    }
+    .na-client .na-server-inventory[data-layout=list] .na-inventory-row:is(:hover,:focus-within) { background: var(--surface); }
+    .na-client .na-server-inventory[data-layout=list] .na-row-identity { align-items: center; grid-template-columns: 36px minmax(0,1fr); }
+    .na-client .na-server-inventory[data-layout=list] .na-row-resources { gap: clamp(14px,3cqw,46px); }
+    .na-client .na-server-inventory[data-layout=list] .na-row-controls { margin-top: 12px; }
+    .na-client .na-server-inventory[data-layout=list] .na-row-meta { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+}
+@container (min-width: 860px) {
+    .na-client .na-inventory-tools { float: right; width: min(58%, 530px); flex-wrap: nowrap; margin-bottom: 0; }
+    .na-client .na-inventory-tabs { min-height: 48px; }
+    .na-client .na-inventory-tools .na-dashboard-search { flex: 1; }
+    .na-client .na-dashboard-controls { clear: both; }
+}
+.na-client .na-inventory-loading { padding: 0; }
+.na-loading-row { display: grid; grid-template-columns: 2fr repeat(3,1fr) 1.5fr; gap: 6%; padding: 30px 12px; border-bottom: 1px solid var(--border); }
+.na-loading-row i { background: var(--elevated); height: 10px; border-radius: 3px; animation: na-wait 1.4s ease-in-out infinite alternate; }
+.na-loading-row i:first-child { height: 16px; }
+@keyframes na-wait { to { opacity: .45; } }
+@container (max-width: 540px) {
+    .na-loading-row { grid-template-columns: repeat(3,1fr); gap: 24px; padding: 24px; background: var(--surface); margin-bottom: 12px; }
+    .na-loading-row :is(:first-child,:last-child) { grid-column: 1/-1; }
+    .na-client .na-inventory-tools .na-dashboard-search { flex-basis: 100%; }
+    .na-client .na-inventory-row .na-row-operations { justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) { .na-loading-row i { animation: none; } }
+html[data-na-motion=off] .na-loading-row i { animation: none; }
+
+@media (max-width: 620px) {
+    .na-client .na-inventory-heading { align-items: flex-start; gap: 12px; flex-wrap: nowrap; }
+    .na-client .na-inventory-heading > div { gap: 8px; }
+    .na-client .na-inventory-heading h1 { flex-basis: 100%; }
+    .na-client .na-inventory .na-inventory-tools { justify-content: space-between; }
+    .na-client .na-inventory .na-inventory-tabs { gap: 14px; }
+    .na-client .na-row-actions { gap: 6px; }
+    .na-client .na-row-icon { width: 40px; height: 40px; }
+}
+@container (min-width: 320px) and (max-width: 540px) {
+    .na-client .na-inventory-tools .na-dashboard-search { flex-basis: 0; }
+    .na-client .na-inventory-tools .na-dashboard-search:has(button[type=button]) { flex-basis: 100%; }
+    .na-client .na-layout-choice button { padding-inline: 8px; }
+}
