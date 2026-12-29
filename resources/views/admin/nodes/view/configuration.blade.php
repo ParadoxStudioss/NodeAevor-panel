@@ -15,27 +15,19 @@
 @endsection
 
 @section('content')
-<div class="row">
-    <div class="col-xs-12">
-        <div class="nav-tabs-custom nav-tabs-floating">
-            <ul class="nav nav-tabs">
-                <li><a href="{{ route('admin.nodes.view', $node->id) }}">About</a></li>
-                <li><a href="{{ route('admin.nodes.view.settings', $node->id) }}">Settings</a></li>
-                <li class="active"><a href="{{ route('admin.nodes.view.configuration', $node->id) }}">Configuration</a></li>
-                <li><a href="{{ route('admin.nodes.view.allocation', $node->id) }}">Allocation</a></li>
-                <li><a href="{{ route('admin.nodes.view.servers', $node->id) }}">Servers</a></li>
-            </ul>
-        </div>
-    </div>
-</div>
+@include('admin.nodes.partials.navigation')
 <div class="row">
     <div class="col-sm-8">
         <div class="box box-primary">
             <div class="box-header with-border">
-                <h3 class="box-title">Configuration File</h3>
+                <h3 class="box-title">Wings configuration</h3>
             </div>
             <div class="box-body">
-                <pre class="no-margin">{{ $node->getYamlConfiguration() }}</pre>
+                <details class="na-node-config">
+                    <summary>Show Wings configuration</summary>
+                    <p>This file contains credentials. Keep it private and share it only with the node operator.</p>
+                    <pre tabindex="0" aria-label="Wings configuration">{{ $node->getYamlConfiguration() }}</pre>
+                </details>
             </div>
             <div class="box-footer">
                 <p class="no-margin">This file should be placed in your daemon's root directory (usually <code>/etc/pterodactyl</code>) in a file called <code>config.yml</code>.</p>
@@ -45,12 +37,11 @@
     <div class="col-sm-4">
         <div class="box box-success">
             <div class="box-header with-border">
-                <h3 class="box-title">Auto-Deploy</h3>
+                <h3 class="box-title">Automatic setup</h3>
             </div>
             <div class="box-body">
                 <p class="text-muted small">
-                    Use the button below to generate a custom deployment command that can be used to configure
-                    wings on the target server with a single command.
+                    Generate a setup command for the target node. Treat the command as a secret.
                 </p>
             </div>
             <div class="box-footer">

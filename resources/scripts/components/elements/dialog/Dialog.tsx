@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import useMotionPreference from '@/components/nodeaevor/useMotionPreference';
 import { Dialog as HDialog } from '@headlessui/react';
 import { Button } from '@/components/elements/button/index';
 import { XIcon } from '@heroicons/react/solid';
@@ -6,29 +7,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { DialogContext, IconPosition, RenderDialogProps, styles } from './';
 
 const variants = {
-    open: {
-        scale: 1,
-        opacity: 1,
-        transition: {
-            type: 'spring',
-            damping: 15,
-            stiffness: 300,
-            duration: 0.15,
-        },
-    },
-    closed: {
-        scale: 0.75,
-        opacity: 0,
-        transition: {
-            type: 'easeIn',
-            duration: 0.15,
-        },
-    },
-    bounce: {
-        scale: 0.95,
-        opacity: 1,
-        transition: { type: 'linear', duration: 0.075 },
-    },
+    open: { scale: 1, opacity: 1 },
+    closed: { scale: 0.98, opacity: 0 },
+    bounce: { scale: 0.99, opacity: 1 },
 };
 
 export default ({
@@ -40,6 +21,7 @@ export default ({
     preventExternalClose,
     children,
 }: RenderDialogProps) => {
+    const reduced = useMotionPreference();
     const container = useRef<HTMLDivElement>(null);
     const [icon, setIcon] = useState<React.ReactNode>();
     const [footer, setFooter] = useState<React.ReactNode>();
@@ -65,10 +47,10 @@ export default ({
                     <HDialog
                         static
                         as={motion.div}
-                        initial={{ opacity: 0 }}
+                        initial={reduced ? false : { opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.15 }}
+                        transition={{ duration: reduced ? 0 : 0.18 }}
                         open={open}
                         onClose={onDialogClose}
                     >
@@ -82,11 +64,12 @@ export default ({
                             >
                                 <HDialog.Panel
                                     as={motion.div}
-                                    initial={'closed'}
-                                    animate={down ? 'bounce' : 'open'}
+                                    initial={reduced ? false : 'closed'}
+                                    animate={down && !reduced ? 'bounce' : 'open'}
                                     exit={'closed'}
                                     variants={variants}
-                                    className={styles.panel}
+                                    transition={{ duration: reduced ? 0 : 0.18, ease: 'easeOut' }}
+                                    className={styles.panel + ' na-dialog'}
                                 >
                                     <div className={'flex p-6 pb-0 overflow-y-auto'}>
                                         {iconPosition === 'container' && icon}
@@ -111,6 +94,7 @@ export default ({
                                     {!hideCloseIcon && (
                                         <div className={'absolute right-0 top-0 m-4'}>
                                             <Button.Text
+                                                aria-label='Close dialog'
                                                 size={Button.Sizes.Small}
                                                 shape={Button.Shapes.IconSquare}
                                                 onClick={onClose}

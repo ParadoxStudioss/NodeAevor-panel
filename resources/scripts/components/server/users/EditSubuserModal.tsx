@@ -135,7 +135,7 @@ const EditSubuserModal = ({ subuser }: Props) => {
                         />
                     </div>
                 )}
-                <div css={tw`my-6`}>
+                <div className='na-grant-list' css={tw`my-6`}>
                     {Object.keys(permissions)
                         .filter((key) => key !== 'websocket')
                         .map((key, index) => (
@@ -143,7 +143,9 @@ const EditSubuserModal = ({ subuser }: Props) => {
                                 key={`permission_${key}`}
                                 title={key}
                                 isEditable={canEditUser}
-                                permissions={Object.keys(permissions[key].keys).map((pkey) => `${key}.${pkey}`)}
+                                permissions={Object.keys(permissions[key].keys)
+                                    .map((pkey) => `${key}.${pkey}`)
+                                    .filter((permission) => editablePermissions.includes(permission))}
                                 css={index > 0 ? tw`mt-4` : undefined}
                             >
                                 <p css={tw`text-sm text-neutral-400 mb-4`}>{permissions[key].description}</p>

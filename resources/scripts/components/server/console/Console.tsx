@@ -16,10 +16,22 @@ import { ChevronDoubleRightIcon } from '@heroicons/react/solid';
 
 import 'xterm/css/xterm.css';
 import styles from './style.module.css';
-import { appendLog, exportLogs, filterLogs, LogLevel, LogLine, pinCommand, redact, compileSafePattern, filterPattern, newLogView, updateLogView } from '@/nodeaevor/consoleBuffer';
+import {
+    appendLog,
+    exportLogs,
+    filterLogs,
+    LogLevel,
+    LogLine,
+    pinCommand,
+    redact,
+    compileSafePattern,
+    filterPattern,
+    newLogView,
+    updateLogView,
+} from '@/nodeaevor/consoleBuffer';
 
 const theme = {
-    background: '#0a101d',
+    background: '#0e1012',
     cursor: 'transparent',
     black: th`colors.black`.toString(),
     red: '#E54B4B',
@@ -44,13 +56,13 @@ const terminalProps: ITerminalOptions = {
     disableStdin: true,
     cursorStyle: 'underline',
     allowTransparency: true,
-    fontSize: 12,
-    fontFamily: th('fontFamily.mono'),
+    fontSize: 13,
+    fontFamily: '"Cascadia Mono", Consolas, monospace',
     rows: 24,
     theme: theme,
 };
 
-export default () => {
+export default ({ acceptsCommands }: { acceptsCommands: boolean }) => {
     const TERMINAL_PRELUDE = '\u001b[1m\u001b[33m[NodeAevor] \u001b[0m';
     const ref = useRef<HTMLDivElement>(null);
     const terminal = useMemo(() => new Terminal({ ...terminalProps }), []);
@@ -72,13 +84,19 @@ export default () => {
     const [logViews, setLogViews] = useState(() => [newLogView(1)]);
     const [activeLogView, setActiveLogView] = useState(1);
     const nextLogView = useRef(2);
-    const currentLogView = logViews.find(v => v.id === activeLogView) || logViews[0];
-    const {level, query, regex} = currentLogView;
-    const changeView = (patch: Partial<Pick<typeof currentLogView,'level'|'query'|'regex'>>) => setLogViews(views => updateLogView(views,currentLogView.id,patch));
+    const currentLogView = logViews.find((v) => v.id === activeLogView) || logViews[0];
+    const { level, query, regex } = currentLogView;
+    const changeView = (patch: Partial<Pick<typeof currentLogView, 'level' | 'query' | 'regex'>>) =>
+        setLogViews((views) => updateLogView(views, currentLogView.id, patch));
     const [view, setView] = useState<'terminal' | 'logs'>('terminal');
     const [paused, setPaused] = useState(false);
     const [presets, setPresets] = useState<string[]>([]);
-    const [lastStatus, setLastStatus] = useState('Unknown');
+    const [fullscreen, setFullscreen] = useState(false);
+    useEffect(() => {
+        const update = () => setFullscreen(!!container.current && document.fullscreenElement === container.current);
+        document.addEventListener('fullscreenchange', update);
+        return () => document.removeEventListener('fullscreenchange', update);
+    }, []);
     const [fullscreenError, setFullscreenError] = useState('');
     const [showExportWarning, setShowExportWarning] = useState(false);
     // Secondary log viewer holds only the most recent bounded, masked lines in memory.
@@ -89,17 +107,48 @@ export default () => {
         return () => window.clearInterval(timer);
     }, [paused, connected, view]);
     useEffect(() => {
-        if (!connected) { buffer.current = []; setSnapshot([]); setLastStatus('Unknown'); setPresets([]); setHistory([]); setHistoryIndex(-1); setLogViews([newLogView(1)]); setActiveLogView(1); setShowExportWarning(false); }
+        if (!connected) {
+            buffer.current = [];
+            setSnapshot([]);
+            setPresets([]);
+            setHistory([]);
+            setHistoryIndex(-1);
+            setLogViews([newLogView(1)]);
+            setActiveLogView(1);
+            setShowExportWarning(false);
+        }
     }, [connected]);
-    useEffect(() => { if (!canSendCommands) { setPresets([]); setHistory([]); setHistoryIndex(-1); } }, [canSendCommands]);
-    useEffect(() => () => { terminal.dispose(); }, [terminal]);
-    const pattern = useMemo(() => regex ? compileSafePattern(query) : null, [regex,query]);
+    useEffect(() => {
+        if (!canSendCommands) {
+            setPresets([]);
+            setHistory([]);
+            setHistoryIndex(-1);
+        }
+    }, [canSendCommands]);
+    useEffect(
+        () => () => {
+            terminal.dispose();
+        },
+        [terminal]
+    );
+    const pattern = useMemo(() => (regex ? compileSafePattern(query) : null), [regex, query]);
     const invalidPattern = regex && !!query && !pattern;
-    const filtered = useMemo(() => invalidPattern ? [] : pattern ? filterPattern(snapshot,level,pattern) : filterLogs(snapshot,level,query), [snapshot,level,query,pattern,invalidPattern]);
+    const filtered = useMemo(
+        () =>
+            invalidPattern
+                ? []
+                : pattern
+                ? filterPattern(snapshot, level, pattern)
+                : filterLogs(snapshot, level, query),
+        [snapshot, level, query, pattern, invalidPattern]
+    );
     const exportVisible = () => {
         if (!connected || !showExportWarning) return;
-        const url = URL.createObjectURL(new Blob([exportLogs(filtered)], {type:'text/plain;charset=utf-8'}));
-        const link = document.createElement('a'); link.href = url; link.download = 'nodeaevor-console.txt'; link.click();
+        const url = URL.createObjectURL(new Blob([exportLogs(filtered)], { type: 'text/plain;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'nodeaevor-console.txt';
+        link.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         setShowExportWarning(false);
     };
@@ -125,12 +174,13 @@ export default () => {
 
     const handleDaemonErrorOutput = (line: string) => {
         appendLog(buffer.current, line, 'error');
-        terminal.writeln(TERMINAL_PRELUDE + '\u001b[1m\u001b[41m' + line.replace(/(?:\r\n|\r|\n)$/im, '') + '\u001b[0m');
+        terminal.writeln(
+            TERMINAL_PRELUDE + '\u001b[1m\u001b[41m' + line.replace(/(?:\r\n|\r|\n)$/im, '') + '\u001b[0m'
+        );
     };
 
     const handlePowerChangeEvent = (state: string) => {
-        const known = ['offline','starting','running','stopping'].includes(state) ? state : 'Unknown';
-        setLastStatus(known);
+        const known = ['offline', 'starting', 'running', 'stopping'].includes(state) ? state : 'Unknown';
         appendLog(buffer.current, 'Server marked as ' + known, 'lifecycle');
         terminal.writeln(TERMINAL_PRELUDE + 'Server marked as ' + known + '...\u001b[0m');
     };
@@ -153,13 +203,12 @@ export default () => {
             setHistoryIndex(newIndex);
             e.currentTarget.value = history![newIndex] || '';
         }
-
     };
 
     const sendCommand = (event: React.FormEvent) => {
         event.preventDefault();
         const input = commandInput.current;
-        if (!input || !input.value.trim() || !connected || !instance || !canSendCommands) return;
+        if (!input || !input.value.trim() || !connected || !instance || !canSendCommands || !acceptsCommands) return;
         const command = input.value;
         if (redact(command) === command && command.length <= 512) {
             setHistory((previous) => [command, ...previous].slice(0, 32));
@@ -259,73 +308,236 @@ export default () => {
 
     return (
         <div ref={container} className={classNames(styles.terminal, 'na-console-surface')}>
-            <div className="na-console-toolbar" aria-label="Console tools">
-                <div className="na-console-switch" role="group" aria-label="Output view">
-                    <button type="button" aria-pressed={view === 'terminal'} onClick={() => setView('terminal')}>Live terminal</button>
-                    <button type="button" disabled={!connected} aria-pressed={view === 'logs'} onClick={() => setView('logs')}>Filtered logs</button>
+            <div className='na-console-toolbar' role='group' aria-label='Console tools'>
+                <div className='na-console-switch' role='group' aria-label='Output view'>
+                    <button type='button' aria-pressed={view === 'terminal'} onClick={() => setView('terminal')}>
+                        Live terminal
+                    </button>
+                    <button
+                        type='button'
+                        disabled={!connected}
+                        aria-pressed={view === 'logs'}
+                        onClick={() => setView('logs')}
+                    >
+                        Filtered logs
+                    </button>
                 </div>
-                <span className="na-console-status" role="status" data-state={connected ? lastStatus : 'disconnected'}>{connected ? lastStatus : 'Disconnected'}</span>
-                <button className="na-console-tool" type={'button'} onClick={() => { setFullscreenError(''); if (document.fullscreenElement) document.exitFullscreen().catch(() => setFullscreenError('Unable to exit fullscreen.')); else if (container.current?.requestFullscreen) container.current.requestFullscreen().catch(() => setFullscreenError('Fullscreen is unavailable.')); else setFullscreenError('Fullscreen is unavailable.'); }}>Fullscreen</button>
+                <span
+                    className='na-console-status'
+                    role='status'
+                    data-state={connected && instance ? 'connected' : 'disconnected'}
+                >
+                    {connected && instance ? 'Connected' : 'Disconnected'}
+                </span>
+                <button
+                    className='na-console-tool'
+                    type={'button'}
+                    onClick={() => {
+                        setFullscreenError('');
+                        if (document.fullscreenElement)
+                            document.exitFullscreen().catch(() => setFullscreenError('Unable to exit fullscreen.'));
+                        else if (container.current?.requestFullscreen)
+                            container.current
+                                .requestFullscreen()
+                                .catch(() => setFullscreenError('Fullscreen is unavailable.'));
+                        else setFullscreenError('Fullscreen is unavailable.');
+                    }}
+                >
+                    {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                </button>
                 {fullscreenError && <span role={'alert'}>{fullscreenError}</span>}
             </div>
-            {view === 'logs' && connected && <section className="na-console-logs" aria-label={'Filtered session log'}>
-                <div className={'flex flex-wrap gap-3 mb-3'} aria-label={'Independent log views'}>
-                    {logViews.map(v => <span key={v.id}><button type={'button'} aria-pressed={currentLogView.id === v.id} onClick={() => { setActiveLogView(v.id); setShowExportWarning(false); }}>View {v.id}</button>{logViews.length > 1 && <button type={'button'} aria-label={`Close log view ${v.id}`} onClick={() => { const remaining = logViews.filter(x => x.id !== v.id); setLogViews(remaining); if(activeLogView === v.id) setActiveLogView(remaining[0].id); setShowExportWarning(false); }}> ×</button>}</span>)}
-                    <button type={'button'} disabled={logViews.length >= 5} onClick={() => { const id = nextLogView.current++; setLogViews(v => [...v,newLogView(id)]); setActiveLogView(id); setShowExportWarning(false); }}>New log view</button>
-                </div>
-                <div className={'flex flex-wrap gap-3 items-center mb-3'}>
-                    <label>Severity <select className={'bg-neutral-800'} value={level} onChange={e => changeView({level:e.currentTarget.value as LogLevel | 'all'})}>
-                        {['all','info','warning','error','lifecycle'].map(v => <option key={v} value={v}>{v}</option>)}
-                    </select></label>
-                    <label>Find <input className={'bg-neutral-800 p-1'} maxLength={120} value={query} onChange={e => changeView({query:e.currentTarget.value})} placeholder={regex ? 'Fixed-width pattern' : 'Literal text'}/></label>
-                    <label><input type={'checkbox'} checked={regex} onChange={e => changeView({regex:e.currentTarget.checked})}/> Safe regex subset</label>
-                    <button type={'button'} aria-pressed={paused} onClick={() => setPaused(v => !v)}>{paused ? 'Resume' : 'Pause view'}</button>
-                    <button type={'button'} onClick={() => { buffer.current = []; setSnapshot([]); }}>Clear view</button>
-                    <button type={'button'} onClick={() => setShowExportWarning(v => !v)}>Export visible logs</button>
-                </div>
-                {regex && <p className={'text-xs'}>Supports character classes, anchors, dot and character escapes; groups, alternation and repetition are disabled.</p>}
-                {invalidPattern && <p role={'alert'}>Unsupported or invalid pattern.</p>}
-                {showExportWarning && <div role={'alert'} className={'mb-2'}>Automatic masking is best-effort only. Review logs for secrets before sharing. <button type={'button'} onClick={exportVisible}>Download text</button> <button type={'button'} onClick={() => setShowExportWarning(false)}>Cancel</button></div>}
-                <p className={'text-xs text-neutral-400'}>{filtered.length} matching lines · last 500 received lines maximum · session only</p>
-                <pre className="na-console-log-output" tabIndex={0}>{exportLogs(filtered) || 'No matching lines.'}</pre>
-            </section>}
-            {!connected && <p className="na-console-disconnect">Waiting for the server connection. Commands are unavailable.</p>}
+            {view === 'logs' && connected && (
+                <section className='na-console-logs' aria-label={'Filtered session log'}>
+                    <div className={'flex flex-wrap gap-3 mb-3'} aria-label={'Independent log views'}>
+                        {logViews.map((v) => (
+                            <span key={v.id}>
+                                <button
+                                    type={'button'}
+                                    aria-pressed={currentLogView.id === v.id}
+                                    onClick={() => {
+                                        setActiveLogView(v.id);
+                                        setShowExportWarning(false);
+                                    }}
+                                >
+                                    View {v.id}
+                                </button>
+                                {logViews.length > 1 && (
+                                    <button
+                                        type={'button'}
+                                        aria-label={`Close log view ${v.id}`}
+                                        onClick={() => {
+                                            const remaining = logViews.filter((x) => x.id !== v.id);
+                                            setLogViews(remaining);
+                                            if (activeLogView === v.id) setActiveLogView(remaining[0].id);
+                                            setShowExportWarning(false);
+                                        }}
+                                    >
+                                        {' '}
+                                        ×
+                                    </button>
+                                )}
+                            </span>
+                        ))}
+                        <button
+                            type={'button'}
+                            disabled={logViews.length >= 5}
+                            onClick={() => {
+                                const id = nextLogView.current++;
+                                setLogViews((v) => [...v, newLogView(id)]);
+                                setActiveLogView(id);
+                                setShowExportWarning(false);
+                            }}
+                        >
+                            New log view
+                        </button>
+                    </div>
+                    <div className={'flex flex-wrap gap-3 items-center mb-3'}>
+                        <label>
+                            Severity{' '}
+                            <select
+                                className={'bg-neutral-800'}
+                                value={level}
+                                onChange={(e) => changeView({ level: e.currentTarget.value as LogLevel | 'all' })}
+                            >
+                                {['all', 'info', 'warning', 'error', 'lifecycle'].map((v) => (
+                                    <option key={v} value={v}>
+                                        {v}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label>
+                            Find{' '}
+                            <input
+                                className={'bg-neutral-800 p-1'}
+                                maxLength={120}
+                                value={query}
+                                onChange={(e) => changeView({ query: e.currentTarget.value })}
+                                placeholder={regex ? 'Fixed-width pattern' : 'Literal text'}
+                            />
+                        </label>
+                        <label>
+                            <input
+                                type={'checkbox'}
+                                checked={regex}
+                                onChange={(e) => changeView({ regex: e.currentTarget.checked })}
+                            />{' '}
+                            Safe regex subset
+                        </label>
+                        <button type={'button'} aria-pressed={paused} onClick={() => setPaused((v) => !v)}>
+                            {paused ? 'Resume' : 'Pause view'}
+                        </button>
+                        <button
+                            type={'button'}
+                            onClick={() => {
+                                buffer.current = [];
+                                setSnapshot([]);
+                            }}
+                        >
+                            Clear view
+                        </button>
+                        <button type={'button'} onClick={() => setShowExportWarning((v) => !v)}>
+                            Export visible logs
+                        </button>
+                    </div>
+                    {regex && (
+                        <p className={'text-xs'}>
+                            Supports character classes, anchors, dot and character escapes; groups, alternation and
+                            repetition are disabled.
+                        </p>
+                    )}
+                    {invalidPattern && <p role={'alert'}>Unsupported or invalid pattern.</p>}
+                    {showExportWarning && (
+                        <div role={'alert'} className={'mb-2'}>
+                            Automatic masking is best-effort only. Review logs for secrets before sharing.{' '}
+                            <button type={'button'} onClick={exportVisible}>
+                                Download text
+                            </button>{' '}
+                            <button type={'button'} onClick={() => setShowExportWarning(false)}>
+                                Cancel
+                            </button>
+                        </div>
+                    )}
+                    <p className={'text-xs text-neutral-400'}>
+                        {filtered.length} matching lines · last 500 received lines maximum · session only
+                    </p>
+                    <pre className='na-console-log-output' tabIndex={0}>
+                        {exportLogs(filtered) || 'No matching lines.'}
+                    </pre>
+                </section>
+            )}
+            {!connected && (
+                <p className='na-console-disconnect'>Waiting for the server connection. Commands are unavailable.</p>
+            )}
             <div
-                style={view === 'logs' ? {display:'none'} : undefined}
+                style={view === 'logs' ? { display: 'none' } : undefined}
                 className={classNames(styles.container, 'na-console-terminal')}
             >
                 <div className={'h-full'}>
                     <div id={styles.terminal} ref={ref} />
                 </div>
             </div>
-            {canSendCommands && connected && <div className="na-console-presets">
-                <button type={'button'} className="na-console-tool" onClick={() => setPresets(p => pinCommand(p, commandInput.current?.value || ''))}>Pin typed command</button>
-                {presets.map(command => <span key={command}><button type={'button'} onClick={() => { if (commandInput.current) { commandInput.current.value = command; commandInput.current.focus(); } }}>{command}</button> <button type={'button'} aria-label={'Remove preset'} onClick={() => setPresets(p => p.filter(v => v !== command))}>×</button></span>)}
-            </div>}
+            {canSendCommands && connected && acceptsCommands && (
+                <div className='na-console-presets'>
+                    <button
+                        type={'button'}
+                        className='na-console-tool'
+                        onClick={() => setPresets((p) => pinCommand(p, commandInput.current?.value || ''))}
+                    >
+                        Pin typed command
+                    </button>
+                    {presets.map((command) => (
+                        <span key={command}>
+                            <button
+                                type={'button'}
+                                onClick={() => {
+                                    if (commandInput.current) {
+                                        commandInput.current.value = command;
+                                        commandInput.current.focus();
+                                    }
+                                }}
+                            >
+                                {command}
+                            </button>{' '}
+                            <button
+                                type={'button'}
+                                aria-label={'Remove preset'}
+                                onClick={() => setPresets((p) => p.filter((v) => v !== command))}
+                            >
+                                ×
+                            </button>
+                        </span>
+                    ))}
+                </div>
+            )}
             {canSendCommands && (
-                <form className="na-console-command" onSubmit={sendCommand}>
-                    <div className="relative min-w-0 flex-1">
+                <form className='na-console-command' aria-label='Send server command' onSubmit={sendCommand}>
+                    <div className='relative min-w-0 flex-1'>
                         <input
                             ref={commandInput}
                             className={classNames('peer', styles.command_input)}
-                            type="text"
-                            placeholder="Type a command…"
-                            aria-label="Console command"
-                            disabled={!instance || !connected}
+                            type='text'
+                            placeholder={acceptsCommands ? 'Type a command…' : 'Commands unavailable'}
+                            aria-label='Console command'
+                            autoComplete='off'
+                            spellCheck={false}
+                            disabled={!instance || !connected || !acceptsCommands}
                             onKeyDown={handleCommandKeyDown}
-                            autoCorrect="off"
-                            autoCapitalize="none"
+                            autoCorrect='off'
+                            autoCapitalize='none'
                         />
-                        <div
-                            className={classNames(
-                                'text-gray-100 peer-focus:text-gray-50',
-                                styles.command_icon
-                            )}
-                        >
+                        <div className={classNames('text-gray-100 peer-focus:text-gray-50', styles.command_icon)}>
                             <ChevronDoubleRightIcon className={'w-4 h-4'} />
                         </div>
                     </div>
-                    <button type="submit" className="na-console-send" disabled={!instance || !connected}>Send <kbd>↵</kbd></button>
+                    <button
+                        type='submit'
+                        className='na-console-send'
+                        disabled={!instance || !connected || !acceptsCommands}
+                    >
+                        Send <kbd>↵</kbd>
+                    </button>
                 </form>
             )}
         </div>

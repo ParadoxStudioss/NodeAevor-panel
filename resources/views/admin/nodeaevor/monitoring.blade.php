@@ -8,7 +8,7 @@
 @endpush
 @section('workspace')
 <main class="monitoring" id="workspace">
-<header class="workspace-header na-page-banner"><div><nav aria-label="Breadcrumb"><a href="/">Workspace</a> / <a href="{{ route('nodeaevor.staff.infrastructure') }}">Infrastructure</a></nav><h1>Fleet overview</h1><p>Observed daemon reachability and OS resources. Not a game or physical-host outage verdict.</p></div><div class="toolbar"><button type="button" data-monitor-now>Refresh</button><label class="toggle"><input type="checkbox" data-monitor-refresh> Live updates (30s)</label></div></header>
+<header class="workspace-header na-page-banner"><div><nav aria-label="Breadcrumb"><a href="/">Workspace</a> / <a href="{{ route('nodeaevor.staff.infrastructure') }}">Infrastructure</a></nav><h1>Fleet overview</h1><p>Wings connectivity and measured host resources. Game availability is outside this view.</p></div><div class="toolbar"><button type="button" data-monitor-now>Refresh</button><label class="toggle"><input type="checkbox" data-monitor-refresh> Live updates (30s)</label></div></header>
 <p data-monitor-status role="status" class="monitor-status">Snapshot · enable live updates to refresh automatically.</p>
 <div data-monitor-data="fleet" data-generated="{{ $observed }}" data-stale="{{ $stale }}">
 @php($W=\Pterodactyl\Services\NodeAevor\Stage12\Workspace::class)

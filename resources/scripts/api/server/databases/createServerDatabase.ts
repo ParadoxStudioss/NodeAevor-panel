@@ -13,7 +13,7 @@ export default (uuid: string, data: { connectionsFrom: string; databaseName: str
                 params: {},
             }
         )
-            .then((response) => resolve(({ ...rawDataToServerDatabase(response.data.attributes), password: undefined })))
+            .then((response) => resolve({ ...rawDataToServerDatabase(response.data.attributes), password: undefined }))
             .catch(reject);
     });
 };

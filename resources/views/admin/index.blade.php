@@ -6,21 +6,32 @@
 
 @section('content-header')
     <h1>Overview<small>Inventory and provisioning status</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li class="active">Index</li>
-    </ol>
+    <a href="{{ route('admin.servers.new') }}" class="btn btn-primary"><i class="fa fa-plus" aria-hidden="true"></i> Create server</a>
 @endsection
 
 @section('content')
-<div class="row na-admin-inventory" aria-label="Current system inventory">
-    @foreach($counts as $label => $count)
-        <div class="col-xs-6 col-md-4"><div class="box box-solid"><div class="box-body">
-            <span class="text-muted">{{ $label }}</span><div class="na-admin-count">{{ number_format($count) }}</div>
-        </div></div></div>
-    @endforeach
+<div class="na-admin-overview">
+    <section aria-labelledby="inventory-heading">
+        <h2 id="inventory-heading">Inventory</h2>
+        @foreach(['Servers' => 'server', 'Nodes' => 'sitemap', 'Users' => 'users'] as $label => $icon)
+            <a href="{{ route('admin.'.strtolower($label)) }}">
+                <i class="fa fa-{{ $icon }}" aria-hidden="true"></i>
+                <span>{{ $label }}</span><strong>{{ number_format($counts[$label]) }}</strong>
+                <i class="fa fa-angle-right" aria-hidden="true"></i>
+            </a>
+        @endforeach
+    </section>
+    <section aria-labelledby="provision-heading">
+        <h2 id="provision-heading">Server states</h2>
+        <dl>
+            @foreach(['Installing', 'Install failures', 'Suspended'] as $state)
+                <div @class(['na-attention' => $counts[$state] > 0 && $state !== 'Installing'])>
+                    <dt>{{ $state }}</dt><dd>{{ number_format($counts[$state]) }}</dd>
+                </div>
+            @endforeach
+        </dl>
+    </section>
 </div>
-<p class="text-muted">Inventory reflects recorded installation and suspension states.</p>
 @if($inventoryModule)<div class="box box-info"><div class="box-header"><h3 class="box-title">{{ $inventoryModule['title'] }}</h3></div><div class="box-body"><p>{{ $inventoryModule['count'] }} servers match the configured attention criteria. {{ $inventoryModule['alert'] ? 'Threshold reached.' : 'Below threshold.' }}</p><a href="{{ route($inventoryModule['action']) }}" class="btn btn-default">Review servers</a></div></div>@endif
 <section class="box" aria-labelledby="software-heading">
     <div class="box-header with-border">

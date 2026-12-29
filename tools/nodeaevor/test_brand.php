@@ -24,8 +24,8 @@ foreach (['javascript:alert(1)', '//evil.test/', 'http://example.test', 'https:/
 foreach (['<script>alert(1)</script>', "foo\nbar", str_repeat('x', 101), ['bad']] as $value) {
     check(Brand::resolve(['version'=>1,'name'=>$value])['name'] === 'NodeAevor', 'reject malformed name');
 }
-check(Brand::resolve(['version'=>1,'accent'=>'red;display:none','canvas'=>'#FFFFFF'])['accent'] === '#5484EA', 'reject CSS injection');
-check(Brand::resolve(['version'=>1,'canvas'=>'#FFFFFF'])['canvas'] === '#111318', 'reject unreadable canvas');
+check(Brand::resolve(['version'=>1,'accent'=>'red;display:none','canvas'=>'#FFFFFF'])['accent'] === $default['accent'], 'reject CSS injection');
+check(Brand::resolve(['version'=>1,'canvas'=>'#FFFFFF'])['canvas'] === $default['canvas'], 'reject unreadable canvas');
 foreach (['#5484EA','#FFFFFF','#000000','#888888','#FF0000'] as $color) {
     $brand=Brand::resolve(['version'=>1,'accent'=>$color]);
     check(Brand::contrast($brand['accent'],$brand['onAccent']) >= 4.5, 'accent contrast ' . $color);

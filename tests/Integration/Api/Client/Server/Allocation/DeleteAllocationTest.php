@@ -65,7 +65,7 @@ class DeleteAllocationTest extends ClientApiIntegrationTestCase
         $this->actingAs($user)->deleteJson($this->link($server->allocation))
             ->assertStatus(Response::HTTP_BAD_REQUEST)
             ->assertJsonPath('errors.0.code', 'DisplayException')
-            ->assertJsonPath('errors.0.detail', 'You cannot delete the primary allocation for this server.');
+            ->assertJsonPath('errors.0.detail', 'You cannot delete the primary or last allocation for this server.');
     }
 
     public function testAllocationCannotBeDeletedIfServerLimitIsNotDefined()

@@ -1,0 +1,61 @@
+.na-desk .na-tools [hidden] { display:none!important; }
+.na-desk .na-tools h2,.na-desk .na-tools h3 { color:var(--text); margin:0; font-size:17px; line-height:1.4; font-weight:600; }
+.na-desk .na-tools h3 { font-size:15px; margin-bottom:6px; }
+.na-tools-strip,.na-tools-jump,.na-tools-head,.na-filter-tools { display:flex; align-items:center; flex-wrap:wrap; gap:12px 20px; }
+.na-tools-strip { padding:0 0 16px; margin-bottom:12px; border-bottom:1px solid var(--border); color:var(--muted); }
+.na-tools-strip strong { margin-left:6px; color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; }
+.na-tools-jump { margin-left:auto; }
+.na-desk .na-tools .box { margin:18px 0 0; min-width:0; }
+.na-tools-head { justify-content:space-between; padding:16px 20px; }
+.na-filter-tools { gap:10px; }
+.na-desk .na-filter-tools .form-control { width:auto; flex:1 1 175px; min-width:0; }
+.na-filter-tools span,.na-settings-list summary span { color:var(--muted); font-variant-numeric:tabular-nums; font-size:13px; }
+.na-desk .na-tool-list { padding:0; margin:0; list-style:none; }
+.na-tool-list li {
+    display:grid; grid-template-columns:minmax(155px,1fr) minmax(0,3fr) 90px; align-items:center; gap:14px 24px;
+    padding:18px 20px; border-top:1px solid var(--border); transition:background var(--shift);
+}
+.na-tool-list li:is(:hover,:focus-within) { background:var(--elevated); }
+.na-tool-list p { margin:0 0 6px; }
+.na-desk .na-tool-list li code { font:12px var(--na-mono); color:var(--muted); background:transparent; overflow-wrap:anywhere; padding:0; }
+.na-tool-list a { justify-self:end; display:flex; align-items:center; gap:9px; min-height:42px; }
+.na-tool-state { display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+.na-tool-state::before { content:""; width:8px; height:8px; border-radius:50%; border:1px solid currentColor; }
+[data-state=on] .na-tool-state { color:var(--accent); }
+[data-state=on] .na-tool-state::before { background:currentColor; }
+.na-desk .na-settings-list summary { display:list-item; cursor:pointer; padding:18px 20px; font-weight:600; }
+.na-settings-list summary span { margin-left:12px; }
+.na-settings-list .na-filter-tools { padding:0 20px 16px; }
+.na-desk .na-tools .table-responsive { margin:0; border:none; overflow:auto; }
+.na-desk .na-tools .table { margin:0; }
+.na-desk .na-tools .table [scope=row] { font:inherit; text-transform:none; }
+.na-desk .na-tools .table tr[data-changed] th { box-shadow:inset 3px 0 var(--accent); }
+.na-tools .na-no-match { padding:16px 20px; color:var(--muted); border-top:1px solid var(--border); margin:0; }
+.na-operation { display:grid; grid-template-columns:1fr 1fr; gap:0 18px; }
+.na-operation section { padding:20px; }
+.na-operation label { display:block; margin:18px 0 6px; }
+.na-operation p { margin:8px 0 0; }
+.na-operation button { margin-top:18px; }
+.na-operation #na-target-status { font:14px/1.6 var(--na-mono); color:var(--accent); margin:16px 0; overflow-wrap:anywhere; }
+.na-operation:has([aria-invalid=true]) #na-target-status { color:var(--critical); }
+.na-operation label.na-review { display:flex; gap:10px; align-items:flex-start; }
+.na-operation label.na-review input { flex-shrink:0; margin:2px 0; }
+@media(max-width:900px) {
+    .na-operation { grid-template-columns:minmax(0,1fr); }
+    .na-tools-jump { width:100%; margin:0; }
+    .na-tool-list li { grid-template-columns:minmax(0,1fr) auto; padding:14px 16px; }
+    .na-tool-list li div:nth-child(2) { grid-column:1/-1; }
+    .na-tool-list li a { grid-column:2; grid-row:1; }
+    .na-desk .na-filter-tools { width:100%; }
+}
+@media(prefers-reduced-motion:reduce) { .na-tool-list li { transition:none; } }
+.na-desk .na-tools a { color:var(--accent); }
+.na-desk .na-tools a:hover { text-decoration:underline; }
+.na-tools .na-receipt { display:block; max-width:25ch; color:var(--muted); font:12px/1.5 var(--na-mono); overflow-wrap:anywhere; white-space:normal; }
+.na-tools .na-cancel summary { display:list-item; cursor:pointer; color:var(--accent); padding-block:10px; }
+.na-tools .na-cancel form { min-width:220px; white-space:normal; }
+.na-tools .na-cancel label { display:block; margin-block:8px; }
+.na-tools .na-cancel button { margin-top:12px; }
+@media(min-width:901px) {
+    .na-tools .na-tools-head .na-filter-tools { flex:1 1 475px; max-width:590px; }
+}

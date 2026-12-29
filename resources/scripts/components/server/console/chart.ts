@@ -131,19 +131,26 @@ function useChart(label: string, opts?: UseChartOptions) {
             timer.current = null;
             const batch = pending.current;
             pending.current = [];
-            setData((state) => merge(state, {
-                datasets: state.datasets.map((dataset, index) => ({
-                    ...dataset,
-                    data: appendSamples(dataset.data, batch.map((sample) => sample[index] ?? null)),
-                })),
-            }));
+            setData((state) =>
+                merge(state, {
+                    datasets: state.datasets.map((dataset, index) => ({
+                        ...dataset,
+                        data: appendSamples(
+                            dataset.data,
+                            batch.map((sample) => sample[index] ?? null)
+                        ),
+                    })),
+                })
+            );
         }, 250);
     };
     const clear = () => {
         cancel();
-        setData((state) => merge(state, {
-            datasets: state.datasets.map((value) => ({ ...value, data: Array(20).fill(null) })),
-        }));
+        setData((state) =>
+            merge(state, {
+                datasets: state.datasets.map((value) => ({ ...value, data: Array(20).fill(null) })),
+            })
+        );
     };
 
     return { props: { data, options }, push, clear };

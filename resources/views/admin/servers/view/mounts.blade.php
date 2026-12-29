@@ -15,16 +15,16 @@
 @endsection
 
 @section('content')
-    @include('admin.servers.partials.navigation')
-
-    <div class="row">
+@include('admin.servers.partials.navigation')
+<div class="na-entity-form">
+<div class="row">
         <div class="col-sm-12">
             <div class="box box-primary">
                 <div class="box-header with-border">
                     <h3 class="box-title">Available Mounts</h3>
                 </div>
 
-                <div class="box-body table-responsible no-padding">
+                <div class="box-body table-responsive no-padding" role="region" tabindex="0" aria-label="Server mounts list">
                     <table class="table table-hover">
                         <tr>
                             <th>ID</th>
@@ -35,7 +35,7 @@
                             <th></th>
                         </tr>
 
-                        @foreach ($mounts as $mount)
+                        @forelse ($mounts as $mount)
                             <tr>
                                 <td class="col-sm-1 middle"><code>{{ $mount->id }}</code></td>
                                 <td class="middle"><a href="{{ route('admin.mounts.view', $mount->id) }}">{{ $mount->name }}</a></td>
@@ -51,7 +51,7 @@
                                         <form action="{{ route('admin.servers.view.mounts.store', [ 'server' => $server->id ]) }}" method="POST">
                                             {!! csrf_field() !!}
                                             <input type="hidden" value="{{ $mount->id }}" name="mount_id" />
-                                            <button type="submit" class="btn btn-xs btn-success"><i class="fa fa-plus"></i></button>
+                                            <button type="submit" aria-label="Attach {{ $mount->name }}" class="btn btn-xs btn-success"><i class="fa fa-plus"></i></button>
                                         </form>
                                     </td>
                                 @else
@@ -64,15 +64,18 @@
                                             @method('DELETE')
                                             {!! csrf_field() !!}
 
-                                            <button type="submit" class="btn btn-xs btn-danger"><i class="fa fa-times"></i></button>
+                                            <button type="submit" aria-label="Detach {{ $mount->name }}" class="btn btn-xs btn-danger"><i class="fa fa-times"></i></button>
                                         </form>
                                     </td>
                                 @endif
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr><td colspan="6">No mounts available for this node and egg.</td></tr>
+                        @endforelse
                     </table>
                 </div>
             </div>
         </div>
     </div>
+</div>
 @endsection

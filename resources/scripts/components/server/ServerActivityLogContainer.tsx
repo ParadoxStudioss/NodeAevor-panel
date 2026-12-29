@@ -1,69 +1,67 @@
 import React, { useEffect, useState } from 'react';
 import { useActivityLogs } from '@/api/server/activity';
-import ServerContentBlock from '@/components/elements/ServerContentBlock';
-import { useFlashKey } from '@/plugins/useFlash';
-import FlashMessageRender from '@/components/FlashMessageRender';
-import Spinner from '@/components/elements/Spinner';
 import ActivityLogEntry from '@/components/elements/activity/ActivityLogEntry';
 import PaginationFooter from '@/components/elements/table/PaginationFooter';
 import { ActivityLogFilters } from '@/api/account/activity';
 import { Link } from 'react-router-dom';
-import classNames from 'classnames';
-import { styles as btnStyles } from '@/components/elements/button/index';
-import { XCircleIcon } from '@heroicons/react/solid';
 import useLocationHash from '@/plugins/useLocationHash';
 
+import { ResourcePage, ResourceState } from './ResourcePage';
+import { httpErrorToHuman } from '@/api/http';
 export default () => {
     const { hash } = useLocationHash();
-    const { clearAndAddHttpError } = useFlashKey('server:activity');
     const [filters, setFilters] = useState<ActivityLogFilters>({ page: 1, sorts: { timestamp: -1 } });
 
-    const { data, isValidating, error } = useActivityLogs(filters, {
+    const { data, mutate, error } = useActivityLogs(filters, {
         revalidateOnMount: true,
         revalidateOnFocus: false,
     });
 
     useEffect(() => {
-        setFilters((value) => ({ ...value, filters: { ip: hash.ip, event: hash.event } }));
+        setFilters((value) => ({ ...value, page: 1, filters: { ip: hash.ip, event: hash.event } }));
     }, [hash]);
 
-    useEffect(() => {
-        clearAndAddHttpError(error);
-    }, [error]);
-
+    const filtered = filters.filters?.event || filters.filters?.ip;
     return (
-        <ServerContentBlock title={'Activity Log'}>
-            <FlashMessageRender byKey={'server:activity'} />
-            {(filters.filters?.event || filters.filters?.ip) && (
-                <div className={'flex justify-end mb-2'}>
-                    <Link
-                        to={'#'}
-                        className={classNames(btnStyles.button, btnStyles.text, 'w-full sm:w-auto')}
-                        onClick={() => setFilters((value) => ({ ...value, filters: {} }))}
-                    >
-                        Clear Filters <XCircleIcon className={'w-4 h-4 ml-2'} />
+        <ResourcePage
+            title='Activity'
+            description='Review server events, newest first.'
+            actions={
+                filtered && (
+                    <Link className='na-button' to='#'>
+                        Clear filters
                     </Link>
-                </div>
+                )
+            }
+        >
+            {filtered && (
+                <p className='na-capacity'>
+                    Filtering by {[filters.filters?.event, filters.filters?.ip].filter(Boolean).join(' · ')}
+                </p>
             )}
-            {!data && isValidating ? (
-                <Spinner centered />
-            ) : !data?.items.length ? (
-                <p className={'text-sm text-center text-gray-400'}>No activity logs available for this server.</p>
+            {error ? (
+                <ResourceState message={httpErrorToHuman(error)} retry={() => mutate()} />
+            ) : !data ? (
+                <ResourceState loading message='Loading activity' />
+            ) : !data.items.length ? (
+                <ResourceState
+                    message={filtered ? 'No events match these filters.' : 'No server activity recorded yet.'}
+                />
             ) : (
-                <div className={'bg-gray-700'}>
-                    {data?.items.map((activity) => (
+                <div className='na-history'>
+                    {data.items.map((activity) => (
                         <ActivityLogEntry key={activity.id} activity={activity}>
                             <span />
                         </ActivityLogEntry>
                     ))}
                 </div>
             )}
-            {data && (
+            {data && !error && (
                 <PaginationFooter
                     pagination={data.pagination}
                     onPageSelect={(page) => setFilters((value) => ({ ...value, page }))}
                 />
             )}
-        </ServerContentBlock>
+        </ResourcePage>
     );
 };

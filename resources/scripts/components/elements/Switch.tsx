@@ -9,10 +9,29 @@ const ToggleContainer = styled.div`
     ${tw`relative select-none w-12 leading-normal`};
 
     & > input[type='checkbox'] {
-        ${tw`hidden`};
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        z-index: 1;
+        cursor: pointer;
+        &:disabled {
+            cursor: not-allowed;
+        }
+        &:disabled + label {
+            opacity: 0.55;
+        }
+        &:focus-visible + label {
+            outline: 2px solid var(--accent);
+            outline-offset: 3px;
+        }
 
         &:checked + label {
-            ${tw`bg-primary-500 border-primary-700 shadow-none`};
+            background: var(--accent);
+            border-color: var(--accent);
+            box-shadow: none;
         }
 
         &:checked + label:before {
@@ -22,7 +41,7 @@ const ToggleContainer = styled.div`
 
     & > label {
         ${tw`mb-0 block overflow-hidden cursor-pointer bg-neutral-400 border border-neutral-700 rounded-full h-6 shadow-inner`};
-        transition: all 75ms linear;
+        transition: background-color var(--na-control-motion);
 
         &::before {
             ${tw`absolute block bg-white border h-5 w-5 rounded-full`};
@@ -31,7 +50,7 @@ const ToggleContainer = styled.div`
             //width: 1.25rem;
             //height: 1.25rem;
             content: '';
-            transition: all 75ms ease-in;
+            transition: right var(--na-control-motion);
         }
     }
 `;
@@ -57,12 +76,14 @@ const Switch = ({ name, label, description, defaultChecked, readOnly, onChange, 
                         id={uuid}
                         name={name}
                         type={'checkbox'}
+                        role='switch'
+                        aria-label={label || name}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange && onChange(e)}
                         defaultChecked={defaultChecked}
                         disabled={readOnly}
                     />
                 )}
-                <Label htmlFor={uuid} />
+                <Label aria-hidden='true' htmlFor={uuid} />
             </ToggleContainer>
             {(label || description) && (
                 <div css={tw`ml-4 w-full`}>

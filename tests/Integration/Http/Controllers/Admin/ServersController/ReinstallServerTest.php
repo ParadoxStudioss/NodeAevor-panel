@@ -9,6 +9,19 @@ use Pterodactyl\Repositories\Wings\DaemonServerRepository;
 
 class ReinstallServerTest extends HttpTestCase
 {
+    public function testUnconfirmedReinstallDoesNotReachWings(): void
+    {
+        $server = $this->createServerModel();
+        $this->mock(DaemonServerRepository::class)->shouldNotReceive('setServer');
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->postJson(route('admin.servers.view.manage.reinstall', ['server' => $server]))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.0.meta.source_field', 'reviewed_reinstall');
+
+        $this->assertNull($server->refresh()->status);
+    }
+
     /**
      * Test that a server can be reinstalled from the admin area.
      */
@@ -28,7 +41,7 @@ class ReinstallServerTest extends HttpTestCase
 
         $this->actingAs(User::factory()->admin()->create())
             ->withHeaders(['Accept' => 'text/html'])
-            ->post(route('admin.servers.view.manage.reinstall', ['server' => $server]))
+            ->post(route('admin.servers.view.manage.reinstall', ['server' => $server]), ['reviewed_reinstall' => true])
             ->assertRedirect();
 
         $this->assertSame(Server::STATUS_INSTALLING, $server->refresh()->status);
@@ -49,7 +62,7 @@ class ReinstallServerTest extends HttpTestCase
 
         $this->actingAs(User::factory()->admin()->create())
             ->withHeaders(['Accept' => 'text/html'])
-            ->post(route('admin.servers.view.manage.reinstall', ['server' => $server]))
+            ->post(route('admin.servers.view.manage.reinstall', ['server' => $server]), ['reviewed_reinstall' => true])
             ->assertRedirect();
 
         $this->assertNull($server->refresh()->status);

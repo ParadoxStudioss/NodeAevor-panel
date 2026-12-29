@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { httpErrorToHuman } from '@/api/http';
 import { CSSTransition } from 'react-transition-group';
-import Spinner from '@/components/elements/Spinner';
 import FileObjectRow from '@/components/server/files/FileObjectRow';
 import FileManagerBreadcrumbs from '@/components/server/files/FileManagerBreadcrumbs';
 import { FileObject } from '@/api/server/files/loadDirectory';
@@ -9,8 +8,6 @@ import NewDirectoryButton from '@/components/server/files/NewDirectoryButton';
 import { NavLink, useLocation } from 'react-router-dom';
 import Can from '@/components/elements/Can';
 import { ServerError } from '@/components/elements/ScreenBlock';
-import tw from 'twin.macro';
-import { Button } from '@/components/elements/button/index';
 import { ServerContext } from '@/state/server';
 import useFileManagerSwr from '@/plugins/useFileManagerSwr';
 import FileManagerStatus from '@/components/server/files/FileManagerStatus';
@@ -19,12 +16,11 @@ import UploadButton from '@/components/server/files/UploadButton';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import { useStoreActions } from '@/state/hooks';
 import ErrorBoundary from '@/components/elements/ErrorBoundary';
-import { FileActionCheckbox } from '@/components/server/files/SelectFileCheckbox';
-import { hashToPath, encodePathSegments } from '@/helpers';
-import style from './style.module.css';
-import { join } from 'pathe';
+import { hashToPath } from '@/helpers';
+import { fileSelection } from './fileSelection';
+import useMotionPreference from '@/components/nodeaevor/useMotionPreference';
 import AdvancedFileWorkspace from './AdvancedFileWorkspace';
-import {useStoreState} from 'easy-peasy';
+import { useStoreState } from 'easy-peasy';
 import { usePermissions } from '@/plugins/usePermissions';
 
 const sortFiles = (files: FileObject[]): FileObject[] => {
@@ -36,8 +32,8 @@ const sortFiles = (files: FileObject[]): FileObject[] => {
 
 export default () => {
     const id = ServerContext.useStoreState((state) => state.server.data!.id);
-    const uuid = ServerContext.useStoreState(state=>state.server.data!.uuid);
-    const actor = useStoreState(state=>state.user.data!.uuid);
+    const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
+    const actor = useStoreState((state) => state.user.data!.uuid);
     const { hash } = useLocation();
     const { data: files, error, mutate } = useFileManagerSwr();
     const directory = ServerContext.useStoreState((state) => state.files.directory);
@@ -45,21 +41,38 @@ export default () => {
     const setDirectory = ServerContext.useStoreActions((actions) => actions.files.setDirectory);
 
     const setSelectedFiles = ServerContext.useStoreActions((actions) => actions.files.setSelectedFiles);
-    const selectedFilesLength = ServerContext.useStoreState((state) => state.files.selectedFiles.length);
+    const selected = ServerContext.useStoreState((state) => state.files.selectedFiles);
+    const reduced = useMotionPreference();
+    const [filter, setFilter] = useState('');
 
     useEffect(() => {
         clearFlashes('files');
         setSelectedFiles([]);
         setDirectory(hashToPath(hash));
+        setFilter('');
     }, [hash]);
 
     useEffect(() => {
         mutate();
     }, [directory]);
 
-    const [filter, setFilter] = useState('');
-    const [canList,canContent] = usePermissions(['file.read','file.read-content']);
-    const displayed = sortFiles((files || []).filter(file => file.name.toLowerCase().includes(filter.toLowerCase())).slice(0, 250));
+    const [canList, canContent, canMove, canArchive, canDelete] = usePermissions([
+        'file.read',
+        'file.read-content',
+        'file.update',
+        'file.archive',
+        'file.delete',
+    ]);
+    const selectable = canMove || canArchive || canDelete;
+    const matches = (files || []).filter((file) => file.name.toLowerCase().includes(filter.toLowerCase()));
+    const displayed = sortFiles(matches.slice(0, 250));
+    const selection = fileSelection(
+        displayed.map((file) => file.name),
+        selected
+    );
+    useEffect(() => {
+        if (files && selection.current.length !== selected.length) setSelectedFiles(selection.current);
+    }, [files, filter, selected]);
     const onSelectAllClick = (e: React.ChangeEvent<HTMLInputElement>) => {
         setSelectedFiles(e.currentTarget.checked ? displayed.map((file) => file.name) : []);
     };
@@ -69,62 +82,111 @@ export default () => {
     }
 
     return (
-        <ServerContentBlock title={'File Manager'} showFlashKey={'files'}>
+        <ServerContentBlock className='na-files' title='Files' showFlashKey='files'>
             <ErrorBoundary>
-                <div className={'flex flex-wrap-reverse md:flex-nowrap mb-4'}>
-                    <FileManagerBreadcrumbs
-                        renderLeft={
-                            <FileActionCheckbox
-                                type={'checkbox'}
-                                css={tw`mx-4`}
-                                checked={displayed.length > 0 && selectedFilesLength === displayed.length}
-                                onChange={onSelectAllClick}
-                            />
-                        }
-                    />
-                    <Can action={'file.create'}>
-                        <div className={style.manager_actions}>
+                <header className='na-files-header'>
+                    <h1>Files</h1>
+                    <Can action='file.create'>
+                        <div className='na-files-actions'>
                             <FileManagerStatus />
                             <NewDirectoryButton />
                             <UploadButton />
-                            <NavLink to={`/server/${id}/files/new${window.location.hash}`}>
-                                <Button>New File</Button>
+                            <NavLink className='na-button na-new-file' to={'/server/' + id + '/files/new' + hash}>
+                                New file
                             </NavLink>
                         </div>
                     </Can>
+                </header>
+                <div className='na-files-tools'>
+                    <nav aria-label='Current directory'>
+                        <FileManagerBreadcrumbs renderLeft={<></>} />
+                    </nav>
+                    {canList && (
+                        <label>
+                            <span className='sr-only'>Filter file names</span>
+                            <input
+                                type='search'
+                                placeholder='Filter this folder'
+                                value={filter}
+                                maxLength={120}
+                                onChange={(event) => {
+                                    setSelectedFiles([]);
+                                    setFilter(event.currentTarget.value);
+                                }}
+                            />
+                        </label>
+                    )}
                 </div>
             </ErrorBoundary>
-            {canList && <section className={'mb-4 p-3 rounded bg-neutral-900'} aria-label={'Directory navigation'}>
-                <label>Filter file names <input className={'ml-2 bg-neutral-800 p-2'} value={filter} maxLength={120} onChange={event => { setSelectedFiles([]); setFilter(event.currentTarget.value); }}/></label>
-                <p className={'text-xs text-neutral-400 mt-2'}>Immediate folders in the current directory</p>
-                <div className={'flex flex-wrap gap-3 mt-2'}>{(files || []).filter(file => !file.isFile && !file.isSymlink).slice(0, 40).map(file => <NavLink key={file.key} to={`/server/${id}/files#${encodePathSegments(join(directory,file.name))}`}>{file.name}/</NavLink>)}</div>
-            </section>}
-            {canList && <AdvancedFileWorkspace key={`${actor}:${uuid}`} actor={actor} uuid={uuid} id={id} directory={directory} canContent={canContent}/>}
+            {canList && (
+                <details className='na-files-more'>
+                    <summary>Folder tree, bookmarks and search</summary>
+                    <AdvancedFileWorkspace
+                        key={actor + ':' + uuid}
+                        actor={actor}
+                        uuid={uuid}
+                        id={id}
+                        directory={directory}
+                        canContent={canContent}
+                    />
+                </details>
+            )}
+            <div className='na-files-columns'>
+                {selectable && (
+                    <input
+                        type='checkbox'
+                        aria-label='Select all visible entries'
+                        disabled={!displayed.length}
+                        checked={selectable && selection.checked}
+                        ref={(input) => {
+                            if (input) input.indeterminate = selection.mixed;
+                        }}
+                        onChange={onSelectAllClick}
+                    />
+                )}
+                <span>Name</span>
+                <span role='status'>
+                    {selection.current.length
+                        ? selection.current.length + ' selected'
+                        : files
+                        ? displayed.length + ' of ' + files.length
+                        : ''}
+                </span>
+                <span>Size</span>
+                <span>Modified</span>
+            </div>
             {!files ? (
-                <Spinner size={'large'} centered />
-            ) : (
-                <>
-                    {!displayed.length ? (
-                        <p css={tw`text-sm text-neutral-400 text-center`}>{filter ? 'No matching entries.' : 'This directory seems to be empty.'}</p>
+                <div role='status' className='na-file-loading'>
+                    <span className='sr-only'>Loading files…</span>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                        <i key={n} />
+                    ))}
+                </div>
+            ) : !displayed.length ? (
+                <div className='na-files-empty' role='status'>
+                    {filter ? (
+                        <>
+                            <p>No entries match this filter.</p>
+                            <button type='button' className='na-button' onClick={() => setFilter('')}>
+                                Clear filter
+                            </button>
+                        </>
                     ) : (
-                        <CSSTransition classNames={'fade'} timeout={150} appear in>
-                            <div>
-                                {files.filter(file => file.name.toLowerCase().includes(filter.toLowerCase())).length > 250 && (
-                                    <div css={tw`rounded bg-yellow-400 mb-px p-3`}>
-                                        <p css={tw`text-yellow-900 text-sm text-center`}>
-                                            This directory is too large to display in the browser, limiting the output
-                                            to the first 250 files.
-                                        </p>
-                                    </div>
-                                )}
-                                {displayed.map((file) => (
-                                    <FileObjectRow key={file.key} file={file} />
-                                ))}
-                                <MassActionsBar />
-                            </div>
-                        </CSSTransition>
+                        <p>This folder is empty.</p>
                     )}
-                </>
+                </div>
+            ) : (
+                <CSSTransition classNames='fade' timeout={reduced ? 0 : 150} appear={!reduced} in>
+                    <div className='na-file-list'>
+                        {matches.length > 250 && (
+                            <p role='status'>Showing the first 250 matches. Narrow the filter to find other entries.</p>
+                        )}
+                        {displayed.map((file) => (
+                            <FileObjectRow key={file.key} file={file} selectable={selectable} />
+                        ))}
+                        {selectable && selected.length === selection.current.length && <MassActionsBar />}
+                    </div>
+                </CSSTransition>
             )}
         </ServerContentBlock>
     );

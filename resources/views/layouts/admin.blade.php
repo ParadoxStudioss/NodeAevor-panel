@@ -17,8 +17,7 @@
             {!! Theme::css('vendor/sweetalert/sweetalert.min.css?t={cache-version}') !!}
             {!! Theme::css('vendor/animate/animate.min.css?t={cache-version}') !!}
             {!! Theme::css('css/pterodactyl.css?t={cache-version}') !!}
-            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/ionicons/2.0.1/css/ionicons.min.css">
+            <link rel="stylesheet" href="/nodeaevor/admin-libs/fontawesome/font-awesome.min.css?v=4.7.0">
 
             <!--[if lt IE 9]>
             <script src="https://oss.maxcdn.com/html5shiv/3.7.3/html5shiv.min.js"></script>
@@ -28,28 +27,34 @@
         @include('partials.nodeaevor.head')
         <link rel="stylesheet" href="/nodeaevor/admin.css?v=7">
         <link rel="stylesheet" href="/nodeaevor/admin-surface.css?v=5">
-        <script defer src="/nodeaevor/admin.js?v=2"></script>
+        <link rel="stylesheet" href="/nodeaevor/administration.css?v=4">
+        @if(strtoupper($nodeaevorBrand['accent']) === '#69A8FF' && strtoupper($nodeaevorBrand['canvas']) === '#0E131B')
+            <style>html[data-theme="dark"] .na-admin { --accent:#7ddac9; --onAccent:#0c211e; --canvas:#101214; --info:var(--accent); }</style>
+        @endif
+        <script defer src="/nodeaevor/admin.js?v=4"></script>
         @if(config('nodeaevor.stage13.enabled'))<script defer src="/nodeaevor/admin-notifications.js?v=1"></script>@endif
     </head>
-    <body class="hold-transition skin-blue fixed sidebar-mini na-admin">
+    <body class="hold-transition skin-blue na-admin na-desk">
         <a class="na-skip" href="#na-main-content">Skip to content</a>
         <div class="wrapper">
             <header class="main-header">
-                <a href="{{ route('index') }}" class="logo">
-                    <img class="na-logo-dark" src="{{ $nodeaevorBrand['logoDark'] }}" alt=""><img class="na-logo-light" src="{{ $nodeaevorBrand['logoLight'] }}" alt=""><span>{{ $nodeaevorBrand['name'] }}</span>
+                <a href="{{ route('index') }}" class="logo" aria-label="{{ $nodeaevorBrand['name'] }}">
+                    @include('partials.nodeaevor.symbol')
+                    <span>{{ $nodeaevorBrand['name'] }}</span>
                 </a>
                 <nav class="navbar navbar-static-top">
-                    <button type="button" class="sidebar-toggle" data-toggle="push-menu" aria-label="Toggle navigation" aria-controls="na-admin-navigation">
+                    <button type="button" class="sidebar-toggle" id="na-rail-toggle" aria-label="Toggle navigation" aria-controls="na-admin-navigation">
                         <span class="icon-bar" aria-hidden="true"></span>
                         <span class="icon-bar" aria-hidden="true"></span>
                         <span class="icon-bar" aria-hidden="true"></span>
                     </button>
+                    <span class="na-admin-title">Administration</span>
                     <div class="navbar-custom-menu">
                         <ul class="nav navbar-nav">
-                            <li><button type="button" class="na-admin-pref" id="na-admin-search" hidden aria-label="Search administration pages (Control or Command K)"><i class="fa fa-search" aria-hidden="true"></i></button></li>
-                            <li><button type="button" class="na-admin-pref" data-na-theme aria-label="Cycle interface theme">Theme</button></li>
-                            <li><button type="button" class="na-admin-pref" data-na-motion aria-label="Toggle reduced motion">Motion</button></li>
-                            @if(\Pterodactyl\Services\NodeAevor\Stage14\Incidents::enabled())<li><a href="{{ route('nodeaevor.staff.incidents') }}"><i class="fa fa-exclamation-triangle"></i> <span>Incidents</span></a></li>@endif
+                            <li><button type="button" class="na-admin-pref" id="na-admin-search" hidden aria-label="Search administration pages (Control or Command K)"><i class="fa fa-search" aria-hidden="true"></i><span>Search</span><kbd>Ctrl K</kbd></button></li>
+                            <li><button type="button" class="na-admin-pref" data-na-theme aria-label="Cycle interface theme"><i class="fa fa-adjust" aria-hidden="true"></i></button></li>
+                            <li><button type="button" class="na-admin-pref" data-na-motion aria-label="Toggle reduced motion"><i class="fa fa-pause" aria-hidden="true"></i></button></li>
+                            @if(\Pterodactyl\Services\NodeAevor\Stage14\Incidents::enabled())<li><a href="{{ route('nodeaevor.staff.incidents') }}" aria-label="Incidents"><i class="fa fa-exclamation-triangle"></i> <span>Incidents</span></a></li>@endif
                         @if(config('nodeaevor.stage13.enabled'))<li><a href="/account/notifications" aria-label="Notification center"><i class="fa fa-bell" aria-hidden="true"></i> <span id="na-admin-notification-bell" aria-hidden="true"></span></a></li>@endif
                             <li class="user-menu">
                                 <a href="{{ route('account') }}" aria-label="My account">
@@ -63,46 +68,35 @@
                     </div>
                 </nav>
             </header>
-            <aside class="main-sidebar" id="na-admin-navigation">
-                <section class="sidebar">
+            <div id="na-rail-shade" aria-hidden="true" hidden></div>
+            <aside class="main-sidebar" id="na-admin-navigation" aria-label="Administration">
+                <button type="button" id="na-rail-close" aria-label="Close navigation">Administration <i class="fa fa-times" aria-hidden="true"></i></button>
+                <nav class="sidebar" aria-label="Administration pages">
                     <ul class="sidebar-menu">
-                        <li class="header">NODEAEVOR</li>
-                        <li><a href="{{ route('admin.nodeaevor.workspaces') }}"><i class="fa fa-th-large"></i> <span>Workspaces</span></a></li>
-                        @if(config('nodeaevor.stage09.staff_overview'))<li><a href="{{ route('nodeaevor.staff.overview') }}"><i class="fa fa-dashboard"></i> <span>Staff inventory</span></a></li>@endif
-                        <li class="header">BASIC ADMINISTRATION</li>
-                        @if(\Pterodactyl\Services\NodeAevor\Stage14\Incidents::enabled())<li><a href="{{ route('nodeaevor.staff.incidents') }}"><i class="fa fa-exclamation-triangle"></i> <span>Incidents</span></a></li>@endif
-                        @if(config('nodeaevor.stage15.enabled'))<li><a href="{{ route('admin.nodeaevor.public-status') }}"><i class="fa fa-signal"></i> <span>Public status</span></a></li>@endif
-                        @if(config('nodeaevor.stage13.enabled'))<li><a href="{{ route('admin.nodeaevor.communications') }}"><i class="fa fa-bullhorn"></i> <span>Communications</span></a></li>@endif
-                        @if(config('nodeaevor.sessions.enabled'))
-                            <li><a href="{{ route('admin.nodeaevor.roles') }}"><i class="fa fa-shield"></i> <span>Role workspace</span></a></li>
-                        @endif
+                        <li class="header">Workspace</li>
                         <li class="{{ Route::currentRouteName() !== 'admin.index' ?: 'active' }}">
                             <a href="{{ route('admin.index') }}">
                                 <i class="fa fa-home"></i> <span>Overview</span>
                             </a>
                         </li>
-                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.settings') ?: 'active' }}">
-                            <a href="{{ route('admin.settings')}}">
-                                <i class="fa fa-wrench"></i> <span>Settings</span>
+                        <li><a href="{{ route('admin.nodeaevor.workspaces') }}"><i class="fa fa-th-large"></i> <span>Workspaces</span></a></li>
+                        @if(config('nodeaevor.stage09.staff_overview'))<li><a href="{{ route('nodeaevor.staff.overview') }}"><i class="fa fa-dashboard"></i> <span>Staff inventory</span></a></li>@endif
+                        <li class="header">Hosting</li>
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.servers') ?: 'active' }}">
+                            <a href="{{ route('admin.servers') }}">
+                                <i class="fa fa-server"></i> <span>Servers</span>
                             </a>
                         </li>
-                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.api') ?: 'active' }}">
-                            <a href="{{ route('admin.api.index')}}">
-                                <i class="fa fa-gamepad"></i> <span>Application API</span>
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.nodes') ?: 'active' }}">
+                            <a href="{{ route('admin.nodes') }}">
+                                <i class="fa fa-sitemap"></i> <span>Nodes</span>
                             </a>
                         </li>
-                        @if(config('nodeaevor.stage09.branding_studio'))
-                        <li><a href="{{ route('admin.nodeaevor.brand') }}"><i class="fa fa-paint-brush"></i> <span>Branding studio</span></a></li>
-                        @endif
-                        @if(config('nodeaevor.stage09.admin_operations'))<li><a href="{{ route('admin.nodeaevor.staff-accounts') }}"><i class="fa fa-users"></i> <span>Staff accounts</span></a></li>@endif
-                        @if(config('nodeaevor.stage09.admin_operations'))<li><a href="{{ route('admin.nodeaevor.operations') }}"><i class="fa fa-clock-o"></i> <span>Administrative operations</span></a></li>@endif
-                        @if(config('nodeaevor.stage18.mcp'))<li><a href="{{ route('admin.nodeaevor.mcp') }}"><i class="fa fa-plug"></i> <span>MCP integrations</span></a></li>@endif
-                        @if(config('nodeaevor.stage09.module_manager'))<li><a href="{{ route('admin.nodeaevor.modules') }}"><i class="fa fa-puzzle-piece"></i> <span>Modules</span></a></li>@endif
-                        @if(config('nodeaevor.stage09.templates_enabled'))<li><a href="{{ route('admin.nodeaevor.templates') }}"><i class="fa fa-cubes"></i> <span>Provisioning templates</span></a></li>@endif
-                        @if(config('nodeaevor.stage09.settings_audit'))<li><a href="{{ route('admin.nodeaevor.settings-history') }}"><i class="fa fa-history"></i> <span>Settings history</span></a></li>@endif
-                        <li class="header">MANAGEMENT</li>
-                        @if(config('nodeaevor.stage11.enabled'))<li><a href="{{ route('nodeaevor.staff.monitoring') }}"><i class="fa fa-line-chart"></i> <span>Node monitoring</span></a></li>@endif
-                        @if(config('nodeaevor.stage10.topology'))<li><a href="{{ route('admin.nodeaevor.infrastructure') }}"><i class="fa fa-sitemap"></i> <span>Infrastructure topology</span></a></li>@endif
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.users') ?: 'active' }}">
+                            <a href="{{ route('admin.users') }}">
+                                <i class="fa fa-users"></i> <span>Users</span>
+                            </a>
+                        </li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.databases') ?: 'active' }}">
                             <a href="{{ route('admin.databases') }}">
                                 <i class="fa fa-database"></i> <span>Databases</span>
@@ -113,34 +107,48 @@
                                 <i class="fa fa-globe"></i> <span>Locations</span>
                             </a>
                         </li>
-                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.nodes') ?: 'active' }}">
-                            <a href="{{ route('admin.nodes') }}">
-                                <i class="fa fa-sitemap"></i> <span>Nodes</span>
-                            </a>
-                        </li>
-                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.servers') ?: 'active' }}">
-                            <a href="{{ route('admin.servers') }}">
-                                <i class="fa fa-server"></i> <span>Servers</span>
-                            </a>
-                        </li>
-                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.users') ?: 'active' }}">
-                            <a href="{{ route('admin.users') }}">
-                                <i class="fa fa-users"></i> <span>Users</span>
-                            </a>
-                        </li>
-                        <li class="header">SERVICE MANAGEMENT</li>
-                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.mounts') ?: 'active' }}">
-                            <a href="{{ route('admin.mounts') }}">
-                                <i class="fa fa-magic"></i> <span>Mounts</span>
-                            </a>
-                        </li>
+                        @if(config('nodeaevor.stage11.enabled'))<li><a href="{{ route('nodeaevor.staff.monitoring') }}"><i class="fa fa-line-chart"></i> <span>Node monitoring</span></a></li>@endif
+                        @if(config('nodeaevor.stage10.topology'))<li><a href="{{ route('admin.nodeaevor.infrastructure') }}"><i class="fa fa-sitemap"></i> <span>Infrastructure topology</span></a></li>@endif
+                        <li class="header">Provisioning</li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.nests') ?: 'active' }}">
                             <a href="{{ route('admin.nests') }}">
-                                <i class="fa fa-th-large"></i> <span>Nests</span>
+                                <i class="fa fa-cubes"></i> <span>Nests</span>
                             </a>
                         </li>
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.mounts') ?: 'active' }}">
+                            <a href="{{ route('admin.mounts') }}">
+                                <i class="fa fa-folder-open-o"></i> <span>Mounts</span>
+                            </a>
+                        </li>
+                        @if(config('nodeaevor.stage09.templates_enabled'))<li><a href="{{ route('admin.nodeaevor.templates') }}"><i class="fa fa-cubes"></i> <span>Provisioning templates</span></a></li>@endif
+                        <li class="header">Operations</li>
+                        @if(config('nodeaevor.sessions.enabled'))
+                            <li><a href="{{ route('admin.nodeaevor.roles') }}"><i class="fa fa-shield"></i> <span>Role workspace</span></a></li>
+                        @endif
+                        @if(config('nodeaevor.stage09.admin_operations'))<li><a href="{{ route('admin.nodeaevor.staff-accounts') }}"><i class="fa fa-users"></i> <span>Staff accounts</span></a></li>@endif
+                        @if(\Pterodactyl\Services\NodeAevor\Stage14\Incidents::enabled())<li><a href="{{ route('nodeaevor.staff.incidents') }}" aria-label="Incidents"><i class="fa fa-exclamation-triangle"></i> <span>Incidents</span></a></li>@endif
+                        @if(config('nodeaevor.stage15.enabled'))<li><a href="{{ route('admin.nodeaevor.public-status') }}"><i class="fa fa-signal"></i> <span>Public status</span></a></li>@endif
+                        @if(config('nodeaevor.stage13.enabled'))<li><a href="{{ route('admin.nodeaevor.communications') }}"><i class="fa fa-bullhorn"></i> <span>Communications</span></a></li>@endif
+                        @if(config('nodeaevor.stage09.admin_operations'))<li><a href="{{ route('admin.nodeaevor.operations') }}"><i class="fa fa-clock-o"></i> <span>Administrative operations</span></a></li>@endif
+                        <li class="header">Panel</li>
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.settings') ?: 'active' }}">
+                            <a href="{{ route('admin.settings')}}">
+                                <i class="fa fa-wrench"></i> <span>Settings</span>
+                            </a>
+                        </li>
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.api') ?: 'active' }}">
+                            <a href="{{ route('admin.api.index')}}">
+                                <i class="fa fa-code"></i> <span>Application API</span>
+                            </a>
+                        </li>
+                        @if(config('nodeaevor.stage18.mcp'))<li><a href="{{ route('admin.nodeaevor.mcp') }}"><i class="fa fa-plug"></i> <span>MCP integrations</span></a></li>@endif
+                        @if(config('nodeaevor.stage09.branding_studio'))
+                        <li><a href="{{ route('admin.nodeaevor.brand') }}"><i class="fa fa-paint-brush"></i> <span>Branding studio</span></a></li>
+                        @endif
+                        @if(config('nodeaevor.stage09.module_manager'))<li><a href="{{ route('admin.nodeaevor.modules') }}"><i class="fa fa-puzzle-piece"></i> <span>Modules</span></a></li>@endif
+                        @if(config('nodeaevor.stage09.settings_audit'))<li><a href="{{ route('admin.nodeaevor.settings-history') }}"><i class="fa fa-history"></i> <span>Settings history</span></a></li>@endif
                     </ul>
-                </section>
+                </nav>
             </aside>
             <div class="content-wrapper">
                 <section class="content-header">

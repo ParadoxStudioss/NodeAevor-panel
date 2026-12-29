@@ -56,17 +56,24 @@ export default () => {
                 <React.Fragment>
                     <SpinnerOverlay size={'large'} visible={isSubmitting} />
                     <Form css={tw`m-0`}>
-                        <Field id={'current_email'} type={'email'} name={'email'} label={'Email'} />
+                        <Field
+                            id={'current_email'}
+                            autoComplete='email'
+                            type={'email'}
+                            name={'email'}
+                            label={'Email'}
+                        />
                         <div css={tw`mt-6`}>
                             <Field
                                 id={'confirm_password'}
+                                autoComplete='current-password'
                                 type={'password'}
                                 name={'password'}
-                                label={'Confirm Password'}
+                                label={'Current password'}
                             />
                         </div>
                         <div css={tw`mt-6`}>
-                            <Button disabled={isSubmitting || !isValid}>Update Email</Button>
+                            <Button disabled={isSubmitting || !isValid}>Save email</Button>
                         </div>
                     </Form>
                 </React.Fragment>

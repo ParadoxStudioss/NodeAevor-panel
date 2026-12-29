@@ -69,6 +69,67 @@ final class AccountSecurityTest extends IntegrationTestCase
         $this->assertSame([], $devices->list($a,$user));
     }
 
+    public function testDeviceControlsReflectPolicyAndStaleSessionsCannotEnroll(): void
+    {
+        config(['nodeaevor.sessions.enabled' => true, 'nodeaevor.account.trusted_devices' => false, 'session.secure' => true]);
+        $sessions = app(SessionRegistry::class);
+        $devices = app(TrustedDevices::class);
+        $user = User::factory()->create(['use_totp' => true]);
+        $browser = $this->browser();
+        $sessions->register($browser, $user);
+        $this->assertSame(['state' => 'disabled'], $devices->managementStatus($browser, $user));
+        config(['nodeaevor.account.trusted_devices' => true]);
+        $this->assertSame('secure_connection_required', $devices->managementStatus(Request::create('http://panel.example.test'), $user)['state']);
+        config(['session.secure' => false]);
+        $this->assertSame('secure_connection_required', $devices->managementStatus($browser, $user)['state']);
+        config(['session.secure' => true]);
+        $other = User::factory()->create(['use_totp' => false]);
+        $this->assertSame('mfa_required', $devices->managementStatus($browser, $other)['state']);
+        $this->assertSame('sign_in_required', $devices->managementStatus($this->browser(), $user)['state']);
+        $ready = $devices->managementStatus($browser, $user);
+        $this->assertSame('ready', $ready['state']);
+        $this->assertGreaterThan(0, $ready['remaining_seconds']);
+        $this->assertLessThanOrEqual(600, $ready['remaining_seconds']);
+        $this->assertSame([], $devices->list($browser, $user));
+
+        foreach (['wrong-password', 'password'] as $attempt) {
+            if ($attempt === 'password') {
+                DB::table('nodeaevor_sessions')->where('user_id', $user->id)->update(['authenticated_at' => time() - 600]);
+                $this->assertNotNull($sessions->current($browser, $user));
+                $this->assertSame(['state' => 'sign_in_required'], $devices->managementStatus($browser, $user));
+            }
+            try {
+                $devices->enroll($browser, $user, $attempt);
+                $this->fail('Enrollment requires recent authentication and the correct password.');
+            } catch (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException $e) {
+                $this->assertSame(403, $e->getStatusCode());
+            }
+            $this->assertSame([], $devices->list($browser, $user));
+        }
+    }
+
+    public function testSessionResponseOnlyAdvertisesDeviceActionsToAuthenticatedBrowsers(): void
+    {
+        config(['nodeaevor.sessions.enabled' => true, 'nodeaevor.account.trusted_devices' => true, 'session.secure' => true]);
+        $sessions = app(SessionRegistry::class);
+        $controller = app(\Pterodactyl\Http\Controllers\Api\Client\SessionController::class);
+        $user = User::factory()->create(['use_totp' => true]);
+        $request = $this->browser();
+        $request->setUserResolver(fn () => $user);
+        $sessions->register($request, $user);
+        $this->actingAs($user, 'web');
+        $user->withAccessToken(new \Laravel\Sanctum\TransientToken());
+        $response = $controller->index($request, $sessions);
+        $this->assertTrue($response['devices_enabled']);
+        $this->assertSame('ready', $response['device_management']['state']);
+        $this->assertSame([], $response['devices']);
+        $this->assertSame(604800, $response['sessions'][0]['expires_at'] - $response['sessions'][0]['authenticated_at']);
+
+        $user->withAccessToken(\Pterodactyl\Models\ApiKey::factory()->create(['user_id' => $user->id]));
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException::class);
+        $controller->index($request, $sessions);
+    }
+
     public function testLocalRecoveryKeepsOwnerIdentityAndInvalidatesCredentials(): void
     {
         Event::fake([PasswordChanged::class]);

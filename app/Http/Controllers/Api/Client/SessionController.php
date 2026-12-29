@@ -6,7 +6,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Sanctum\TransientToken;
 use Pterodactyl\Http\Controllers\Controller;
+use Pterodactyl\Services\NodeAevor\SecurityEventLog;
 use Pterodactyl\Services\NodeAevor\SessionRegistry;
+use Pterodactyl\Services\NodeAevor\TrustedDevices;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 final class SessionController extends Controller
@@ -24,10 +26,16 @@ final class SessionController extends Controller
     public function index(Request $request, SessionRegistry $sessions): array
     {
         $user = $this->browserUser($request);
-        return ['enabled' => $sessions->enabled(), 'sessions' => $sessions->enabled() ? $sessions->list($request, $user) : [],
-            'events' => $sessions->enabled() ? \Pterodactyl\Services\NodeAevor\SecurityEventLog::history($user->id) : [],
-            'devices_enabled' => app(\Pterodactyl\Services\NodeAevor\TrustedDevices::class)->enabled(),
-            'devices' => app(\Pterodactyl\Services\NodeAevor\TrustedDevices::class)->list($request,$user)];
+        $devices = app(TrustedDevices::class);
+
+        return [
+            'enabled' => $sessions->enabled(),
+            'sessions' => $sessions->enabled() ? $sessions->list($request, $user) : [],
+            'events' => $sessions->enabled() ? SecurityEventLog::history($user->id) : [],
+            'devices_enabled' => $devices->enabled(),
+            'device_management' => $devices->managementStatus($request, $user),
+            'devices' => $devices->list($request, $user),
+        ];
     }
 
     public function enrollDevice(Request $request, \Pterodactyl\Services\NodeAevor\TrustedDevices $devices): \Illuminate\Http\Response

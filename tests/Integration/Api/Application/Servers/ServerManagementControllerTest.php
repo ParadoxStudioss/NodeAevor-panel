@@ -92,10 +92,22 @@ class ServerManagementControllerTest extends ApplicationApiIntegrationTestCase
         $this->assertSame(Server::STATUS_INSTALLING, $server->refresh()->status);
     }
 
+    public function testAnActiveInstallationCannotBeDispatchedAgain(): void
+    {
+        $server = $this->createServerModel(['skip_scripts' => true, 'status' => Server::STATUS_INSTALLING]);
+        $this->mock(DaemonServerRepository::class)->shouldNotReceive('setServer');
+        Server::updating(function () {
+            $this->fail('A duplicate request must not update an installing server.');
+        });
+
+        $this->postJson('/api/application/servers/' . $server->id . '/reinstall')
+            ->assertStatus(Response::HTTP_BAD_REQUEST)
+            ->assertJsonPath('errors.0.detail', 'Server is not available for reinstall.');
+    }
+
     public static function recoverableStatusesDataProvider(): array
     {
         return [
-            [Server::STATUS_INSTALLING],
             [Server::STATUS_INSTALL_FAILED],
             [Server::STATUS_REINSTALL_FAILED],
         ];

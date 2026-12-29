@@ -22,7 +22,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/ash\r\n\r\nif [ ! -d \/mnt\/server\/ ]; then\r\n    mkdir \/mnt\/server\/\r\nfi\r\n\r\ncd \/mnt\/server\r\n\r\nFILE=\/mnt\/server\/murmur.ini\r\nif [ -f \"$FILE\" ]; then\r\n    echo \"Config file already exists.\"\r\nelse \r\n    echo \"Downloading the config file.\"\r\n    apk add --no-cache murmur\r\n    cp \/etc\/murmur.ini \/mnt\/server\/murmur.ini\r\n    apk del murmur\r\nfi\r\necho \"done\"",
+            "script": "#!\/bin\/ash\r\nset -eu\r\n\r\ncd \/mnt\/server\r\nif [ -e murmur.ini ] || [ -L murmur.ini ]; then\r\n    test -f murmur.ini && test ! -L murmur.ini && test -s murmur.ini || exit 1\r\n    echo \"Keeping existing Mumble configuration.\"\r\n    exit 0\r\nfi\r\n\r\napk add --no-cache mumble-server\r\nsource=\/etc\/mumble-server.ini\r\nif [ ! -s \"$source\" ]; then\r\n    source=\/etc\/murmur.ini\r\nfi\r\ntest -s \"$source\"\r\n\r\n# The runtime runs in the foreground as its own unprivileged user.\r\n# Leave system service paths, privilege switching and Ice out of the container.\r\ntmp=$(mktemp .\/murmur.ini.XXXXXX)\r\ntrap 'rm -f \"$tmp\"' EXIT\r\nsed -E '\/^(uname|pidfile|ice|icesecretwrite|Ice\\.[^=]+)=\/d' \"$source\" > \"$tmp\"\r\ngrep -q '^port=' \"$tmp\"\r\ngrep -q '^users=' \"$tmp\"\r\nchmod 644 \"$tmp\"\r\nmv \"$tmp\" murmur.ini\r\necho \"Mumble configuration installed.\"\r\n",
             "container": "ghcr.io\/pterodactyl\/installers:alpine",
             "entrypoint": "ash"
         }

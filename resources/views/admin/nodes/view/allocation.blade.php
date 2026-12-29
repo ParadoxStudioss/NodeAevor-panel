@@ -15,58 +15,36 @@
 @endsection
 
 @section('content')
-<div class="row">
-    <div class="col-xs-12">
-        <div class="nav-tabs-custom nav-tabs-floating">
-            <ul class="nav nav-tabs">
-                <li><a href="{{ route('admin.nodes.view', $node->id) }}">About</a></li>
-                <li><a href="{{ route('admin.nodes.view.settings', $node->id) }}">Settings</a></li>
-                <li><a href="{{ route('admin.nodes.view.configuration', $node->id) }}">Configuration</a></li>
-                <li class="active"><a href="{{ route('admin.nodes.view.allocation', $node->id) }}">Allocation</a></li>
-                <li><a href="{{ route('admin.nodes.view.servers', $node->id) }}">Servers</a></li>
-            </ul>
-        </div>
-    </div>
-</div>
+@include('admin.nodes.partials.navigation')
 <div class="row">
     <div class="col-sm-8">
         <div class="box box-primary">
             <div class="box-header with-border">
-                <h3 class="box-title">Existing Allocations</h3>
+                <h3 class="box-title">Allocations</h3>
             </div>
-            <div class="box-body table-responsive no-padding" style="overflow-x: visible">
-                <table class="table table-hover" style="margin-bottom:0;">
+            <div class="na-port-tools">
+                <span id="na-selection-count" role="status"></span>
+                <button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#allocationModal">Remove by IP</button>
+                <button type="button" class="btn btn-danger btn-sm" id="mass_actions" data-action="selective-deletion" disabled>Delete selected</button>
+            </div>
+            <div class="box-body table-responsive no-padding na-port-list" role="region" aria-label="Allocations" tabindex="0">
+                <table class="table table-hover">
                     <tr>
-                        <th>
-                            <input type="checkbox" class="select-all-files hidden-xs" data-action="selectAll">
-                        </th>
-                        <th>IP Address <i class="fa fa-fw fa-minus-square" style="font-weight:normal;color:#d9534f;cursor:pointer;" data-toggle="modal" data-target="#allocationModal"></i></th>
-                        <th>IP Alias</th>
-                        <th>Port</th>
-                        <th>Assigned To</th>
-                        <th>
-                            <div class="btn-group hidden-xs">
-                                <button type="button" id="mass_actions" class="btn btn-sm btn-default dropdown-toggle disabled"
-                                        data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Mass Actions <span class="caret"></span>
-                                </button>
-                                <ul class="dropdown-menu dropdown-massactions">
-                                    <li><a href="#" id="selective-deletion" data-action="selective-deletion">Delete <i class="fa fa-fw fa-trash-o"></i></a></li>
-                                </ul>
-                            </div>
-                        </th>
+                        <th><input type="checkbox" aria-label="Select all unassigned ports on this page" class="select-all-files" data-action="selectAll"></th>
+                        <th>IP address</th><th>Alias</th><th>Port</th><th>Server</th><th><span class="sr-only">Actions</span></th>
                     </tr>
                     @foreach($node->allocations as $allocation)
                         <tr>
                             <td class="middle min-size" data-identifier="type">
                                 @if(is_null($allocation->server_id))
-                                <input type="checkbox" class="select-file hidden-xs" data-action="addSelection">
+                                <input type="checkbox" class="select-file" aria-label="Select {{ $allocation->ip }} port {{ $allocation->port }}" data-action="addSelection">
                                 @else
-                                <input disabled="disabled" type="checkbox" class="select-file hidden-xs" data-action="addSelection">
+                                <input disabled="disabled" type="checkbox" class="select-file" aria-label="Select {{ $allocation->ip }} port {{ $allocation->port }}" data-action="addSelection">
                                 @endif
                             </td>
                             <td class="col-sm-3 middle" data-identifier="ip">{{ $allocation->ip }}</td>
                             <td class="col-sm-3 middle">
-                                <input class="form-control input-sm" type="text" value="{{ $allocation->ip_alias }}" data-action="set-alias" data-id="{{ $allocation->id }}" placeholder="none" />
+                                <input class="form-control input-sm" type="text" value="{{ $allocation->ip_alias }}" aria-label="Alias for {{ $allocation->ip }} port {{ $allocation->port }}" data-action="set-alias" data-id="{{ $allocation->id }}" placeholder="none" />
                                 <span class="input-loader"><i class="fa fa-refresh fa-spin fa-fw"></i></span>
                             </td>
                             <td class="col-sm-2 middle" data-identifier="port">{{ $allocation->port }}</td>
@@ -77,7 +55,7 @@
                             </td>
                             <td class="col-sm-1 middle">
                                 @if(is_null($allocation->server_id))
-                                    <button data-action="deallocate" data-id="{{ $allocation->id }}" class="btn btn-sm btn-danger"><i class="fa fa-trash-o"></i></button>
+                                    <button type="button" aria-label="Delete port {{ $allocation->port }} on {{ $allocation->ip }}" data-action="deallocate" data-id="{{ $allocation->id }}" class="btn btn-sm btn-danger"><i class="fa fa-trash-o"></i></button>
                                 @endif
                             </td>
                         </tr>
@@ -95,7 +73,7 @@
         <form action="{{ route('admin.nodes.view.allocation', $node->id) }}" method="POST">
             <div class="box box-success">
                 <div class="box-header with-border">
-                    <h3 class="box-title">Assign New Allocations</h3>
+                    <h3 class="box-title">Assign ports</h3>
                 </div>
                 <div class="box-body">
                     <div class="form-group">
@@ -110,7 +88,7 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="pAllocationIP" class="control-label">IP Alias</label>
+                        <label for="pAllocationAlias" class="control-label">IP Alias</label>
                         <div>
                             <input type="text" id="pAllocationAlias" class="form-control" name="allocation_alias" placeholder="alias" />
                             <p class="text-muted small">If you would like to assign a default alias to these allocations enter it here.</p>
@@ -143,7 +121,7 @@
                 <div class="modal-body">
                     <div class="row">
                         <div class="col-md-12">
-                            <select class="form-control" name="ip">
+                            <select class="form-control" name="ip" aria-label="IP address to remove">
                                 @foreach($allocations as $allocation)
                                     <option value="{{ $allocation->ip }}">{{ $allocation->ip }}</option>
                                 @endforeach
@@ -165,21 +143,13 @@
 @section('footer-scripts')
     @parent
     <script>
-    $('[data-action="addSelection"]').on('click', function () {
+    $('input.select-file').on('change', updateMassActions);
+    $('[data-action="selectAll"]').on('change', function () {
+        $('input.select-file:enabled').prop('checked', this.checked);
         updateMassActions();
     });
-
-    $('[data-action="selectAll"]').on('click', function () {
-        $('input.select-file').not(':disabled').prop('checked', function (i, val) {
-            return !val;
-        });
-
-        updateMassActions();
-    });
-
-    $('[data-action="selective-deletion"]').on('mousedown', function () {
-        deleteSelected();
-    });
+    $('[data-action="selective-deletion"]').on('click', deleteSelected);
+    updateMassActions();
 
     $('#pAllocationIP').select2({
         tags: true,
@@ -214,7 +184,8 @@
                 url: '/admin/nodes/view/' + {{ $node->id }} + '/allocation/remove/' + allocation,
                 headers: { 'X-CSRF-TOKEN': $('meta[name="_token"]').attr('content') },
             }).done(function (data) {
-                element.parent().parent().addClass('warning').delay(100).fadeOut();
+                element.closest('tr').remove();
+                updateMassActions();
                 swal({ type: 'success', title: 'Port Deleted!' });
             }).fail(function (jqXHR) {
                 console.error(jqXHR);
@@ -262,11 +233,15 @@
     }
 
     function updateMassActions() {
-        if ($('input.select-file:checked').length > 0) {
-            $('#mass_actions').removeClass('disabled');
-        } else {
-            $('#mass_actions').addClass('disabled');
-        }
+        const ports = $('input.select-file:enabled');
+        const selected = ports.filter(':checked').length;
+        $('[data-action="selectAll"]').prop({
+            disabled: !ports.length,
+            checked: ports.length > 0 && selected === ports.length,
+            indeterminate: selected > 0 && selected < ports.length
+        });
+        $('#mass_actions').prop('disabled', !selected);
+        $('#na-selection-count').text(selected + ' of ' + ports.length + ' free ports selected');
     }
 
     function deleteSelected() {
@@ -274,7 +249,7 @@
         var selectedItems = [];
         var selectedItemsElements = [];
 
-        $('input.select-file:checked').each(function () {
+        $('input.select-file:enabled:checked').each(function () {
             var $parent = $($(this).closest('tr'));
             var id = $parent.find('[data-action="deallocate"]').data('id');
             var $ip = $parent.find('td[data-identifier="ip"]');
@@ -292,7 +267,7 @@
             var formattedItems = "";
             var i = 0;
             $.each(selectedItems, function (key, value) {
-                formattedItems += ("<code>" + value + "</code>, ");
+                formattedItems += value + ", ";
                 i++;
                 return i < 5;
             });
@@ -306,7 +281,7 @@
                 type: 'warning',
                 title: '',
                 text: 'Are you sure you want to delete the following allocations: ' + formattedItems + '?',
-                html: true,
+                html: false,
                 showCancelButton: true,
                 showConfirmButton: true,
                 closeOnConfirm: false,
@@ -322,13 +297,8 @@
                     contentType: 'application/json',
                     processData: false
                 }).done(function () {
-                    $('#file_listing input:checked').each(function () {
-                        $(this).prop('checked', false);
-                    });
-
-                    $.each(selectedItemsElements, function () {
-                        $(this).addClass('warning').delay(200).fadeOut();
-                    });
+                    selectedItemsElements.forEach(function(row) { row.remove(); });
+                    updateMassActions();
 
                     swal({
                         type: 'success',

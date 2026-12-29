@@ -14,6 +14,7 @@ import { debounce } from 'debounce';
 import setServerAllocationNotes from '@/api/server/network/setServerAllocationNotes';
 import { useFlashKey } from '@/plugins/useFlash';
 import { ServerContext } from '@/state/server';
+import { usePermissions } from '@/plugins/usePermissions';
 import CopyOnClick from '@/components/elements/CopyOnClick';
 import DeleteAllocationButton from '@/components/server/network/DeleteAllocationButton';
 import setPrimaryServerAllocation from '@/api/server/network/setPrimaryServerAllocation';
@@ -30,6 +31,7 @@ interface Props {
 }
 
 const AllocationRow = ({ allocation }: Props) => {
+    const [canUpdate] = usePermissions(['allocation.update']);
     const [loading, setLoading] = useState(false);
     const { clearFlashes, clearAndAddHttpError } = useFlashKey('server:network');
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
@@ -60,7 +62,7 @@ const AllocationRow = ({ allocation }: Props) => {
     };
 
     return (
-        <GreyRowBox $hoverable={false} className={'flex-wrap md:flex-nowrap mt-2'}>
+        <GreyRowBox $hoverable={false} className='na-record na-port'>
             <div className={'flex items-center w-full md:w-auto'}>
                 <div className={'pl-4 pr-6 text-neutral-400'}>
                     <FontAwesomeIcon icon={faNetworkWired} />
@@ -87,18 +89,20 @@ const AllocationRow = ({ allocation }: Props) => {
             <div className={'mt-4 w-full md:mt-0 md:flex-1 md:w-auto'}>
                 <InputSpinner visible={loading}>
                     <Textarea
+                        aria-label={'Notes for port ' + allocation.port}
+                        readOnly={!canUpdate}
                         className={'bg-neutral-800 hover:border-neutral-600 border-transparent'}
                         placeholder={'Notes'}
                         defaultValue={allocation.notes || undefined}
-                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setAllocationNotes(e.currentTarget.value)}
+                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                            canUpdate && setAllocationNotes(e.currentTarget.value)
+                        }
                     />
                 </InputSpinner>
             </div>
             <div className={'flex justify-end space-x-4 mt-4 w-full md:mt-0 md:w-48'}>
                 {allocation.isDefault ? (
-                    <Button size={Button.Sizes.Small} className={'!text-gray-50 !bg-blue-600'} disabled>
-                        Primary
-                    </Button>
+                    <span className='na-primary-port'>Primary</span>
                 ) : (
                     <>
                         <Can action={'allocation.delete'}>

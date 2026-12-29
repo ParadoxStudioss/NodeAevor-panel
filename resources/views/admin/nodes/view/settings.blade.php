@@ -15,20 +15,8 @@
 @endsection
 
 @section('content')
-<div class="row">
-    <div class="col-xs-12">
-        <div class="nav-tabs-custom nav-tabs-floating">
-            <ul class="nav nav-tabs">
-                <li><a href="{{ route('admin.nodes.view', $node->id) }}">About</a></li>
-                <li class="active"><a href="{{ route('admin.nodes.view.settings', $node->id) }}">Settings</a></li>
-                <li><a href="{{ route('admin.nodes.view.configuration', $node->id) }}">Configuration</a></li>
-                <li><a href="{{ route('admin.nodes.view.allocation', $node->id) }}">Allocation</a></li>
-                <li><a href="{{ route('admin.nodes.view.servers', $node->id) }}">Servers</a></li>
-            </ul>
-        </div>
-    </div>
-</div>
-<form action="{{ route('admin.nodes.view.settings', $node->id) }}" method="POST">
+@include('admin.nodes.partials.navigation')
+<form class="na-entity-form" action="{{ route('admin.nodes.view.settings', $node->id) }}" method="POST">
     <div class="row">
         <div class="col-sm-6">
             <div class="box">
@@ -39,7 +27,7 @@
                     <div class="form-group col-xs-12">
                         <label for="name" class="control-label">Node Name</label>
                         <div>
-                            <input type="text" autocomplete="off" name="name" class="form-control" value="{{ old('name', $node->name) }}" />
+                            <input type="text" autocomplete="off" name="name" id="name" class="form-control" value="{{ old('name', $node->name) }}" />
                             <p class="text-muted"><small>Character limits: <code>a-zA-Z0-9_.-</code> and <code>[Space]</code> (min 1, max 100 characters).</small></p>
                         </div>
                     </div>
@@ -50,9 +38,9 @@
                         </div>
                     </div>
                     <div class="form-group col-xs-12">
-                        <label for="name" class="control-label">Location</label>
+                        <label for="location_id" class="control-label">Location</label>
                         <div>
-                            <select name="location_id" class="form-control">
+                            <select name="location_id" id="location_id" class="form-control">
                                 @foreach($locations as $location)
                                     <option value="{{ $location->id }}" {{ (((int) old('location_id', $node->location_id)) === $location->id) ? 'selected' : '' }}>{{ $location->long }} ({{ $location->short }})</option>
                                 @endforeach
@@ -60,51 +48,51 @@
                         </div>
                     </div>
                     <div class="form-group col-xs-12">
-                        <label for="public" class="control-label">Allow Automatic Allocation <sup><a data-toggle="tooltip" data-placement="top" title="Allow automatic allocation to this Node?">?</a></sup></label>
+                        <label for="public_1" class="control-label">Allow Automatic Allocation <sup><a data-toggle="tooltip" data-placement="top" title="Allow automatic allocation to this Node?">?</a></sup></label>
                         <div>
-                            <input type="radio" name="public" value="1" {{ (old('public', $node->public)) ? 'checked' : '' }} id="public_1" checked> <label for="public_1" style="padding-left:5px;">Yes</label><br />
+                            <input type="radio" name="public" value="1" {{ (old('public', $node->public)) ? 'checked' : '' }} id="public_1"> <label for="public_1" style="padding-left:5px;">Yes</label><br />
                             <input type="radio" name="public" value="0" {{ (old('public', $node->public)) ? '' : 'checked' }} id="public_0"> <label for="public_0" style="padding-left:5px;">No</label>
                         </div>
                     </div>
                     <div class="form-group col-xs-12">
                         <label for="fqdn" class="control-label">Fully Qualified Domain Name</label>
                         <div>
-                            <input type="text" autocomplete="off" name="fqdn" class="form-control" value="{{ old('fqdn', $node->fqdn) }}" />
+                            <input type="text" autocomplete="off" name="fqdn" id="fqdn" class="form-control" value="{{ old('fqdn', $node->fqdn) }}" />
                         </div>
                         <p class="text-muted"><small>Please enter domain name (e.g <code>node.example.com</code>) to be used for connecting to the daemon. An IP address may only be used if you are not using SSL for this node.
                                 <a tabindex="0" data-toggle="popover" data-trigger="focus" title="Why do I need a FQDN?" data-content="In order to secure communications between your server and this node we use SSL. We cannot generate a SSL certificate for IP Addresses, and as such you will need to provide a FQDN.">Why?</a>
                             </small></p>
                     </div>
                     <div class="form-group col-xs-12">
-                        <label class="form-label"><span class="label label-warning"><i class="fa fa-power-off"></i></span> Communicate Over SSL</label>
+                        <label class="form-label"><span class="label label-warning"><i class="fa fa-power-off"></i></span> Connection security</label>
                         <div>
                             <div class="radio radio-success radio-inline">
                                 <input type="radio" id="pSSLTrue" value="https" name="scheme" {{ (old('scheme', $node->scheme) === 'https') ? 'checked' : '' }}>
-                                <label for="pSSLTrue"> Use SSL Connection</label>
+                                <label for="pSSLTrue"> HTTPS</label>
                             </div>
                             <div class="radio radio-danger radio-inline">
                                 <input type="radio" id="pSSLFalse" value="http" name="scheme" {{ (old('scheme', $node->scheme) !== 'https') ? 'checked' : '' }}>
-                                <label for="pSSLFalse"> Use HTTP Connection</label>
+                                <label for="pSSLFalse"> HTTP</label>
                             </div>
                         </div>
                         <p class="text-muted small">In most cases you should select to use a SSL connection. If using an IP Address or you do not wish to use SSL at all, select a HTTP connection.</p>
                     </div>
                     <div class="form-group col-xs-12">
-                        <label class="form-label"><span class="label label-warning"><i class="fa fa-power-off"></i></span> Behind Proxy</label>
+                        <label class="form-label"><span class="label label-warning"><i class="fa fa-power-off"></i></span> Behind a proxy</label>
                         <div>
                             <div class="radio radio-success radio-inline">
                                 <input type="radio" id="pProxyFalse" value="0" name="behind_proxy" {{ (old('behind_proxy', $node->behind_proxy) == false) ? 'checked' : '' }}>
-                                <label for="pProxyFalse"> Not Behind Proxy </label>
+                                <label for="pProxyFalse"> Direct connection </label>
                             </div>
                             <div class="radio radio-info radio-inline">
                                 <input type="radio" id="pProxyTrue" value="1" name="behind_proxy" {{ (old('behind_proxy', $node->behind_proxy) == true) ? 'checked' : '' }}>
-                                <label for="pProxyTrue"> Behind Proxy </label>
+                                <label for="pProxyTrue"> Behind a proxy </label>
                             </div>
                         </div>
                         <p class="text-muted small">If you are running the daemon behind a proxy such as Cloudflare, select this to have the daemon skip looking for certificates on boot.</p>
                     </div>
                     <div class="form-group col-xs-12">
-                        <label class="form-label"><span class="label label-warning"><i class="fa fa-wrench"></i></span> Maintenance Mode</label>
+                        <label class="form-label"><span class="label label-warning"><i class="fa fa-wrench"></i></span> Maintenance mode</label>
                         <div>
                             <div class="radio radio-success radio-inline">
                                 <input type="radio" id="pMaintenanceFalse" value="0" name="maintenance_mode" {{ (old('maintenance_mode', $node->maintenance_mode) == false) ? 'checked' : '' }}>
@@ -123,7 +111,7 @@
         <div class="col-sm-6">
             <div class="box">
                 <div class="box-header with-border">
-                    <h3 class="box-title">Allocation Limits</h3>
+                    <h3 class="box-title">Capacity limits</h3>
                 </div>
                 <div class="box-body row">
                     <div class="col-xs-12">
@@ -131,14 +119,14 @@
                             <div class="form-group col-xs-6">
                                 <label for="memory" class="control-label">Total Memory</label>
                                 <div class="input-group">
-                                    <input type="text" name="memory" class="form-control" data-multiplicator="true" value="{{ old('memory', $node->memory) }}"/>
+                                    <input type="text" name="memory" id="memory" class="form-control" data-multiplicator="true" value="{{ old('memory', $node->memory) }}"/>
                                     <span class="input-group-addon">MiB</span>
                                 </div>
                             </div>
                             <div class="form-group col-xs-6">
                                 <label for="memory_overallocate" class="control-label">Overallocate</label>
                                 <div class="input-group">
-                                    <input type="text" name="memory_overallocate" class="form-control" value="{{ old('memory_overallocate', $node->memory_overallocate) }}"/>
+                                    <input type="text" name="memory_overallocate" id="memory_overallocate" class="form-control" value="{{ old('memory_overallocate', $node->memory_overallocate) }}"/>
                                     <span class="input-group-addon">%</span>
                                 </div>
                             </div>
@@ -150,14 +138,14 @@
                             <div class="form-group col-xs-6">
                                 <label for="disk" class="control-label">Disk Space</label>
                                 <div class="input-group">
-                                    <input type="text" name="disk" class="form-control" data-multiplicator="true" value="{{ old('disk', $node->disk) }}"/>
+                                    <input type="text" name="disk" id="disk" class="form-control" data-multiplicator="true" value="{{ old('disk', $node->disk) }}"/>
                                     <span class="input-group-addon">MiB</span>
                                 </div>
                             </div>
                             <div class="form-group col-xs-6">
                                 <label for="disk_overallocate" class="control-label">Overallocate</label>
                                 <div class="input-group">
-                                    <input type="text" name="disk_overallocate" class="form-control" value="{{ old('disk_overallocate', $node->disk_overallocate) }}"/>
+                                    <input type="text" name="disk_overallocate" id="disk_overallocate" class="form-control" value="{{ old('disk_overallocate', $node->disk_overallocate) }}"/>
                                     <span class="input-group-addon">%</span>
                                 </div>
                             </div>
@@ -170,13 +158,13 @@
         <div class="col-sm-6">
             <div class="box">
                 <div class="box-header with-border">
-                    <h3 class="box-title">General Configuration</h3>
+                    <h3 class="box-title">Wings connection</h3>
                 </div>
                 <div class="box-body row">
                     <div class="form-group col-xs-12">
-                        <label for="disk_overallocate" class="control-label">Maximum Web Upload Filesize</label>
+                        <label for="upload_size" class="control-label">Maximum upload size</label>
                         <div class="input-group">
-                            <input type="text" name="upload_size" class="form-control" value="{{ old('upload_size', $node->upload_size) }}"/>
+                            <input type="text" name="upload_size" id="upload_size" class="form-control" value="{{ old('upload_size', $node->upload_size) }}"/>
                             <span class="input-group-addon">MiB</span>
                         </div>
                         <p class="text-muted"><small>Enter the maximum size of files that can be uploaded through the web-based file manager.</small></p>
@@ -186,13 +174,13 @@
                             <div class="form-group col-md-6">
                                 <label for="daemonListen" class="control-label"><span class="label label-warning"><i class="fa fa-power-off"></i></span> Daemon Port</label>
                                 <div>
-                                    <input type="text" name="daemonListen" class="form-control" value="{{ old('daemonListen', $node->daemonListen) }}"/>
+                                    <input type="text" name="daemonListen" id="daemonListen" class="form-control" value="{{ old('daemonListen', $node->daemonListen) }}"/>
                                 </div>
                             </div>
                             <div class="form-group col-md-6">
                                 <label for="daemonSFTP" class="control-label"><span class="label label-warning"><i class="fa fa-power-off"></i></span> Daemon SFTP Port</label>
                                 <div>
-                                    <input type="text" name="daemonSFTP" class="form-control" value="{{ old('daemonSFTP', $node->daemonSFTP) }}"/>
+                                    <input type="text" name="daemonSFTP" id="daemonSFTP" class="form-control" value="{{ old('daemonSFTP', $node->daemonSFTP) }}"/>
                                 </div>
                             </div>
                         </div>
@@ -208,12 +196,12 @@
         <div class="col-xs-12">
             <div class="box box-primary">
                 <div class="box-header with-border">
-                    <h3 class="box-title">Save Settings</h3>
+                    <h3 class="box-title">Apply changes</h3>
                 </div>
                 <div class="box-body row">
                     <div class="form-group col-sm-6">
                         <div>
-                            <input type="checkbox" name="reset_secret" id="reset_secret" /> <label for="reset_secret" class="control-label">Reset Daemon Master Key</label>
+                            <input type="checkbox" name="reset_secret" id="reset_secret" /> <label for="reset_secret" class="control-label">Rotate the Wings authentication key</label>
                         </div>
                         <p class="text-muted"><small>Resetting the daemon master key will void any request coming from the old key. This key is used for all sensitive operations on the daemon including server creation and deletion. We suggest changing this key regularly for security.</small></p>
                     </div>
@@ -221,7 +209,7 @@
                 <div class="box-footer">
                     {!! method_field('PATCH') !!}
                     {!! csrf_field() !!}
-                    <button type="submit" class="btn btn-primary pull-right">Save Changes</button>
+                    <button type="submit" class="btn btn-primary pull-right">Save changes</button>
                 </div>
             </div>
         </div>

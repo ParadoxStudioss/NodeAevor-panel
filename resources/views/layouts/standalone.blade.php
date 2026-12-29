@@ -8,14 +8,17 @@
         <link rel="stylesheet" href="/nodeaevor/admin-libs/bootstrap/bootstrap.min.css">
         @stack('styles')
         @include('partials.nodeaevor.head')
+        <link rel="stylesheet" href="/nodeaevor/staff.css?v=1">
+        @if(strtoupper($nodeaevorBrand['accent']) === '#69A8FF' && strtoupper($nodeaevorBrand['canvas']) === '#0E131B')
+            <style>html[data-theme="dark"] .na-standalone { --accent:#7ddac9; --onAccent:#0c211e; --canvas:#101214; --info:var(--accent); }</style>
+        @endif
         @stack('scripts')
     </head>
     <body class="na-standalone">
         <a href="#workspace" class="na-skip">Skip to content</a>
         <header class="na-standalone-bar">
             <a class="na-brand" href="{{ route('index') }}">
-                <img class="na-logo-dark" src="{{ $nodeaevorBrand['logoDark'] }}" alt="">
-                <img class="na-logo-light" src="{{ $nodeaevorBrand['logoLight'] }}" alt="">
+                @include('partials.nodeaevor.symbol')
                 <strong>{{ $nodeaevorBrand['name'] }}</strong>
             </a>
             <div class="na-appearance">

@@ -14,7 +14,8 @@
 @endsection
 
 @section('content')
-<div class="row">
+<link rel="stylesheet" href="/nodeaevor/access.css?v=1">
+<div class="row na-user-form">
     <form action="{{ route('admin.users.view', $user->id) }}" method="post">
         <div class="col-md-6">
             <div class="box box-primary">
@@ -25,31 +26,31 @@
                     <div class="form-group">
                         <label for="email" class="control-label">Email</label>
                         <div>
-                            <input type="email" name="email" value="{{ $user->email }}" class="form-control form-autocomplete-stop">
+                            <input type="email" id="email" name="email" value="{{ $user->email }}" class="form-control form-autocomplete-stop">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="registered" class="control-label">Username</label>
+                        <label for="username" class="control-label">Username</label>
                         <div>
-                            <input type="text" name="username" value="{{ $user->username }}" class="form-control form-autocomplete-stop">
+                            <input type="text" id="username" name="username" value="{{ $user->username }}" class="form-control form-autocomplete-stop">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="registered" class="control-label">Client First Name</label>
+                        <label for="name_first" class="control-label">First name</label>
                         <div>
-                            <input type="text" name="name_first" value="{{ $user->name_first }}" class="form-control form-autocomplete-stop">
+                            <input type="text" id="name_first" name="name_first" value="{{ $user->name_first }}" class="form-control form-autocomplete-stop">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="registered" class="control-label">Client Last Name</label>
+                        <label for="name_last" class="control-label">Last name</label>
                         <div>
-                            <input type="text" name="name_last" value="{{ $user->name_last }}" class="form-control form-autocomplete-stop">
+                            <input type="text" id="name_last" name="name_last" value="{{ $user->name_last }}" class="form-control form-autocomplete-stop">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="control-label">Default Language</label>
+                        <label for="language" class="control-label">Default language</label>
                         <div>
-                            <select name="language" class="form-control">
+                            <select id="language" name="language" class="form-control">
                                 @foreach($languages as $key => $value)
                                     <option value="{{ $key }}" @if($user->language === $key) selected @endif>{{ $value }}</option>
                                 @endforeach
@@ -58,11 +59,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="box-footer">
-                    {!! csrf_field() !!}
-                    {!! method_field('PATCH') !!}
-                    <input type="submit" value="Update User" class="btn btn-primary btn-sm">
-                </div>
+
             </div>
         </div>
         <div class="col-md-6">
@@ -75,7 +72,7 @@
                     <div class="form-group no-margin-bottom">
                         <label for="password" class="control-label">Password <span class="field-optional"></span></label>
                         <div>
-                            <input type="password" id="password" name="password" class="form-control form-autocomplete-stop">
+                            <input type="password" id="password" autocomplete="new-password" name="password" class="form-control form-autocomplete-stop">
                             <p class="text-muted small">Leave blank to keep this user's password the same. User will not receive any notification if password is changed.</p>
                         </div>
                     </div>
@@ -91,16 +88,21 @@
                     <div class="form-group">
                         <label for="root_admin" class="control-label">Administrator</label>
                         <div>
-                            <select name="root_admin" class="form-control">
+                            <select id="root_admin" name="root_admin" class="form-control">
                                 <option value="0">@lang('strings.no')</option>
                                 <option value="1" {{ $user->root_admin ? 'selected="selected"' : '' }}>@lang('strings.yes')</option>
                             </select>
-                            <p class="text-muted"><small>Setting this to 'Yes' gives a user full administrative access.</small></p>
+                            <p class="text-muted"><small>Yes grants full access to the administration area.</small></p>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+                <div class="col-xs-12 na-account-save">
+                    {!! csrf_field() !!}
+                    {!! method_field('PATCH') !!}
+                    <input type="submit" value="Save changes" class="btn btn-primary btn-sm">
+                </div>
     </form>
     <div class="col-xs-12">
         <div class="box box-danger">

@@ -164,6 +164,7 @@ export default ({
         const e = CodeMirror.fromTextArea(node, {
             mode: 'text/plain',
             theme: 'ayu-mirage',
+            screenReaderLabel: 'File contents',
             indentUnit: 4,
             smartIndent: true,
             tabSize: 4,
@@ -202,7 +203,9 @@ export default ({
         editor && editor.setOption('mode', mode);
     }, [editor, mode]);
 
-    useEffect(() => { editor?.setOption('readOnly', readOnly); }, [editor, readOnly]);
+    useEffect(() => {
+        editor?.setOption('readOnly', readOnly);
+    }, [editor, readOnly]);
 
     useEffect(() => {
         if (editor) {
@@ -217,7 +220,8 @@ export default ({
         if (!editor || !onContentChanged) return;
 
         const onChange = (_: CodeMirror.Editor, change: CodeMirror.EditorChange) => {
-            if (change.origin !== 'setValue') onContentChanged(editor.getValue(initialContent?.includes('\r\n') ? '\r\n' : '\n'));
+            if (change.origin !== 'setValue')
+                onContentChanged(editor.getValue(initialContent?.includes('\r\n') ? '\r\n' : '\n'));
         };
 
         editor.on('change', onChange);

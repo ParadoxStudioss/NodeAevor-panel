@@ -1,16 +1,13 @@
+import { ResourcePage, ResourceState } from '../ResourcePage';
 import React, { useEffect, useState } from 'react';
 import { ServerContext } from '@/state/server';
-import { Actions, useStoreActions, useStoreState } from 'easy-peasy';
+import { Actions, useStoreActions } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
-import Spinner from '@/components/elements/Spinner';
 import AddSubuserButton from '@/components/server/users/AddSubuserButton';
 import UserRow from '@/components/server/users/UserRow';
-import FlashMessageRender from '@/components/FlashMessageRender';
 import getServerSubusers from '@/api/server/users/getServerSubusers';
 import { httpErrorToHuman } from '@/api/http';
 import Can from '@/components/elements/Can';
-import ServerContentBlock from '@/components/elements/ServerContentBlock';
-import tw from 'twin.macro';
 
 export default () => {
     const [loading, setLoading] = useState(true);
@@ -19,47 +16,56 @@ export default () => {
     const subusers = ServerContext.useStoreState((state) => state.subusers.data);
     const setSubusers = ServerContext.useStoreActions((actions) => actions.subusers.setSubusers);
 
-    const permissions = useStoreState((state: ApplicationStore) => state.permissions.data);
     const getPermissions = useStoreActions((actions: Actions<ApplicationStore>) => actions.permissions.getPermissions);
     const { addError, clearFlashes } = useStoreActions((actions: Actions<ApplicationStore>) => actions.flashes);
 
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
     useEffect(() => {
+        let active = true;
         clearFlashes('users');
-        getServerSubusers(uuid)
-            .then((subusers) => {
-                setSubusers(subusers);
-                setLoading(false);
+        setLoading(true);
+        setFailed(false);
+        Promise.all([getServerSubusers(uuid), getPermissions()])
+            .then(([users]) => {
+                if (active) setSubusers(users);
             })
             .catch((error) => {
-                console.error(error);
-                addError({ key: 'users', message: httpErrorToHuman(error) });
+                if (active) {
+                    setFailed(true);
+                    addError({ key: 'users', message: httpErrorToHuman(error) });
+                }
+            })
+            .finally(() => {
+                if (active) setLoading(false);
             });
-    }, []);
-
-    useEffect(() => {
-        getPermissions().catch((error) => {
-            addError({ key: 'users', message: httpErrorToHuman(error) });
-            console.error(error);
-        });
-    }, []);
-
-    if (!subusers.length && (loading || !Object.keys(permissions).length)) {
-        return <Spinner size={'large'} centered />;
-    }
-
+        return () => {
+            active = false;
+        };
+    }, [uuid, attempt]);
     return (
-        <ServerContentBlock title={'Users'}>
-            <FlashMessageRender byKey={'users'} css={tw`mb-4`} />
-            {!subusers.length ? (
-                <p css={tw`text-center text-sm text-neutral-300`}>It looks like you don&apos;t have any subusers.</p>
+        <ResourcePage
+            title='Users'
+            flash='users'
+            description='Manage who can access this server and what they can do.'
+            actions={
+                !loading &&
+                !failed && (
+                    <Can action='user.create'>
+                        <AddSubuserButton />
+                    </Can>
+                )
+            }
+        >
+            {loading ? (
+                <ResourceState loading message='Loading users…' />
+            ) : failed ? (
+                <ResourceState message='Could not load users or permissions.' retry={() => setAttempt(attempt + 1)} />
+            ) : !subusers.length ? (
+                <ResourceState message='No other users have access to this server.' />
             ) : (
                 subusers.map((subuser) => <UserRow key={subuser.uuid} subuser={subuser} />)
             )}
-            <Can action={'user.create'}>
-                <div css={tw`flex justify-end mt-6`}>
-                    <AddSubuserButton />
-                </div>
-            </Can>
-        </ServerContentBlock>
+        </ResourcePage>
     );
 };

@@ -11,7 +11,9 @@ const InstallListener = () => {
 
     useWebsocketEvent(SocketEvent.BACKUP_RESTORE_COMPLETED, () => {
         mutate(getDirectorySwrKey(uuid, '/'), undefined);
-        getServer(uuid).catch(() => { /* Keep the last authoritative status if the refresh fails. */ });
+        getServer(uuid).catch(() => {
+            /* Keep the last authoritative status if the refresh fails. */
+        });
     });
 
     // Listen for the installation completion event and then fire off a request to fetch the updated

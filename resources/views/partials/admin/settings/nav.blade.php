@@ -2,15 +2,12 @@
 
 @section('settings::nav')
     @yield('settings::notice')
-    <div class="row">
-        <div class="col-xs-12">
-            <div class="nav-tabs-custom nav-tabs-floating">
-                <ul class="nav nav-tabs">
-                    <li @if($activeTab === 'basic')class="active"@endif><a href="{{ route('admin.settings') }}">General</a></li>
-                    <li @if($activeTab === 'mail')class="active"@endif><a href="{{ route('admin.settings.mail') }}">Mail</a></li>
-                    <li @if($activeTab === 'advanced')class="active"@endif><a href="{{ route('admin.settings.advanced') }}">Advanced</a></li>
-                </ul>
-            </div>
-        </div>
-    </div>
+    <link rel="stylesheet" href="/nodeaevor/entities.css?v=1">
+    <link rel="stylesheet" href="/nodeaevor/settings.css?v=1">
+    <nav class="na-entity-nav" aria-label="Panel settings">
+        @foreach(['basic' => 'General', 'mail' => 'Mail', 'advanced' => 'Advanced'] as $tab => $label)
+            <a href="{{ route($tab === 'basic' ? 'admin.settings' : 'admin.settings.' . $tab) }}"
+               @if($activeTab === $tab) aria-current="page" @endif>{{ $label }}</a>
+        @endforeach
+    </nav>
 @endsection

@@ -93,16 +93,17 @@ const EditScheduleModal = ({ schedule }: Props) => {
                     <h3 css={tw`text-2xl mb-6`}>{schedule ? 'Edit schedule' : 'Create new schedule'}</h3>
                     <FlashMessageRender byKey={'schedule:edit'} css={tw`mb-6`} />
                     <Field
+                        id='schedule-name'
                         name={'name'}
                         label={'Schedule name'}
-                        description={'A human readable identifier for this schedule.'}
+                        description={'Choose a name that describes the tasks.'}
                     />
                     <div css={tw`grid grid-cols-2 sm:grid-cols-5 gap-4 mt-6`}>
-                        <Field name={'minute'} label={'Minute'} />
-                        <Field name={'hour'} label={'Hour'} />
-                        <Field name={'dayOfMonth'} label={'Day of month'} />
-                        <Field name={'month'} label={'Month'} />
-                        <Field name={'dayOfWeek'} label={'Day of week'} />
+                        <Field id='schedule-minute' name={'minute'} label={'Minute'} />
+                        <Field id='schedule-hour' name={'hour'} label={'Hour'} />
+                        <Field id='schedule-dayOfMonth' name={'dayOfMonth'} label={'Day of month'} />
+                        <Field id='schedule-month' name={'month'} label={'Month'} />
+                        <Field id='schedule-dayOfWeek' name={'dayOfWeek'} label={'Day of week'} />
                     </div>
                     <p css={tw`text-neutral-400 text-xs mt-2`}>
                         The schedule system supports the use of Cronjob syntax when defining when tasks should begin
@@ -112,7 +113,7 @@ const EditScheduleModal = ({ schedule }: Props) => {
                         <Switch
                             name={'show_cheatsheet'}
                             description={'Show the cron cheatsheet for some examples.'}
-                            label={'Show Cheatsheet'}
+                            label={'Show cron examples'}
                             defaultChecked={showCheatsheet}
                             onChange={() => setShowCheetsheet((s) => !s)}
                         />
@@ -126,14 +127,14 @@ const EditScheduleModal = ({ schedule }: Props) => {
                         <FormikSwitch
                             name={'onlyWhenOnline'}
                             description={'Only execute this schedule when the server is in a running state.'}
-                            label={'Only When Server Is Online'}
+                            label={'Run only when the server is online'}
                         />
                     </div>
                     <div css={tw`mt-6 bg-neutral-700 border border-neutral-800 shadow-inner p-4 rounded`}>
                         <FormikSwitch
                             name={'enabled'}
                             description={'This schedule will be executed automatically if enabled.'}
-                            label={'Schedule Enabled'}
+                            label={'Enable schedule'}
                         />
                     </div>
                     <div css={tw`mt-6 text-right`}>

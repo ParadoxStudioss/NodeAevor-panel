@@ -67,31 +67,31 @@ export default () => {
                         <Form css={tw`m-0`}>
                             <Field
                                 id={'current_password'}
+                                autoComplete='current-password'
                                 type={'password'}
                                 name={'current'}
-                                label={'Current Password'}
+                                label={'Current password'}
                             />
                             <div css={tw`mt-6`}>
                                 <Field
                                     id={'new_password'}
+                                    autoComplete='new-password'
                                     type={'password'}
                                     name={'password'}
-                                    label={'New Password'}
-                                    description={
-                                        'Your new password should be at least 8 characters in length and unique to this website.'
-                                    }
+                                    label={'New password'}
                                 />
                             </div>
                             <div css={tw`mt-6`}>
                                 <Field
                                     id={'confirm_new_password'}
+                                    autoComplete='new-password'
                                     type={'password'}
                                     name={'confirmPassword'}
-                                    label={'Confirm New Password'}
+                                    label={'Confirm new password'}
                                 />
                             </div>
                             <div css={tw`mt-6`}>
-                                <Button disabled={isSubmitting || !isValid}>Update Password</Button>
+                                <Button disabled={isSubmitting || !isValid}>Save password</Button>
                             </div>
                         </Form>
                     </React.Fragment>

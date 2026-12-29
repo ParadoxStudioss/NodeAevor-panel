@@ -20,19 +20,7 @@
         <a class="btn btn-primary" href="{{ route('nodeaevor.staff.monitoring.detail', $node->id) }}">Open node inspector</a>
     </div>
 @endif
-<div class="row">
-    <div class="col-xs-12">
-        <div class="nav-tabs-custom nav-tabs-floating">
-            <ul class="nav nav-tabs">
-                <li class="active"><a href="{{ route('admin.nodes.view', $node->id) }}">About</a></li>
-                <li><a href="{{ route('admin.nodes.view.settings', $node->id) }}">Settings</a></li>
-                <li><a href="{{ route('admin.nodes.view.configuration', $node->id) }}">Configuration</a></li>
-                <li><a href="{{ route('admin.nodes.view.allocation', $node->id) }}">Allocation</a></li>
-                <li><a href="{{ route('admin.nodes.view.servers', $node->id) }}">Servers</a></li>
-            </ul>
-        </div>
-    </div>
-</div>
+@include('admin.nodes.partials.navigation')
 <div class="row">
     <div class="col-sm-8">
         <div class="row">
@@ -41,7 +29,7 @@
                     <div class="box-header with-border">
                         <h3 class="box-title">Host information</h3>
                     </div>
-                    <div class="box-body table-responsive no-padding">
+                    <div class="box-body table-responsive no-padding na-host-table">
                         <table class="table table-hover">
                             <tr>
                                 <td>Daemon Version</td>
@@ -84,7 +72,7 @@
                         <form action="{{ route('admin.nodes.view.delete', $node->id) }}" method="POST">
                             {!! csrf_field() !!}
                             {!! method_field('DELETE') !!}
-                            <button type="submit" class="btn btn-danger btn-sm pull-right" {{ ($node->servers_count < 1) ?: 'disabled' }}>Yes, Delete This Node</button>
+                            <button type="submit" class="btn btn-danger btn-sm pull-right" {{ ($node->servers_count < 1) ?: 'disabled' }}>Delete node</button>
                         </form>
                     </div>
                 </div>
@@ -101,7 +89,7 @@
                     @if($node->maintenance_mode)
                     <div class="col-sm-12">
                         <div class="info-box bg-orange">
-                            <span class="info-box-icon"><i class="ion ion-wrench"></i></span>
+                            <span class="info-box-icon"><i class="fa fa-wrench"></i></span>
                             <div class="info-box-content" style="padding: 23px 10px 0;">
                                 <span class="info-box-text">This node is under</span>
                                 <span class="info-box-number">Maintenance</span>
@@ -111,7 +99,7 @@
                     @endif
                     <div class="col-sm-12">
                         <div class="info-box na-node-capacity" data-level="{{ $stats['disk']['css'] }}">
-                            <span class="info-box-icon"><i class="ion ion-ios-folder-outline"></i></span>
+                            <span class="info-box-icon"><i class="fa fa-folder-o"></i></span>
                             <div class="info-box-content" style="padding: 15px 10px 0;">
                                 <span class="info-box-text">Disk Space Allocated</span>
                                 <span class="info-box-number">{{ $stats['disk']['value'] }} / {{ $stats['disk']['max'] }} MiB</span>
@@ -123,7 +111,7 @@
                     </div>
                     <div class="col-sm-12">
                         <div class="info-box na-node-capacity" data-level="{{ $stats['memory']['css'] }}">
-                            <span class="info-box-icon"><i class="ion ion-ios-barcode-outline"></i></span>
+                            <span class="info-box-icon"><i class="fa fa-barcode"></i></span>
                             <div class="info-box-content" style="padding: 15px 10px 0;">
                                 <span class="info-box-text">Memory Allocated</span>
                                 <span class="info-box-number">{{ $stats['memory']['value'] }} / {{ $stats['memory']['max'] }} MiB</span>
@@ -135,7 +123,7 @@
                     </div>
                     <div class="col-sm-12">
                         <div class="info-box na-node-capacity">
-                            <span class="info-box-icon"><i class="ion ion-social-buffer-outline"></i></span>
+                            <span class="info-box-icon"><i class="fa fa-database"></i></span>
                             <div class="info-box-content" style="padding: 23px 10px 0;">
                                 <span class="info-box-text">Total Servers</span>
                                 <span class="info-box-number">{{ $node->servers_count }}</span>

@@ -26,6 +26,7 @@ import { FileObject } from '@/api/server/files/loadDirectory';
 import useFileManagerSwr from '@/plugins/useFileManagerSwr';
 import DropdownMenu from '@/components/elements/DropdownMenu';
 import styled from 'styled-components/macro';
+import { usePermissions } from '@/plugins/usePermissions';
 import useEventListener from '@/plugins/useEventListener';
 import compressFiles from '@/api/server/files/compressFiles';
 import decompressFiles from '@/api/server/files/decompressFiles';
@@ -35,26 +36,39 @@ import { Dialog } from '@/components/elements/dialog';
 
 type ModalType = 'rename' | 'move' | 'chmod';
 
-const StyledRow = styled.div<{ $danger?: boolean }>`
+const StyledRow = styled.button<{ $danger?: boolean }>`
     ${tw`p-2 flex items-center rounded`};
     ${(props) =>
         props.$danger ? tw`hover:bg-red-100 hover:text-red-700` : tw`hover:bg-neutral-100 hover:text-neutral-700`};
 `;
 
-interface RowProps extends React.HTMLAttributes<HTMLDivElement> {
+interface RowProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
     icon: IconDefinition;
     title: string;
     $danger?: boolean;
 }
 
 const Row = ({ icon, title, ...props }: RowProps) => (
-    <StyledRow {...props}>
+    <StyledRow type='button' {...props}>
         <FontAwesomeIcon icon={icon} css={tw`text-xs`} fixedWidth />
         <span css={tw`ml-2`}>{title}</span>
     </StyledRow>
 );
 
 const FileDropdownMenu = ({ file }: { file: FileObject }) => {
+    const [update, create, archive, download, remove] = usePermissions([
+        'file.update',
+        'file.create',
+        'file.archive',
+        'file.read-content',
+        'file.delete',
+    ]);
+    const hasActions =
+        update ||
+        remove ||
+        (create && (file.isFile || file.isArchiveType())) ||
+        (archive && !file.isArchiveType()) ||
+        (download && file.isFile);
     const onClickRef = useRef<DropdownMenu>(null);
     const [showSpinner, setShowSpinner] = useState(false);
     const [modal, setModal] = useState<ModalType | null>(null);
@@ -127,6 +141,7 @@ const FileDropdownMenu = ({ file }: { file: FileObject }) => {
             .then(() => setShowSpinner(false));
     };
 
+    if (!hasActions) return <span className='na-file-toggle' />;
     return (
         <>
             <Dialog.Confirm
@@ -141,9 +156,17 @@ const FileDropdownMenu = ({ file }: { file: FileObject }) => {
             </Dialog.Confirm>
             <DropdownMenu
                 ref={onClickRef}
-                renderToggle={(onClick) => (
-                    <div css={tw`px-4 py-2 hover:text-white`} onClick={onClick}>
-                        <FontAwesomeIcon icon={faEllipsisH} />
+                renderToggle={(onClick, expanded) => (
+                    <div>
+                        <button
+                            type='button'
+                            className='na-file-toggle'
+                            aria-label={'Actions for ' + file.name}
+                            aria-expanded={expanded}
+                            onClick={onClick}
+                        >
+                            <FontAwesomeIcon icon={faEllipsisH} />
+                        </button>
                         {modal ? (
                             modal === 'chmod' ? (
                                 <ChmodFileModal
@@ -185,7 +208,7 @@ const FileDropdownMenu = ({ file }: { file: FileObject }) => {
                         <Row onClick={doArchive} icon={faFileArchive} title={'Archive'} />
                     </Can>
                 )}
-                {file.isFile && <Row onClick={doDownload} icon={faFileDownload} title={'Download'} />}
+                {file.isFile && download && <Row onClick={doDownload} icon={faFileDownload} title={'Download'} />}
                 <Can action={'file.delete'}>
                     <Row onClick={() => setShowConfirmation(true)} icon={faTrashAlt} title={'Delete'} $danger />
                 </Can>

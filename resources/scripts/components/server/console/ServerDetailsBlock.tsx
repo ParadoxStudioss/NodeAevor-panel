@@ -19,11 +19,10 @@ import { capitalize } from '@/lib/strings';
 
 type Stats = Record<'memory' | 'cpu' | 'disk' | 'uptime' | 'rx' | 'tx', number | null>;
 
-const sample = (value: unknown) =>
-    typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+const sample = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null);
 
 const getBackgroundColor = (value: number | null | undefined, max: number | null): string | undefined => {
-    const delta = !max || value == null ? 0 : value / max;
+    const delta = !max || value === null || value === undefined ? 0 : value / max;
 
     if (delta > 0.8) {
         if (delta > 0.9) {
@@ -62,7 +61,7 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
     const allocation = ServerContext.useStoreState((state) => {
         const match = state.server.data!.allocations.find((allocation) => allocation.isDefault);
 
-        return !match ? 'n/a' : `${match.alias || ip(match.ip)}:${match.port}`;
+        return !match ? undefined : `${match.alias || ip(match.ip)}:${match.port}`;
     });
 
     useEffect(() => {
@@ -96,7 +95,7 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
     return (
         <div className={classNames('grid grid-cols-6 gap-2 md:gap-4', className)}>
             <StatBlock icon={faWifi} title={'Address'} copyOnClick={allocation}>
-                {allocation}
+                {allocation || 'Not assigned'}
             </StatBlock>
             <StatBlock
                 icon={faClock}
@@ -105,7 +104,7 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
             >
                 {!connected || status === null ? (
                     'Awaiting status'
-                ) : stats?.uptime != null && stats.uptime > 0 ? (
+                ) : status === 'running' && stats && stats.uptime !== null && stats.uptime > 0 ? (
                     <UptimeDuration uptime={stats.uptime / 1000} />
                 ) : (
                     capitalize(status)
@@ -114,9 +113,11 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
             <StatBlock icon={faMicrochip} title={'CPU Load'} color={getBackgroundColor(stats?.cpu, limits.cpu)}>
                 {status === 'offline' ? (
                     <span className={'text-gray-400'}>Offline</span>
-                ) : stats?.cpu != null ? (
+                ) : stats && stats.cpu !== null ? (
                     <Limit limit={textLimits.cpu}>{stats.cpu.toFixed(2)}%</Limit>
-                ) : 'Awaiting sample'}
+                ) : (
+                    'Awaiting sample'
+                )}
             </StatBlock>
             <StatBlock
                 icon={faMemory}
@@ -125,18 +126,32 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
             >
                 {status === 'offline' ? (
                     <span className={'text-gray-400'}>Offline</span>
-                ) : stats?.memory != null ? (
+                ) : stats && stats.memory !== null ? (
                     <Limit limit={textLimits.memory}>{bytesToString(stats.memory)}</Limit>
-                ) : 'Awaiting sample'}
+                ) : (
+                    'Awaiting sample'
+                )}
             </StatBlock>
             <StatBlock icon={faHdd} title={'Disk'} color={getBackgroundColor(stats?.disk, mbToBytes(limits.disk))}>
-                {stats?.disk != null ? <Limit limit={textLimits.disk}>{bytesToString(stats.disk)}</Limit> : 'Awaiting sample'}
+                {stats && stats.disk !== null ? (
+                    <Limit limit={textLimits.disk}>{bytesToString(stats.disk)}</Limit>
+                ) : (
+                    'Awaiting sample'
+                )}
             </StatBlock>
-            <StatBlock icon={faCloudDownloadAlt} title={'Network (Inbound)'}>
-                {status === 'offline' ? 'Offline' : stats?.rx != null ? bytesToString(stats.rx) : 'Awaiting sample'}
+            <StatBlock icon={faCloudDownloadAlt} title={'Received'}>
+                {status === 'offline'
+                    ? 'Offline'
+                    : stats && stats.rx !== null
+                    ? bytesToString(stats.rx)
+                    : 'Awaiting sample'}
             </StatBlock>
-            <StatBlock icon={faCloudUploadAlt} title={'Network (Outbound)'}>
-                {status === 'offline' ? 'Offline' : stats?.tx != null ? bytesToString(stats.tx) : 'Awaiting sample'}
+            <StatBlock icon={faCloudUploadAlt} title={'Sent'}>
+                {status === 'offline'
+                    ? 'Offline'
+                    : stats && stats.tx !== null
+                    ? bytesToString(stats.tx)
+                    : 'Awaiting sample'}
             </StatBlock>
         </div>
     );

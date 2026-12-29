@@ -20,28 +20,41 @@ const label = (event: string) => {
 };
 
 export default function RecentActivity() {
-    const { data, error } = useActivityLogs({ page: 1, sorts: { timestamp: -1 } }, {
-        revalidateOnMount: true,
-        revalidateOnFocus: false,
-        shouldRetryOnError: false,
-    });
+    const { data, error } = useActivityLogs(
+        { page: 1, sorts: { timestamp: -1 } },
+        {
+            revalidateOnMount: true,
+            revalidateOnFocus: false,
+            shouldRetryOnError: false,
+        }
+    );
 
     return (
-        <aside className="na-recent-activity" aria-labelledby="na-recent-title">
-            <header><h2 id="na-recent-title">Recent activity</h2><Link to="/account/activity">View log ↗</Link></header>
-            {error ? <p>Activity is currently unavailable.</p> : !data ? <p>Loading activity…</p> :
-                data.items.length === 0 ? <p>No recent activity.</p> : (
-                    <ol>
-                        {data.items.slice(0, 5).map(event => (
-                            <li key={event.id}>
-                                <span>{label(event.event)}</span>
-                                {isValid(event.timestamp) && <time dateTime={event.timestamp.toISOString()}>
+        <aside className='na-recent-activity' aria-labelledby='na-recent-title'>
+            <header>
+                <h2 id='na-recent-title'>Recent activity</h2>
+                <Link to='/account/activity'>View log ↗</Link>
+            </header>
+            {error ? (
+                <p>Activity is currently unavailable.</p>
+            ) : !data ? (
+                <p>Loading activity…</p>
+            ) : data.items.length === 0 ? (
+                <p>No recent activity.</p>
+            ) : (
+                <ol>
+                    {data.items.slice(0, 5).map((event) => (
+                        <li key={event.id}>
+                            <span>{label(event.event)}</span>
+                            {isValid(event.timestamp) && (
+                                <time dateTime={event.timestamp.toISOString()}>
                                     {formatDistanceToNowStrict(event.timestamp, { addSuffix: true })}
-                                </time>}
-                            </li>
-                        ))}
-                    </ol>
-                )}
+                                </time>
+                            )}
+                        </li>
+                    ))}
+                </ol>
+            )}
         </aside>
     );
 }

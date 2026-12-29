@@ -6,7 +6,7 @@
 @endsection
 
 @section('content-header')
-    <h1>Mounts<small>Configure and manage additional mount points for servers.</small></h1>
+    <h1>Mounts<small>Paths shared between nodes and servers.</small></h1>
     <ol class="breadcrumb">
         <li><a href="{{ route('admin.index') }}">Admin</a></li>
         <li class="active">Mounts</li>
@@ -14,31 +14,33 @@
 @endsection
 
 @section('content')
-    <div class="row">
+@include('admin.partials.catalog')
+<div class="na-entity-form na-catalog">
+<div class="row">
         <div class="col-xs-12">
             <div class="box box-primary">
                 <div class="box-header with-border">
                     <h3 class="box-title">Mount List</h3>
 
                     <div class="box-tools">
-                        <button class="btn btn-sm btn-primary" data-toggle="modal" data-target="#newMountModal">Create New</button>
+                        <button class="btn btn-sm btn-primary" data-toggle="modal" data-target="#newMountModal">New mount</button>
                     </div>
                 </div>
 
-                <div class="box-body table-responsive no-padding">
-                    <table class="table table-hover">
+                <div class="box-body table-responsive no-padding" role="region" aria-label="Mount list" tabindex="0" data-catalog="Search names and paths">
+                    <table class="table table-hover" id="catalog-list">
                         <tbody>
                             <tr>
-                                <th>ID</th>
-                                <th>Name</th>
-                                <th>Source</th>
-                                <th>Target</th>
-                                <th class="text-center">Eggs</th>
-                                <th class="text-center">Nodes</th>
-                                <th class="text-center">Servers</th>
+                                <th scope="col">ID</th>
+                                <th scope="col">Name</th>
+                                <th scope="col">Source</th>
+                                <th scope="col">Target</th>
+                                <th scope="col" class="text-center">Eggs</th>
+                                <th scope="col" class="text-center">Nodes</th>
+                                <th scope="col" class="text-center">Servers</th>
                             </tr>
 
-                            @foreach ($mounts as $mount)
+                            @forelse ($mounts as $mount)
                                 <tr>
                                     <td><code>{{ $mount->id }}</code></td>
                                     <td><a href="{{ route('admin.mounts.view', $mount->id) }}">{{ $mount->name }}</a></td>
@@ -48,7 +50,9 @@
                                     <td class="text-center">{{ $mount->nodes_count }}</td>
                                     <td class="text-center">{{ $mount->servers_count }}</td>
                                 </tr>
-                            @endforeach
+                            @empty
+                        <tr class="na-empty"><td colspan="7">No mounts configured.</td></tr>
+                    @endforelse
                         </tbody>
                     </table>
                 </div>
@@ -56,7 +60,7 @@
         </div>
     </div>
 
-    <div class="modal fade" id="newMountModal" tabindex="-1" role="dialog">
+    <div class="modal fade" id="newMountModal" tabindex="-1" role="dialog" aria-labelledby="newMountModalTitle" aria-modal="true">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
                 <form action="{{ route('admin.mounts') }}" method="POST">
@@ -65,7 +69,7 @@
                             <span aria-hidden="true" style="color: #FFFFFF">&times;</span>
                         </button>
 
-                        <h4 class="modal-title">Create Mount</h4>
+                        <h4 id="newMountModalTitle" class="modal-title">Create Mount</h4>
                     </div>
 
                     <div class="modal-body">
@@ -95,17 +99,17 @@
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label">Read Only</label>
+                                <span id="group-read_only">Read Only</span>
 
-                                <div>
+                                <div role="radiogroup" aria-labelledby="group-read_only">
                                     <div class="radio radio-success radio-inline">
                                         <input type="radio" id="pReadOnlyFalse" name="read_only" value="0" checked>
-                                        <label for="pReadOnlyFalse">False</label>
+                                        <label for="pReadOnlyFalse">No</label>
                                     </div>
 
                                     <div class="radio radio-warning radio-inline">
                                         <input type="radio" id="pReadOnly" name="read_only" value="1">
-                                        <label for="pReadOnly">True</label>
+                                        <label for="pReadOnly">Yes</label>
                                     </div>
                                 </div>
 
@@ -113,17 +117,17 @@
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label">User Mountable</label>
+                                <span id="group-user_mountable">User Mountable</span>
 
-                                <div>
+                                <div role="radiogroup" aria-labelledby="group-user_mountable">
                                     <div class="radio radio-success radio-inline">
                                         <input type="radio" id="pUserMountableFalse" name="user_mountable" value="0" checked>
-                                        <label for="pUserMountableFalse">False</label>
+                                        <label for="pUserMountableFalse">No</label>
                                     </div>
 
                                     <div class="radio radio-warning radio-inline">
                                         <input type="radio" id="pUserMountable" name="user_mountable" value="1">
-                                        <label for="pUserMountable">True</label>
+                                        <label for="pUserMountable">Yes</label>
                                     </div>
                                 </div>
 
@@ -141,4 +145,5 @@
             </div>
         </div>
     </div>
+</div>
 @endsection

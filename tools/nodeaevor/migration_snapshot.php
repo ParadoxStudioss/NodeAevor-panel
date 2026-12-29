@@ -51,9 +51,39 @@ foreach ($pdo->query('SHOW FULL TABLES')->fetchAll(PDO::FETCH_NUM) as [$table, $
         $prefix = "\n  `" . str_replace('`', '``', $column['COLUMN_NAME']) . '` ' . $column['COLUMN_TYPE'];
         $ddl = str_replace($prefix . ' CHARACTER SET ' . $charset . ' COLLATE ' . $collation, $prefix . ' COLLATE ' . $collation, $ddl);
     }
+    // Validate only the four reviewed additions, then compare all historical fields.
+    $extensions = [
+        'schedules' => ['nodeaevor_run_id', ['char(36)']],
+        'tasks' => ['nodeaevor_author_id', ['int unsigned', 'int(10) unsigned']],
+        'server_transfers' => ['nodeaevor_attempt', ['varchar(32)']],
+        'subusers' => ['resource_scope', ['json', 'longtext']],
+    ];
+    $extended = $schema === 'nodeaevor_migration_target' && isset($extensions[$table]);
+    if ($extended) {
+        [$name, $types] = $extensions[$table];
+        $extra = array_pop($columns);
+        if ($extra['COLUMN_NAME'] !== $name || !in_array($extra['COLUMN_TYPE'], $types, true)
+            || $extra['IS_NULLABLE'] !== 'YES' || !in_array($extra['COLUMN_DEFAULT'], [null, 'NULL'], true)
+            || $extra['EXTRA'] !== '' || $extra['COLUMN_COMMENT'] !== '') {
+            throw new RuntimeException("Unexpected migration extension on $table");
+        }
+        $ddl = preg_replace("/\n  `$name` [^\n]+,/", '', $ddl, 1, $removed);
+        if ($removed !== 1) {
+            throw new RuntimeException("Missing column definition on $table");
+        }
+        if ($table === 'server_transfers') {
+            $ddl = preg_replace('/,\n  UNIQUE KEY `server_transfers_nodeaevor_attempt_unique` \(`nodeaevor_attempt`\)/', '', $ddl, 1, $removed);
+            if ($removed !== 1) {
+                throw new RuntimeException('Missing transfer attempt constraint.');
+            }
+        }
+    }
     $rowHashes = [];
     $rows = $pdo->query("SELECT * FROM `$table`");
     while (($row = $rows->fetch(PDO::FETCH_NUM)) !== false) {
+        if ($extended && array_pop($row) !== null) {
+            throw new RuntimeException("Unexpected initial value on $table");
+        }
         $rowHashes[] = hash('sha256', serialize($row));
         if (count($rowHashes) > 10000) {
             throw new RuntimeException('Fixture row budget exceeded.');
@@ -61,6 +91,18 @@ foreach ($pdo->query('SHOW FULL TABLES')->fetchAll(PDO::FETCH_NUM) as [$table, $
     }
     sort($rowHashes, SORT_STRING);
     $tables[$table] = ['ddl' => hash('sha256', $ddl), 'ddl_text' => $ddl, 'columns' => hash('sha256', serialize($columns)), 'count' => count($rowHashes), 'rows' => hash('sha256', implode('', $rowHashes))];
+}
+if (isset($tables['nodeaevor_admin_documents'])) {
+    $sections = $pdo->query("SELECT section FROM nodeaevor_admin_documents WHERE revision = 0 AND payload = '{}' ORDER BY section")->fetchAll(PDO::FETCH_COLUMN);
+    if ($sections !== ['brand', 'module_catalog', 'modules', 'settings', 'templates']) {
+        throw new RuntimeException('Unexpected initial admin configuration.');
+    }
+}
+if (isset($tables['nodeaevor_status_publication'])) {
+    $hidden = $pdo->query('SELECT COUNT(*) FROM nodeaevor_status_publication WHERE id = 1 AND revision = 0 AND published_revision = 0 AND draft IS NULL AND published IS NULL AND enabled = 0 AND subscriptions = 0')->fetchColumn();
+    if ((int) $hidden !== 1) {
+        throw new RuntimeException('Unexpected initial status publication.');
+    }
 }
 ksort($tables, SORT_STRING);
 $history = $pdo->query('SELECT id, migration, batch FROM migrations ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);

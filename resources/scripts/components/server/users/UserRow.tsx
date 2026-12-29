@@ -19,56 +19,53 @@ export default ({ subuser }: Props) => {
     const uuid = useStoreState((state) => state.user!.data!.uuid);
     const [visible, setVisible] = useState(false);
     const [scopes, setScopes] = useState(false);
+    const grants = subuser.permissions.filter((p) => p !== 'websocket.connect').length;
     const owner = ServerContext.useStoreState((state) => state.server.permissions.includes('*'));
 
     return (
         <>
-        <GreyRowBox css={tw`mb-2`}>
-            <EditSubuserModal subuser={subuser} visible={visible} onModalDismissed={() => setVisible(false)} />
-            <div css={tw`w-10 h-10 rounded-full bg-white border-2 border-neutral-800 overflow-hidden hidden md:block`}>
-                <img css={tw`w-full h-full`} src={`${subuser.image}?s=400`} />
-            </div>
-            <div css={tw`ml-4 flex-1 overflow-hidden`}>
-                <p css={tw`text-sm truncate`}>{subuser.email}</p>
-            </div>
-            <div css={tw`ml-4`}>
-                <p css={tw`font-medium text-center`}>
-                    &nbsp;
-                    <FontAwesomeIcon
-                        icon={subuser.twoFactorEnabled ? faUserLock : faUnlockAlt}
-                        fixedWidth
-                        css={!subuser.twoFactorEnabled ? tw`text-red-400` : undefined}
-                    />
-                    &nbsp;
-                </p>
-                <p css={tw`text-2xs text-neutral-500 uppercase hidden md:block`}>2FA Enabled</p>
-            </div>
-            <div css={tw`ml-4 hidden md:block`}>
-                <p css={tw`font-medium text-center`}>
-                    {subuser.permissions.filter((permission) => permission !== 'websocket.connect').length}
-                </p>
-                <p css={tw`text-2xs text-neutral-500 uppercase`}>Permissions</p>
-            </div>
-            {subuser.uuid !== uuid && (
-                <>
-                    <Can action={'user.update'}>
-                        <button
-                            type={'button'}
-                            aria-label={'Edit subuser'}
-                            css={tw`block text-sm p-1 md:p-2 text-neutral-500 hover:text-neutral-100 transition-colors duration-150 mx-4`}
-                            onClick={() => setVisible(true)}
-                        >
-                            <FontAwesomeIcon icon={faPencilAlt} />
-                        </button>
-                    </Can>
-                    {owner && <button type="button" onClick={() => setScopes(!scopes)} className="text-sm mx-2">Resource access</button>}
-                    <Can action={'user.delete'}>
-                        <RemoveSubuserButton subuser={subuser} />
-                    </Can>
-                </>
-            )}
-        </GreyRowBox>
-        {owner && scopes && <ResourceScopeEditor subuser={subuser} onClose={() => setScopes(false)} />}
+            <GreyRowBox className='na-record na-user'>
+                <EditSubuserModal subuser={subuser} visible={visible} onModalDismissed={() => setVisible(false)} />
+                <div className='na-person'>
+                    <span aria-hidden='true'>{subuser.email.slice(0, 1).toUpperCase()}</span>
+                    <strong>{subuser.email}</strong>
+                </div>
+                <div className='na-factor-state'>
+                    <FontAwesomeIcon icon={subuser.twoFactorEnabled ? faUserLock : faUnlockAlt} />{' '}
+                    {subuser.twoFactorEnabled ? 'MFA enabled' : 'MFA disabled'}
+                </div>
+                <div className='na-grants'>
+                    {grants} {grants === 1 ? 'permission' : 'permissions'}
+                </div>
+                {subuser.uuid !== uuid && (
+                    <>
+                        <Can action={'user.update'}>
+                            <button
+                                type={'button'}
+                                aria-label={'Edit permissions for ' + subuser.email}
+                                css={tw`block text-sm p-1 md:p-2 text-neutral-500 hover:text-neutral-100 transition-colors duration-150 mx-4`}
+                                onClick={() => setVisible(true)}
+                            >
+                                <FontAwesomeIcon icon={faPencilAlt} />
+                            </button>
+                        </Can>
+                        {owner && (
+                            <button
+                                type='button'
+                                aria-expanded={scopes}
+                                onClick={() => setScopes(!scopes)}
+                                className='text-sm mx-2'
+                            >
+                                Resource access
+                            </button>
+                        )}
+                        <Can action={'user.delete'}>
+                            <RemoveSubuserButton subuser={subuser} />
+                        </Can>
+                    </>
+                )}
+            </GreyRowBox>
+            {owner && scopes && <ResourceScopeEditor subuser={subuser} onClose={() => setScopes(false)} />}
         </>
     );
 };

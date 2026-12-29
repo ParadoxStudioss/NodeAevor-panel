@@ -23,7 +23,7 @@ for fig in d.xpath('//figure[@data-chart]'):
  points=json.loads(fig.get('data-points'));check(len(points)<=180 and any(x['v'] is None for x in points),'chart bounded and null gaps '+fig.xpath('string(figcaption)'))
  check(bool(fig.xpath('.//details//table')),'table alternative '+fig.xpath('string(figcaption)'))
 check(not down.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," gauge-value ")]'),'offline gauge not rendered')
-check('No fresh OS telemetry.' in down.xpath('string(//article)'),'offline status explicit')
+check('No recent host measurements.' in down.xpath('string(//article)'),'offline status explicit')
 check('Game availability is unknown.' in down.xpath('string(//article)'),'no false game outage claim')
 check(bool(d.xpath('//nav/a[contains(@href,"sort=name")]')),'fleet filter preserved in detail breadcrumb')
 for tree in [f,d,rev,down]:

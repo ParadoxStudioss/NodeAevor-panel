@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import ContentBox from '@/components/elements/ContentBox';
 import CreateApiKeyForm from '@/components/dashboard/forms/CreateApiKeyForm';
 import getApiKeys, { ApiKey } from '@/api/account/getApiKeys';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
@@ -19,14 +18,32 @@ export default () => {
     const [deleteIdentifier, setDeleteIdentifier] = useState('');
     const [keys, setKeys] = useState<ApiKey[]>([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
     const { clearAndAddHttpError } = useFlashKey('account');
 
     useEffect(() => {
+        let active = true;
+        setLoading(true);
+        setFailed(false);
+        clearAndAddHttpError();
         getApiKeys()
-            .then((keys) => setKeys(keys))
-            .then(() => setLoading(false))
-            .catch((error) => clearAndAddHttpError(error));
-    }, []);
+            .then((items) => {
+                if (active) setKeys(items);
+            })
+            .catch((error) => {
+                if (active) {
+                    setFailed(true);
+                    clearAndAddHttpError(error);
+                }
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [attempt]);
 
     const doDeletion = (identifier: string) => {
         setLoading(true);
@@ -42,13 +59,20 @@ export default () => {
     };
 
     return (
-        <PageContentBlock title={'Account API'}>
+        <PageContentBlock className='na-account' title='API credentials'>
+            <header className='na-account-header'>
+                <h1>API credentials</h1>
+            </header>
             <FlashMessageRender byKey={'account'} />
-            <div css={tw`md:flex flex-nowrap my-10`}>
-                <ContentBox title={'Create API Key'} css={tw`flex-none w-full md:w-1/2`}>
-                    <CreateApiKeyForm onKeyCreated={(key) => setKeys((s) => [...s!, key])} />
-                </ContentBox>
-                <ContentBox title={'API Keys'} css={tw`flex-1 overflow-hidden mt-8 md:mt-0 md:ml-8`}>
+            <div className='na-credentials'>
+                <section>
+                    <h2>Create API key</h2>
+                    <fieldset disabled={loading || failed}>
+                        <CreateApiKeyForm onKeyCreated={(key) => setKeys((s) => [...s, key])} />
+                    </fieldset>
+                </section>
+                <section>
+                    <h2>Issued keys</h2>
                     <SpinnerOverlay visible={loading} />
                     <Dialog.Confirm
                         title={'Delete API Key'}
@@ -59,13 +83,16 @@ export default () => {
                     >
                         All requests using the <Code>{deleteIdentifier}</Code> key will be invalidated.
                     </Dialog.Confirm>
-                    {keys.length === 0 ? (
-                        <p css={tw`text-center text-sm`}>
-                            {loading ? 'Loading...' : 'No API keys exist for this account.'}
-                        </p>
+                    {failed ? (
+                        <button className='na-button' onClick={() => setAttempt(attempt + 1)}>
+                            Retry loading API keys
+                        </button>
+                    ) : keys.length === 0 ? (
+                        <p css={tw`text-center text-sm`}>{loading ? 'Loading...' : 'No API keys issued yet.'}</p>
                     ) : (
                         keys.map((key, index) => (
                             <GreyRowBox
+                                className='na-key-entry'
                                 key={key.identifier}
                                 css={[tw`bg-neutral-600 flex items-center`, index > 0 && tw`mt-2`]}
                             >
@@ -80,7 +107,11 @@ export default () => {
                                 <p css={tw`text-sm ml-4 hidden md:block`}>
                                     <code css={tw`font-mono py-1 px-2 bg-neutral-900 rounded`}>{key.identifier}</code>
                                 </p>
-                                <button css={tw`ml-4 p-2 text-sm`} onClick={() => setDeleteIdentifier(key.identifier)}>
+                                <button
+                                    aria-label={'Delete API key ' + key.description}
+                                    css={tw`ml-4 p-2 text-sm`}
+                                    onClick={() => setDeleteIdentifier(key.identifier)}
+                                >
                                     <FontAwesomeIcon
                                         icon={faTrashAlt}
                                         css={tw`text-neutral-400 hover:text-red-400 transition-colors duration-150`}
@@ -89,7 +120,7 @@ export default () => {
                             </GreyRowBox>
                         ))
                     )}
-                </ContentBox>
+                </section>
             </div>
         </PageContentBlock>
     );

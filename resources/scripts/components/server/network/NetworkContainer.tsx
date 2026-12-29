@@ -1,12 +1,11 @@
+import { ResourcePage, ResourceState } from '../ResourcePage';
 import React, { useEffect, useState } from 'react';
-import Spinner from '@/components/elements/Spinner';
 import { useFlashKey } from '@/plugins/useFlash';
-import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import { ServerContext } from '@/state/server';
 import AllocationRow from '@/components/server/network/AllocationRow';
 import Button from '@/components/elements/Button';
 import createServerAllocation from '@/api/server/network/createServerAllocation';
-import tw from 'twin.macro';
+
 import Can from '@/components/elements/Can';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import getServerAllocations from '@/api/swr/getServerAllocations';
@@ -51,34 +50,31 @@ const NetworkContainer = () => {
     };
 
     return (
-        <ServerContentBlock showFlashKey={'server:network'} title={'Network'}>
-            {!data ? (
-                <Spinner size={'large'} centered />
-            ) : (
-                <>
-                    {data.map((allocation) => (
-                        <AllocationRow key={`${allocation.ip}:${allocation.port}`} allocation={allocation} />
-                    ))}
-                    {allocationLimit > 0 && (
-                        <Can action={'allocation.create'}>
-                            <SpinnerOverlay visible={loading} />
-                            <div css={tw`mt-6 sm:flex items-center justify-end`}>
-                                <p css={tw`text-sm text-neutral-300 mb-4 sm:mr-6 sm:mb-0`}>
-                                    You are currently using {data.length} of {allocationLimit} allowed allocations for
-                                    this server.
-                                </p>
-                                {allocationLimit > data.length && (
-                                    <Button css={tw`w-full sm:w-auto`} color={'primary'} onClick={onCreateAllocation}>
-                                        Create Allocation
-                                    </Button>
-                                )}
-                            </div>
-                        </Can>
-                    )}
-                </>
-            )}
-        </ServerContentBlock>
+        <ResourcePage
+            flash='server:network'
+            title='Network'
+            description='The primary address is used to connect to this server.'
+            capacity={data ? { used: data.length, limit: allocationLimit, label: 'allocations used' } : undefined}
+            actions={
+                data &&
+                !error &&
+                data.length < allocationLimit && (
+                    <Can action='allocation.create'>
+                        <Button disabled={loading} onClick={onCreateAllocation}>
+                            {loading ? 'Assigning…' : 'Create allocation'}
+                        </Button>
+                    </Can>
+                )
+            }
+        >
+            <SpinnerOverlay visible={loading} />
+            {error && <ResourceState message='Could not refresh allocations.' retry={() => mutate()} />}
+            {!data
+                ? !error && <ResourceState loading message='Loading allocations…' />
+                : data.length
+                ? data.map((allocation) => <AllocationRow key={allocation.id} allocation={allocation} />)
+                : !error && <ResourceState message='No addresses assigned.' />}
+        </ResourcePage>
     );
 };
-
 export default NetworkContainer;

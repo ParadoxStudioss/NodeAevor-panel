@@ -112,7 +112,7 @@ class ServerTransferControllerTest extends IntegrationTestCase
 
     public function testPairedSourceFailureRetainsReservation(): void
     {
-        $attempt = str_repeat('a',32);
+        $attempt = bin2hex(random_bytes(16));
         $this->transfer->forceFill(['nodeaevor_attempt'=>$attempt])->saveOrFail();
         $server=$this->transfer->server;
         $node=$this->transfer->oldNode;
@@ -125,7 +125,7 @@ class ServerTransferControllerTest extends IntegrationTestCase
 
     public function testPairedTargetRejectsStaleAttempt(): void
     {
-        $attempt=str_repeat('a',32);
+        $attempt=bin2hex(random_bytes(16));
         $this->transfer->forceFill(['nodeaevor_attempt'=>$attempt])->saveOrFail();
         $server=$this->transfer->server;$node=$this->transfer->newNode;
         $this->withHeader('Authorization', "Bearer $node->daemon_token_id.".$node->getDecryptedKey())
@@ -135,7 +135,7 @@ class ServerTransferControllerTest extends IntegrationTestCase
 
     public function testPairedTargetCommitIsIdempotent(): void
     {
-        $attempt=str_repeat('a',32);
+        $attempt=bin2hex(random_bytes(16));
         $this->transfer->forceFill(['nodeaevor_attempt'=>$attempt])->saveOrFail();
         $server=$this->transfer->server;$node=$this->transfer->newNode;
         $this->withHeader('Authorization', "Bearer $node->daemon_token_id.".$node->getDecryptedKey());

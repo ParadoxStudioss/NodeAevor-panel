@@ -16,15 +16,15 @@
     },
     "composer.lock": {
       "upstream_sha256": "6fd284a6155fbfbb3324fa44075714b914c21f9e2b920a1c336ff51526e856a1",
-      "candidate_sha256": "e0ca06e5bb974e5658a871c5bc1d3b1b80283873c2431bfcb2f3ef0830f470f8"
+      "candidate_sha256": "d9181e3984a5e71012bed25b7d127926bff4243d1f999403a730274edf055442"
     },
     "package.json": {
       "upstream_sha256": "840d636e2ec77e4b6c020303b3cfd1b107248ad2ee68da2ab9beadb321e428c1",
-      "candidate_sha256": "317b381e9d8e0153df3f9fc119b80bd5b4c1013b2ccaa7ebdf79aa94359f1d95"
+      "candidate_sha256": "f52bf1e1a5326b75e494a32c6741bc0f9a537decd94e1478885bd5b10e7c7747"
     },
     "yarn.lock": {
       "upstream_sha256": "41bbc8c34d9f097d669952e5267a7eb139bc7382eaaf355c4cfd99ae1dd3fd9a",
-      "candidate_sha256": "c8804b3b54cb8e7503bb465e02c7850937ebb9fc64ab7f03f4fc3c879aa0dd2e"
+      "candidate_sha256": "4bdee041f8562064311bc87135605371aad9e8860dc6224e9828471aa77ce2d3"
     }
   }
 }

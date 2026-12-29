@@ -16,6 +16,7 @@
 
 @section('content')
 @include('admin.servers.partials.navigation')
+<div class="na-entity-form">
 <div class="row">
     <div class="col-sm-7">
         <div class="alert alert-info">
@@ -25,7 +26,7 @@
             <div class="box-header with-border">
                 <h3 class="box-title">Active Databases</h3>
             </div>
-            <div class="box-body table-responsible no-padding">
+            <div class="box-body table-responsive no-padding" role="region" tabindex="0" aria-label="Server database list">
                 <table class="table table-hover">
                     <tr>
                         <th>Database</th>
@@ -35,7 +36,7 @@
                         <th>Max Connections</th>
                         <th></th>
                     </tr>
-                    @foreach($server->databases as $database)
+                    @forelse($server->databases as $database)
                         <tr>
                             <td>{{ $database->database }}</td>
                             <td>{{ $database->username }}</td>
@@ -47,11 +48,13 @@
                                 <td>Unlimited</td>
                             @endif
                             <td class="text-center">
-                                <button data-action="reset-password" data-id="{{ $database->id }}" class="btn btn-xs btn-primary"><i class="fa fa-refresh"></i></button>
-                                <button data-action="remove" data-id="{{ $database->id }}" class="btn btn-xs btn-danger"><i class="fa fa-trash"></i></button>
+                                <button type="button" aria-label="Reset password for {{ $database->database }}" data-action="reset-password" data-id="{{ $database->id }}" class="btn btn-xs btn-primary"><i class="fa fa-refresh"></i></button>
+                                <button type="button" aria-label="Delete {{ $database->database }}" data-action="remove" data-id="{{ $database->id }}" class="btn btn-xs btn-danger"><i class="fa fa-trash"></i></button>
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr><td colspan="6">No databases assigned to this server.</td></tr>
+                    @endforelse
                 </table>
             </div>
         </div>
@@ -99,12 +102,13 @@
         </div>
     </div>
 </div>
+</div>
 @endsection
 
 @section('footer-scripts')
     @parent
     <script>
-    $('#pDatabaseHost').select2();
+    $('#pDatabaseHostId').select2();
     $('[data-action="remove"]').click(function (event) {
         event.preventDefault();
         var self = $(this);

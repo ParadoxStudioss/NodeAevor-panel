@@ -15,11 +15,13 @@
 @endsection
 
 @section('content')
+@include('admin.servers.partials.navigation')
+<div class="na-entity-form">
 @if(config('nodeaevor.stage09.templates_enabled'))<p><a class="btn btn-default" href="{{ route('admin.nodeaevor.clone',$server->id) }}">Clone configuration on this node</a></p>@endif
 
-@if(config('nodeaevor.stage09.correlated_install'))<div class="box"><div class="box-header"><h3 class="box-title">Correlated installation attempts</h3></div><div class="box-body"><p>Unresolved attempts require independently verified installer termination before using the operator reconciliation command.</p><table class="table"><thead><tr><th>Attempt</th><th>State</th><th>Created</th></tr></thead><tbody>@foreach($installAttempts as $attempt)<tr><td><code>{{ $attempt->attempt }}</code></td><td>{{ $attempt->state }}</td><td>{{ $attempt->created_at }}</td></tr>@endforeach</tbody></table></div></div>@endif
+@if(config('nodeaevor.stage09.correlated_install'))<div class="box"><div class="box-header"><h3 class="box-title">Installation attempts</h3></div><div class="box-body table-responsive"><p>Unresolved attempts require independently verified installer termination before using the operator reconciliation command.</p><table class="table"><thead><tr><th>Attempt</th><th>State</th><th>Created</th></tr></thead><tbody>@forelse($installAttempts as $attempt)<tr><td><code>{{ $attempt->attempt }}</code></td><td>{{ $attempt->state }}</td><td>{{ $attempt->created_at }}</td></tr>@empty<tr><td colspan="3">No installation attempts recorded.</td></tr>@endforelse</tbody></table></div></div>@endif
 
-    @include('admin.servers.partials.navigation')
+
     @if(config('nodeaevor.stage09.lifecycle_history'))
     <div class="box"><div class="box-header"><h3 class="box-title">Installation observations</h3></div><div class="box-body table-responsive">
     <p>Latest 50 observations. Dispatch acknowledgement is not install success. Stock callbacks do not identify a specific attempt; reconcile uncertain operations on Wings before retrying.</p>
@@ -205,6 +207,7 @@
             </div>
         </div>
     </div>
+</div>
 @endsection
 
 @section('footer-scripts')

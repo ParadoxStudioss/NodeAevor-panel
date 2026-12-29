@@ -19,7 +19,27 @@ function compileFixture(string $s):string {
   }$out.=$s[$i++];
  }return $out;
 }
-function renderFixture(string $view,array $vars,string $path):void {extract($vars,EXTR_SKIP);$template=file_get_contents(__DIR__.'/../../resources/views/admin/nodeaevor/'.$view.'.blade.php');ob_start();try{eval('?>'.compileFixture($template));$html=ob_get_clean();file_put_contents($path,$html);}catch(Throwable $e){ob_end_clean();throw $e;}}
+function renderFixture(string $view, array $vars, string $path): void
+{
+    extract($vars, EXTR_SKIP);
+    $template = file_get_contents(__DIR__ . '/../../resources/views/admin/nodeaevor/' . $view . '.blade.php');
+    // These fragments now inherit the standalone shell. Keep the fixture
+    // scoped to the workspace rather than interpreting layout directives.
+    $parts = explode("@section('workspace')", $template);
+    if (count($parts) !== 2 || !str_starts_with($parts[0], "@extends('layouts.standalone')")
+        || !str_ends_with(rtrim($parts[1]), '@endsection')) {
+        throw new RuntimeException('Unexpected monitoring template layout.');
+    }
+    $workspace = substr(rtrim($parts[1]), 0, -strlen('@endsection'));
+    ob_start();
+    try {
+        eval('?>' . compileFixture($workspace));
+        $html = ob_get_contents();
+    } finally {
+        ob_end_clean();
+    }
+    file_put_contents($path, $html);
+}
 $fixture=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);$out=$argv[2];if(!is_dir($out))mkdir($out,0700,true);$observed=time();$stale=300;$items=$fixture['nodes'];$locations=[1=>'West',2=>'Central',3=>'East'];foreach($items as &$i){$i+=['mode'=>$i['fresh']?'fork':'stock','observed_at'=>$observed-30,'heartbeat'=>$observed-60,'sampled_at'=>$observed-60,'memory_overallocate'=>0,'disk_overallocate'=>0];if($i['id']===3)$i['mode']='fork';}unset($i);$fleet=W::fleet($items);$v=['sort'=>'name','direction'=>'asc'];$fleetReturn=$v;$owner=true;$compare=[$items[0],$items[1]];$nodes=new Rows([]);$assigned=(object)['servers'=>3,'memory'=>4096,'disk'=>2000,'unbounded'=>0];$inbound=(object)['servers'=>1,'memory'=>1024,'disk'=>1000,'unbounded'=>0];$reserved=new Rows([1=>$assigned,2=>$assigned]);$incoming=new Rows([1=>$inbound]);
 $vars=compact('items','locations','fleet','v','fleetReturn','owner','compare','nodes','reserved','incoming','observed','stale');renderFixture('monitoring',$vars,$out.'/fleet.html');$vars['items']=array_values(array_filter($items,fn($i)=>$i['id']!==1));$vars['fleet']=W::fleet($vars['items']);$vars['compare']=[$items[1]];renderFixture('monitoring',$vars,$out.'/fleet-revoked.html');
 $item=$items[0];$item+=['created_at'=>'Fixture','inventory'=>['version'=>'Fixture 1','logical_cpus'=>4,'containers_running'=>3],'kernel'=>'Synthetic','cpu_model'=>'Fixture CPU','memory'=>['total_bytes'=>8000,'available_bytes'=>4000],'swap'=>null,'filesystem'=>['total_bytes'=>10000,'available_bytes'=>9000],'root_filesystem'=>null];$item['metrics']+=['cpu'=>['cpu'=>30,'cpu0'=>20,'cpu1'=>40],'disk_io'=>['sda'=>['read_bytes_per_second'=>1000,'write_bytes_per_second'=>500]],'network'=>['eth0'=>['receive_bytes_per_second'=>1000,'transmit_bytes_per_second'=>500,'speed_bps'=>1000000]],'uptime_seconds'=>4000,'load'=>[0.2,0.3,0.4],'temperatures_c'=>[43],'score'=>['score'=>91,'coverage'=>1,'factors'=>['cpu'=>100]]];$history=[];$trend=null;$hours=6;$events=[(object)['observed_at'=>$observed,'kind'=>'health','state'=>'reachable']];$raw=[];$charts=['cpu'=>$fixture['chart'],'memory'=>$fixture['chart'],'filesystem'=>$fixture['chart'],'latency'=>$fixture['chart']];$liveChart=$fixture['minute'];$options=[];$series=null;$ports=(object)['free'=>9,'total'=>12];$servers=[(object)['id'=>10,'name'=>'Fixture game server','status'=>null,'memory'=>1024,'disk'=>1000]];$location='West';
