@@ -25,7 +25,7 @@
             <div class="box-header with-border">
                 <h3 class="box-title">Active Databases</h3>
             </div>
-            <div class="box-body table-responsible no-padding">
+            <div class="box-body table-responsive no-padding" role="region" tabindex="0" aria-label="Server database list">
                 <table class="table table-hover">
                     <tr>
                         <th>Database</th>
@@ -47,8 +47,8 @@
                                 <td>Unlimited</td>
                             @endif
                             <td class="text-center">
-                                <button data-action="reset-password" data-id="{{ $database->id }}" class="btn btn-xs btn-primary"><i class="fa fa-refresh"></i></button>
-                                <button data-action="remove" data-id="{{ $database->id }}" class="btn btn-xs btn-danger"><i class="fa fa-trash"></i></button>
+                                <button type="button" aria-label="Reset password for {{ $database->database }}" data-action="reset-password" data-id="{{ $database->id }}" class="btn btn-xs btn-primary"><i class="fa fa-refresh"></i></button>
+                                <button type="button" aria-label="Delete {{ $database->database }}" data-action="remove" data-id="{{ $database->id }}" class="btn btn-xs btn-danger"><i class="fa fa-trash"></i></button>
                             </td>
                         </tr>
                     @endforeach
