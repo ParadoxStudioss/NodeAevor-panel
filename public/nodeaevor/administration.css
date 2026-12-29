@@ -241,3 +241,32 @@ html[data-theme=dark] .na-admin.na-desk {
 .na-desk .na-node-card .na-capacity.na-high-reserve meter::-webkit-meter-optimum-value { background:var(--warning); }
 .na-desk .na-node-card .na-capacity.na-high-reserve meter::-moz-meter-bar { background:var(--warning); }
 .na-desk .na-node-card .na-high-reserve :is(strong,small) { color:var(--warning); }
+
+/* Legacy confirmations share the same surface and keyboard cues as the workspace. */
+.na-desk .sweet-overlay { background:rgba(6,10,14,.68); }
+.na-desk .sweet-alert {
+    box-sizing:border-box; width:min(450px,calc(100vw - 32px)); max-height:calc(100dvh - 40px);
+    overflow:auto; left:50%; right:auto; margin:0!important; transform:translate(-50%,-50%)!important;
+    padding:24px; background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    color:var(--text); font:14px/1.55 var(--na-sans); text-align:left; animation:none!important;
+}
+.na-desk .sweet-alert.showSweetAlert { animation:na-confirm-in 180ms ease-out!important; }
+@keyframes na-confirm-in { from { opacity:0; translate:0 6px; } to { opacity:1; translate:0; } }
+.na-desk .sweet-alert .sa-icon:not(.sa-custom) { display:none!important; }
+.na-desk .sweet-alert h2 { margin:0 0 10px; color:var(--text); font:600 20px/1.35 var(--na-sans); text-align:left; }
+.na-desk .sweet-alert h2:empty { display:none; }
+.na-desk .sweet-alert p { margin:0; color:var(--muted); font:inherit; text-align:left; overflow-wrap:anywhere; }
+.na-desk .sweet-alert h2:empty + p { color:var(--text); }
+.na-desk .sweet-alert .sa-button-container { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; margin-top:22px; }
+.na-desk .sweet-alert button {
+    min-height:42px; border-radius:6px; border:1px solid var(--border); padding:8px 16px; margin:0;
+    color:var(--text); background:var(--elevated)!important; box-shadow:none!important;
+    font:550 14px/1.4 var(--na-sans); transition:filter var(--shift);
+}
+.na-desk .sweet-alert button.confirm:not(.loading) { color:var(--onAccent); background:var(--accent)!important; border-color:transparent; }
+.na-desk .sweet-alert:has(.sa-warning[style*="block"]) button.confirm:not(.loading) {
+    color:var(--critical); background:var(--surface)!important; border-color:currentColor;
+}
+.na-desk .sweet-alert button:hover { filter:brightness(1.12); }
+.na-desk .sweet-alert button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+@media(prefers-reduced-motion:reduce) { .na-desk .sweet-alert.showSweetAlert { animation:none!important; } }

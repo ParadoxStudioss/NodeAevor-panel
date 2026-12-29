@@ -1,6 +1,37 @@
 /* Progressive enhancement of the already-rendered, middleware-protected admin navigation. */
 (function () {
     'use strict';
+    // SweetAlert reuses a single dialog, including for warnings without a heading.
+    function setupConfirmations() {
+        const dialog = document.querySelector('.sweet-alert');
+        if (!dialog) return;
+        const title = dialog.querySelector('h2');
+        const message = dialog.querySelector('p');
+        if (!title || !message) return;
+        title.id = 'na-confirm-title';
+        message.id = 'na-confirm-message';
+        dialog.setAttribute('role', 'alertdialog');
+        dialog.setAttribute('aria-modal', 'true');
+        function describe() {
+            const titled = Boolean(title.textContent.trim());
+            dialog.setAttribute('aria-labelledby', titled ? title.id : message.id);
+            if (titled) dialog.setAttribute('aria-describedby', message.id);
+            else dialog.removeAttribute('aria-describedby');
+        }
+        describe();
+        new MutationObserver(describe).observe(title, { childList: true, characterData: true, subtree: true });
+    }
+    if (document.querySelector('.sweet-alert')) {
+        setupConfirmations();
+    } else {
+        const firstDialog = new MutationObserver(function () {
+            if (!document.querySelector('.sweet-alert')) return;
+            firstDialog.disconnect();
+            setupConfirmations();
+        });
+        firstDialog.observe(document.body, { childList: true });
+    }
+
     function setupRail() {
         const rail = document.getElementById('na-admin-navigation');
         const toggle = document.getElementById('na-rail-toggle');

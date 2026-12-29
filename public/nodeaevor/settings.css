@@ -1,0 +1,16 @@
+.na-desk .na-config .na-policy legend {
+    margin:0 0 8px; border:0; font:inherit; font-weight:550; color:var(--text);
+}
+.na-desk .na-config .na-policy label {
+    display:flex; align-items:center; gap:12px; min-height:42px; margin:0; padding:8px 12px;
+    cursor:pointer; font-weight:400; border:1px solid var(--border); color:var(--muted);
+    transition:background var(--shift),color var(--shift);
+}
+.na-desk .na-config .na-policy label:first-of-type { border-radius:6px 6px 0 0; }
+.na-desk .na-config .na-policy label:last-of-type { border-radius:0 0 6px 6px; }
+.na-desk .na-config .na-policy label+label { border-top:0; }
+.na-desk .na-config .na-policy label:has(:checked) { background:color-mix(in srgb,var(--accent) 8%,transparent); color:var(--text); }
+.na-desk .na-config .na-policy input[type=radio] { margin:0; }
+.na-desk .na-config .na-policy label:hover { background:var(--elevated); }
+.na-desk .na-config .box-body .form-group { padding-bottom:8px; }
+.na-desk .na-config .box-footer .pull-right { display:flex; gap:10px; flex-wrap:wrap; }
