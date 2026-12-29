@@ -62,6 +62,18 @@ foreach ($pdo->query('SHOW FULL TABLES')->fetchAll(PDO::FETCH_NUM) as [$table, $
     sort($rowHashes, SORT_STRING);
     $tables[$table] = ['ddl' => hash('sha256', $ddl), 'ddl_text' => $ddl, 'columns' => hash('sha256', serialize($columns)), 'count' => count($rowHashes), 'rows' => hash('sha256', implode('', $rowHashes))];
 }
+if (isset($tables['nodeaevor_admin_documents'])) {
+    $sections = $pdo->query("SELECT section FROM nodeaevor_admin_documents WHERE revision = 0 AND payload = '{}' ORDER BY section")->fetchAll(PDO::FETCH_COLUMN);
+    if ($sections !== ['brand', 'module_catalog', 'modules', 'settings', 'templates']) {
+        throw new RuntimeException('Unexpected initial admin configuration.');
+    }
+}
+if (isset($tables['nodeaevor_status_publication'])) {
+    $hidden = $pdo->query('SELECT COUNT(*) FROM nodeaevor_status_publication WHERE id = 1 AND revision = 0 AND published_revision = 0 AND draft IS NULL AND published IS NULL AND enabled = 0 AND subscriptions = 0')->fetchColumn();
+    if ((int) $hidden !== 1) {
+        throw new RuntimeException('Unexpected initial status publication.');
+    }
+}
 ksort($tables, SORT_STRING);
 $history = $pdo->query('SELECT id, migration, batch FROM migrations ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
 $ownership = isset($tables['nodeaevor_ownership']) ? $pdo->query('SELECT id, state, owner_id, claim_hash, claim_expires_at, claim_attempts, revision FROM nodeaevor_ownership')->fetchAll(PDO::FETCH_ASSOC) : null;

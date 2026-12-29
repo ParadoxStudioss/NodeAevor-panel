@@ -16,7 +16,7 @@
     },
     "composer.lock": {
       "upstream_sha256": "6fd284a6155fbfbb3324fa44075714b914c21f9e2b920a1c336ff51526e856a1",
-      "candidate_sha256": "0ace6c3aeb435920aa285cb69cc29ac121450a3267404eb2ff90d9b06db710e1"
+      "candidate_sha256": "d9181e3984a5e71012bed25b7d127926bff4243d1f999403a730274edf055442"
     },
     "package.json": {
       "upstream_sha256": "840d636e2ec77e4b6c020303b3cfd1b107248ad2ee68da2ab9beadb321e428c1",
