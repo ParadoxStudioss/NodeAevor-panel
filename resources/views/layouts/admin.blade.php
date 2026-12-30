@@ -28,6 +28,9 @@
         <link rel="stylesheet" href="/nodeaevor/admin.css?v=7">
         <link rel="stylesheet" href="/nodeaevor/admin-surface.css?v=5">
         <link rel="stylesheet" href="/nodeaevor/administration.css?v=4">
+        @hasSection('owner-desk')
+            <link rel="stylesheet" href="/nodeaevor/owner-desk.css?v=1">
+        @endif
         @if(strtoupper($nodeaevorBrand['accent']) === '#69A8FF' && strtoupper($nodeaevorBrand['canvas']) === '#0E131B')
             <style>html[data-theme="dark"] .na-admin { --accent:#7ddac9; --onAccent:#0c211e; --canvas:#101214; --info:var(--accent); }</style>
         @endif
@@ -154,7 +157,7 @@
                 <section class="content-header">
                     @yield('content-header')
                 </section>
-                <section class="content" id="na-main-content" tabindex="-1">
+                <section class="content @yield('owner-desk')" id="na-main-content" tabindex="-1">
                     @if(config('nodeaevor.stage13.enabled'))<div id="na-admin-notification-banners" role="region" aria-label="Announcements" aria-live="polite"></div>@endif
                     <div class="row">
                         <div class="col-xs-12">

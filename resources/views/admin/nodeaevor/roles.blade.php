@@ -3,7 +3,9 @@
 @section('content-header')
     <h1>Roles and permissions</h1>
 @endsection
+@section('owner-desk', 'na-owner')
 @section('content')
+@include('partials.nodeaevor.desk-index', ['sections' => ['legacy' => 'Legacy access', 'preview' => 'Check access', 'new' => 'Create role', 'events' => 'History']])
 <script type="application/json" id="na-permission-catalog">@json($catalog, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)</script>
 <div class="box box-primary"><div class="box-body">
     <p>Custom roles are stored and evaluated independently. Existing administrators and customer subusers retain their current permissions. Only the dedicated staff inspection endpoints can use these roles, when explicitly enabled.</p>
@@ -18,19 +20,21 @@
         </tbody></table></div>
     </details>
 </div></div>
-<div class="box box-primary"><div class="box-header"><h2 class="box-title">Legacy administrator migration review</h2></div><div class="box-body">
+<div class="box box-primary"><div class="box-header"><h2 class="box-title" id="desk-legacy" tabindex="-1">Legacy administrator migration review</h2></div><div class="box-body">
 <p>Accounts below still have the upstream administrator bypass. Do not remove it until their intended scoped roles and required actions have been reviewed. The designated owner must retain protected access. This inventory does not make changes and is limited to 200 administrators.</p>
 <div class="table-responsive"><table class="table"><thead><tr><th>Account</th><th>MFA</th><th>Migration state</th></tr></thead><tbody>
 @foreach($legacyAdmins as $admin)<tr><td>{{ $admin->username }} (#{{ $admin->id }})</td><td>{{ $admin->use_totp?'Enabled':'Required before role assignment' }}</td><td>{{ (int)$admin->id === (int)Auth::id()?'Designated owner — retain':'Legacy bypass — review required' }}</td></tr>@endforeach
 </tbody></table></div></div></div>
-<div class="box box-primary"><div class="box-header"><h2 class="box-title">Effective permission preview</h2></div><div class="box-body">
+<div class="box box-primary"><div class="box-header"><h2 class="box-title" id="desk-preview" tabindex="-1">Effective permission preview</h2></div><div class="box-body">
     <p>Evaluate a current account and real server against the custom role policy. This is a read-only simulation, not an access grant, and legacy administrator permissions still apply independently.</p>
     <form method="post" action="{{ route('admin.nodeaevor.roles.preview') }}">@csrf
-        <label for="preview-user">Account ID</label><input id="preview-user" name="user_id" class="form-control" type="number" min="1" required value="{{ $preview['user_id'] ?? '' }}">
-        <label for="preview-server">Server ID</label><input id="preview-server" name="server_id" class="form-control" type="number" min="1" required value="{{ $preview['server_id'] ?? '' }}">
-        <label for="preview-action">Server action</label><select id="preview-action" name="action" class="form-control">
+        <div class="na-desk-query">
+        <div><label for="preview-user">Account ID</label><input id="preview-user" name="user_id" class="form-control" type="number" min="1" required value="{{ $preview['user_id'] ?? '' }}">
+        </div><div><label for="preview-server">Server ID</label><input id="preview-server" name="server_id" class="form-control" type="number" min="1" required value="{{ $preview['server_id'] ?? '' }}">
+        </div><div><label for="preview-action">Server action</label><select id="preview-action" name="action" class="form-control">
             @foreach($catalog as $action => $spec) @if($spec['required'] === ['server_id']) <option value="{{ $action }}" @if(($preview['action'] ?? '') === $action) selected @endif>{{ $action }}</option> @endif @endforeach
-        </select><button class="btn btn-primary" type="submit">Evaluate</button>
+        </select></div><button class="btn btn-primary" type="submit">Evaluate</button>
+        </div>
     </form>
     @isset($preview)<p role="status">Custom policy: <strong>{{ $preview['decision']['allowed'] ? 'Allowed' : 'Denied' }}</strong> · {{ $preview['decision']['reason'] }}. Legacy administrator: {{ $preview['legacy_admin'] ? 'Yes' : 'No' }}. This does not predict every legacy route.</p>@endisset
 </div></div>
@@ -54,7 +58,7 @@
     </form>
 </div></div>
 @endif
-<div class="box box-primary"><div class="box-header"><h2 class="box-title">Create custom role</h2></div><div class="box-body">
+<div class="box box-primary"><div class="box-header"><h2 class="box-title" id="desk-new" tabindex="-1">Create custom role</h2></div><div class="box-body">
     <form method="post" action="{{ route('admin.nodeaevor.roles.change') }}">@csrf
         <input type="hidden" name="operation" value="create">
         <label for="new-name">Name</label><input id="new-name" class="form-control" name="name" required maxlength="80">
@@ -103,7 +107,7 @@
 </div></div>
 @empty <p>No custom roles yet.</p> @endforelse
 {{ $roles->links() }}
-<div class="box box-primary"><div class="box-header"><h2 class="box-title">Recent role history</h2></div><div class="box-body table-responsive">
+<div class="box box-primary"><div class="box-header"><h2 class="box-title" id="desk-events" tabindex="-1">Recent role history</h2></div><div class="box-body table-responsive">
     <p><a href="{{ route('admin.nodeaevor.roles.audit') }}">Export first 500 events as JSON</a>. Use the returned next_after cursor for subsequent pages.</p>
     <table class="table"><thead><tr><th>Time (UTC)</th><th>Actor ID</th><th>Role ID</th><th>Action</th><th>Correlation</th></tr></thead><tbody>
     @foreach($events as $event)<tr><td>{{ gmdate('Y-m-d H:i:s', $event->occurred_at) }}</td><td>{{ $event->actor_id }}</td><td>{{ $event->role_id }}</td><td>{{ $event->action }}</td><td>{{ $event->correlation_id }}</td></tr>@endforeach
