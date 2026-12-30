@@ -9,7 +9,7 @@ use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Models\Server;
 use Pterodactyl\Repositories\Wings\{DaemonPowerRepository,DaemonServerRepository};
 use Pterodactyl\Services\NodeAevor\Permissions\StaffCredentialStore;
-use Pterodactyl\Services\NodeAevor\Stage18\{McpProtocol,McpApprovals};
+use Pterodactyl\Services\NodeAevor\Stage18\{McpProtocol,McpApprovals,ResourceSnapshot};
 
 final class McpController extends Controller
 {
@@ -63,10 +63,8 @@ final class McpController extends Controller
         abort_unless($model->uuid===$target->uuid&&(int)$model->node_id===(int)$target->node_id&&(int)$model->owner_id===(int)$target->owner_id,409);
         $node=DB::table('nodes')->where('id',$model->node_id)->lockForUpdate()->first(['id','location_id','scheme']);
         abort_unless($node&&(int)$node->location_id===(int)$target->location_id&&$node->scheme==='https',409);
-        $raw=$daemon->setServer($model)->mcpResources();$u=$raw['utilization']??[];
-        $numeric=static fn($v)=>is_numeric($v)&&is_finite((float)$v)&&(float)$v>=0?0+$v:null;
-        return ['server_id'=>(int)$model->id,'observed_at'=>time(),'state'=>in_array($raw['state']??null,['running','starting','stopping','offline','stopped'],true)?$raw['state']:null,
-            'cpu_percent'=>$numeric($u['cpu_absolute']??null),'memory_bytes'=>$numeric($u['memory_bytes']??null),'disk_bytes'=>$numeric($u['disk_bytes']??null),
-            'network_rx_bytes'=>$numeric($u['network']['rx_bytes']??null),'network_tx_bytes'=>$numeric($u['network']['tx_bytes']??null),'uptime_ms'=>$numeric($u['uptime']??null)];
+        $raw = $daemon->setServer($model)->mcpResources();
+
+        return ResourceSnapshot::project((int) $model->id, $raw, time());
     }
 }

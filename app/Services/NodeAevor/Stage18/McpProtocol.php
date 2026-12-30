@@ -33,7 +33,7 @@ final class McpProtocol
         $tools=[
             ['name'=>'server_inspect','description'=>'Read metadata for the one server bound to this credential. No secrets or credentials.', 'inputSchema'=>$empty,'annotations'=>['readOnlyHint'=>true]],
         ];
-        if($caps['metrics']??false)$tools[]=['name'=>'server_resources','description'=>'Read observed daemon state and resource metrics. Missing readings are null.', 'inputSchema'=>$empty,'annotations'=>['readOnlyHint'=>true]];
+        if($caps['metrics']??false)$tools[]=['name'=>'server_resources','description'=>'Read daemon state and resource metrics. observed_at is request time. sample_status describes process readings at Wings. Legacy freshness is unknown. Disk is cached separately.', 'inputSchema'=>$empty,'annotations'=>['readOnlyHint'=>true]];
         if($caps['power']??false){
             $tools[]=['name'=>'request_power_approval','description'=>'Record a pending start, stop, or restart request for designated Owner approval in the Panel. Does not power the server.', 'inputSchema'=>$request,'annotations'=>['readOnlyHint'=>false,'destructiveHint'=>false,'idempotentHint'=>true]];
             $tools[]=['name'=>'power_status','description'=>'Read approval or dispatch receipt state for this credential.', 'inputSchema'=>$op,'annotations'=>['readOnlyHint'=>true]];
