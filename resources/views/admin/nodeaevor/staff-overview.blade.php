@@ -2,7 +2,46 @@
 @section('title', 'Staff overview')
 @section('workspace')
 <main class="na-work-page" id="workspace">
-<header class="na-page-banner"><h1>Staff overview</h1>@if(config('nodeaevor.stage11.enabled'))<p><a href="{{ route('nodeaevor.staff.monitoring') }}">Live node monitoring</a></p>@endif<p>View the servers covered by your current permissions.</p><p><a href="/">Customer workspace</a>@if(config('nodeaevor.stage10.topology')) · <a href="{{ route('nodeaevor.staff.infrastructure') }}">Infrastructure topology</a>@endif</p></header>
-<form method="GET" class="na-staff-filters"><div><label for="search">Search permitted servers</label><input class="form-control" id="search" name="search" maxlength="100" value="{{ $search }}"></div><div><label for="state">Lifecycle state</label><select class="form-control" id="state" name="state"><option value="">All permitted states</option>@foreach($states as $option)<option value="{{ $option }}" @if($state===$option) selected @endif>{{ str_replace('_',' ',$option) }}</option>@endforeach</select></div><button class="btn btn-primary">Filter</button></form>
-<h2>{{ $servers->total() }} matching servers</h2><table class="table table-striped"><thead><tr><th>ID</th><th>Name</th><th>Lifecycle state</th></tr></thead><tbody>@forelse($servers as $server)<tr><td>{{ $server->id }}</td><td>{{ $server->name }}</td><td>{{ $server->status ?? 'Installed / state unknown' }}</td></tr>@empty<tr><td colspan="3">No permitted matching servers.</td></tr>@endforelse</tbody></table>{{ $servers->links() }}</main>
+    <header class="na-page-banner">
+        <h1>Server directory</h1>
+        <p>Only servers in your scope appear here. Installation state doesn’t indicate whether a server is running.</p>
+    </header>
+    <form method="GET" class="na-staff-filters" role="search">
+        <div>
+            <label for="search">Server name</label>
+            <input class="form-control" type="search" id="search" name="search" maxlength="100" value="{{ $search }}">
+        </div>
+        <div>
+            <label for="state">Lifecycle state</label>
+            <select class="form-control" id="state" name="state">
+                <option value="">All states</option>
+                @foreach($states as $option)
+                    <option value="{{ $option }}" @selected($state === $option)>{{ ucfirst(str_replace('_', ' ', $option)) }}</option>
+                @endforeach
+            </select>
+        </div>
+        <button class="btn btn-primary">Filter</button>
+        @if($search !== '' || $state !== '')
+            <a class="btn btn-default" href="{{ route('nodeaevor.staff.overview') }}">Clear filters</a>
+        @endif
+    </form>
+    <h2 id="directory-count">{{ $servers->total() }} {{ Str::plural('server', $servers->total()) }}</h2>
+    @if($servers->isEmpty())
+        <p class="na-staff-note">{{ $search !== '' || $state !== '' ? 'No matches. Try another name or clear the filters.' : 'No servers are visible in your current scope.' }}</p>
+    @else
+        <table class="table na-directory" aria-labelledby="directory-count">
+            <thead><tr><th scope="col">Server</th><th scope="col">ID</th><th scope="col">Lifecycle</th></tr></thead>
+            <tbody>
+                @foreach($servers as $server)
+                    <tr>
+                        <th scope="row">{{ $server->name }}</th>
+                        <td>#{{ $server->id }}</td>
+                        <td><span class="na-state">{{ ucfirst(str_replace('_', ' ', $server->status ?? 'installed')) }}</span></td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+    {{ $servers->links() }}
+</main>
 @endsection

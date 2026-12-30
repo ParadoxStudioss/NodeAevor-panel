@@ -8,7 +8,7 @@
         <link rel="stylesheet" href="/nodeaevor/admin-libs/bootstrap/bootstrap.min.css">
         @stack('styles')
         @include('partials.nodeaevor.head')
-        <link rel="stylesheet" href="/nodeaevor/staff.css?v=1">
+        <link rel="stylesheet" href="/nodeaevor/staff.css?v=2">
         @if(strtoupper($nodeaevorBrand['accent']) === '#69A8FF' && strtoupper($nodeaevorBrand['canvas']) === '#0E131B')
             <style>html[data-theme="dark"] .na-standalone { --accent:#7ddac9; --onAccent:#0c211e; --canvas:#101214; --info:var(--accent); }</style>
         @endif
@@ -26,6 +26,14 @@
                 <button class="na-button" type="button" data-na-motion>Motion</button>
             </div>
         </header>
-        @yield('workspace')
+        @if(request()->routeIs('nodeaevor.staff.*'))
+            <div class="na-staff-shell">
+                @include('partials.nodeaevor.staff-nav')
+                @yield('workspace')
+            </div>
+            <script src="/nodeaevor/staff.js?v=1" defer></script>
+        @else
+            @yield('workspace')
+        @endif
     </body>
 </html>
