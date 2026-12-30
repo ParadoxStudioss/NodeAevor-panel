@@ -52,8 +52,10 @@ class Kernel extends ConsoleKernel
             $schedule->call(fn()=>app(\Pterodactyl\Services\NodeAevor\Stage10\FleetExecution::class)->poll())->everyMinute()->name('nodeaevor:fleet-execution')->withoutOverlapping();
         }
 
+        // These minute jobs dispatch probes or reconcile locked incident rows.
+        // Bound abandoned scheduler locks below the three-minute minimum stale window.
         if (\Pterodactyl\Services\NodeAevor\Stage11\Monitor::enabled()) {
-            $schedule->call(fn()=>app(\Pterodactyl\Services\NodeAevor\Stage11\Monitor::class)->schedule())->everyMinute()->name("nodeaevor:host-monitoring")->withoutOverlapping();
+            $schedule->call(fn()=>app(\Pterodactyl\Services\NodeAevor\Stage11\Monitor::class)->schedule())->everyMinute()->name("nodeaevor:host-monitoring")->withoutOverlapping(2);
         }
 
         if (\Pterodactyl\Services\NodeAevor\Stage13\Communications::enabled()) {
@@ -62,7 +64,7 @@ class Kernel extends ConsoleKernel
         }
 
         if (\Pterodactyl\Services\NodeAevor\Stage14\Incidents::enabled()) {
-            $schedule->call(fn()=>app(\Pterodactyl\Services\NodeAevor\Stage14\Incidents::class)->tick())->everyMinute()->name('nodeaevor:incidents')->withoutOverlapping();
+            $schedule->call(fn()=>app(\Pterodactyl\Services\NodeAevor\Stage14\Incidents::class)->tick())->everyMinute()->name('nodeaevor:incidents')->withoutOverlapping(2);
         }
 
         if (\Pterodactyl\Services\NodeAevor\Stage16\VersionPlans::enabled()) {
