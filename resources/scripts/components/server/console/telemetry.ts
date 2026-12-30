@@ -28,13 +28,15 @@ export function sampleStream(start: number) {
             } catch {
                 return;
             }
+            const age = stats?.sample_age_ms === undefined ? 0 : sample(stats.sample_age_ms);
+            if (age === null || age >= staleAfter) return;
             const uptime = sample(stats?.uptime);
             if (uptime === null || uptime <= last) return;
             const cpu = sample(stats.cpu_absolute);
             const memory = sample(stats.memory_bytes);
             if (cpu === null && memory === null) return;
             const silent = now - observedAt >= staleAfter;
-            observedAt = now;
+            observedAt = now - age;
             const gap = now - advancedAt >= staleAfter || uptime - last >= staleAfter;
             // Establish a watermark first, including after a gap. A single newer cached reply cannot prove recovery.
             if (last < 0 || silent) {
@@ -42,7 +44,7 @@ export function sampleStream(start: number) {
                 return;
             }
             last = uptime;
-            advancedAt = now;
+            advancedAt = now - age;
             const baseline = initial || gap;
             initial = false;
             return {

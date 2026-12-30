@@ -11,6 +11,7 @@ export interface ServerStats {
     networkRxInBytes: number;
     networkTxInBytes: number;
     uptime: number;
+    sampleAgeAtFetch?: number | null;
 }
 
 export default (server: string): Promise<ServerStats> => {
@@ -26,6 +27,7 @@ export default (server: string): Promise<ServerStats> => {
                     networkRxInBytes: attributes.resources.network_rx_bytes,
                     networkTxInBytes: attributes.resources.network_tx_bytes,
                     uptime: attributes.resources.uptime,
+                    sampleAgeAtFetch: attributes.resources.sample_age_ms_at_fetch,
                 })
             )
             .catch(reject);

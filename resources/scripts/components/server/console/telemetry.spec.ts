@@ -30,3 +30,17 @@ it('does not promote an initial cached reply on reconnect', () => {
     expect(stream.accept(frame(300), 6000)).toBeUndefined();
     expect(stream.expired(6000)).toBe(true);
 });
+
+it('does not give delayed or already stale daemon replies a new five-second lease', () => {
+    const stream = sampleStream(0);
+    const aged = (uptime: number, age: number | null) =>
+        JSON.stringify({ uptime, memory_bytes: 10, sample_age_ms: age });
+    stream.accept(aged(100, 0), 0);
+    expect(stream.accept(aged(200, 4000), 100)).toBeDefined();
+    expect(stream.accept(aged(300, 5000), 500)).toBeUndefined();
+    expect(stream.accept(aged(400, null), 600)).toBeUndefined();
+    expect(stream.expired(1099)).toBe(false);
+    expect(stream.expired(1100)).toBe(true);
+    expect(stream.accept(aged(500, 0), 1101)).toBeUndefined();
+    expect(stream.accept(aged(600, 0), 1200)?.baseline).toBe(true);
+});

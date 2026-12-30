@@ -22,3 +22,11 @@ it('requires progress after a failure or rollback and resets for an explicit pow
     expect(stream.accept({ status: 'offline', uptime: 0 }, 5000)).toBe(true);
     expect(stream.accept(running(0), 6000)).toBe(true);
 });
+
+it('rejects an already frozen first snapshot without waiting for another fleet poll', () => {
+    const stream = fleetReadings();
+    for (const sampleAgeAtFetch of [null, NaN, -1, 5000, 9000]) {
+        expect(stream.accept({ ...running(15000), sampleAgeAtFetch }, 0)).toBe(false);
+    }
+    expect(stream.accept({ ...running(16000), sampleAgeAtFetch: 0 }, 1000)).toBe(true);
+});
