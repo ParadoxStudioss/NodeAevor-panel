@@ -29,7 +29,7 @@
         <link rel="stylesheet" href="/nodeaevor/admin-surface.css?v=5">
         <link rel="stylesheet" href="/nodeaevor/administration.css?v=4">
         @hasSection('owner-desk')
-            <link rel="stylesheet" href="/nodeaevor/owner-desk.css?v=1">
+            <link rel="stylesheet" href="/nodeaevor/owner-desk.css?v=2">
         @endif
         @if(strtoupper($nodeaevorBrand['accent']) === '#69A8FF' && strtoupper($nodeaevorBrand['canvas']) === '#0E131B')
             <style>html[data-theme="dark"] .na-admin { --accent:#7ddac9; --onAccent:#0c211e; --canvas:#101214; --info:var(--accent); }</style>

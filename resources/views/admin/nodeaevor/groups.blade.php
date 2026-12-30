@@ -1,4 +1,53 @@
 @extends('layouts.admin')
-@section('title')Infrastructure groups@endsection
-@section('content-header')<h1>Server groups</h1>@endsection
-@section('content')<p><a href="{{ route('admin.nodeaevor.infrastructure') }}">Infrastructure</a></p><p>Administrative organization only. Membership does not change server ownership, permissions, backup references, node placement or allocations.</p><div class="box"><div class="box-body">@foreach($groups as $g)<h3>#{{ $g->id }} {{ $g->name }}</h3><ul>@foreach($members->get($g->id,[]) as $s)<li>{{ $s->name }} (#{{ $s->id }}, node #{{ $s->node_id }})</li>@endforeach</ul>@endforeach{{ $groups->links() }}</div></div><form method="POST" action="{{ route('admin.nodeaevor.groups.change') }}">@csrf<label for="group-action">Action</label><select id="group-action" name="action" class="form-control"><option value="create">Create group</option><option value="replace">Replace group name and membership</option><option value="delete">Delete group only</option></select><label for="group-id">Group ID (replace/delete)</label><input id="group-id" name="group" type="number" min="1" class="form-control"><label for="group-name">Name (create/replace)</label><input id="group-name" name="name" maxlength="80" class="form-control"><label for="group-members">Complete comma-separated member IDs</label><input id="group-members" name="servers" maxlength="2048" class="form-control"><label><input type="checkbox" name="reviewed" value="1" required> I reviewed this membership change.</label><label for="group-password">Current password</label><input id="group-password" name="current_password" type="password" class="form-control" required><button class="btn btn-primary">Apply</button></form>@endsection
+@section('title', 'Server groups')
+@section('owner-desk', 'na-owner')
+@section('content-header')
+    <h1>Server groups <small>{{ $groups->total() }} total</small></h1>
+@endsection
+@section('content')
+    <p>Organize the fleet without changing access, ownership, backups, allocations or node placement.</p>
+    <div class="na-provision-grid">
+        <section class="box">
+            <div class="box-header"><h2 class="box-title">New group</h2></div>
+            <div class="box-body">
+                @include('partials.nodeaevor.group-form', ['action' => 'create', 'group' => null, 'membership' => ''])
+            </div>
+        </section>
+        <section aria-label="Current groups">
+            @forelse($groups as $group)
+                @php($servers = $members->get($group->id, collect()))
+                <article class="box">
+                    <div class="box-header">
+                        <h2 class="box-title">{{ $group->name }} <small>#{{ $group->id }}</small></h2>
+                    </div>
+                    <div class="box-body">
+                        @if($servers->isNotEmpty())
+                            <table class="table" aria-label="Servers in {{ $group->name }}">
+                                <thead><tr><th scope="col">Server</th><th scope="col">ID</th><th scope="col">Node</th></tr></thead>
+                                <tbody>
+                                    @foreach($servers as $server)
+                                        <tr><th scope="row">{{ $server->name }}</th><td>#{{ $server->id }}</td><td>#{{ $server->node_id }}</td></tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        @else
+                            <p>No member servers.</p>
+                        @endif
+                        <details>
+                            <summary>Edit name and membership</summary>
+                            @include('partials.nodeaevor.group-form', ['action' => 'replace', 'membership' => $servers->pluck('id')->implode(', ')])
+                        </details>
+                        <details>
+                            <summary>Delete group</summary>
+                            @include('partials.nodeaevor.group-form', ['action' => 'delete'])
+                        </details>
+                    </div>
+                </article>
+            @empty
+                <p class="na-blank">No groups on this page. Start with a name and add member servers when ready.</p>
+            @endforelse
+            {{ $groups->links() }}
+            <a href="{{ route('admin.nodeaevor.infrastructure') }}">View infrastructure</a>
+        </section>
+    </div>
+@endsection

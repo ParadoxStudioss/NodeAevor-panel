@@ -6,9 +6,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Models\Allocation;
+use Pterodactyl\Models\Server;
 use Pterodactyl\Models\User;
 use Pterodactyl\Services\NodeAevor\SessionRegistry;
-use Pterodactyl\Services\NodeAevor\Stage09\{AdminDocumentStore,SelfServicePolicy,UserQuota,ReviewedTemplate,TemplateManifest,LifecycleHistory};
+use Pterodactyl\Services\NodeAevor\Stage09\{AdminDocumentStore,SelfServicePolicy,UserQuota,ReviewedTemplate,TemplateManifest,LifecycleHistory,QuotaPolicy};
 use Pterodactyl\Services\Servers\ServerCreationService;
 
 final class SelfServiceProvisionController extends Controller
@@ -29,9 +30,41 @@ final class SelfServiceProvisionController extends Controller
     }
     public function index(Request $request,SessionRegistry $sessions,AdminDocumentStore $store): \Illuminate\Http\Response
     {
-        $actor=$this->actor($request,$sessions);
-        $token=(string)Str::uuid();$request->session()->put('nodeaevor.provision_token',$token);
-        return response()->view('nodeaevor.self-service',['offers'=>$this->offers($actor,$store),'token'=>$token,'history'=>DB::table('nodeaevor_provision_requests')->where('user_id',$actor->id)->orderByDesc('created_at')->limit(20)->get()])->header('Cache-Control','no-store');
+        $actor = $this->actor($request, $sessions);
+        $token = (string) Str::uuid();
+        $request->session()->put('nodeaevor.provision_token', $token);
+        $offers = $this->offers($actor, $store);
+        $requests = DB::table('nodeaevor_provision_requests')->where('user_id', $actor->id);
+        $history = (clone $requests)->orderByDesc('created_at')->limit(20)->get();
+        $owned = Server::query()->where('owner_id', $actor->id);
+        $servers = (clone $owned)->whereIn('id', $history->pluck('server_id')->filter())
+            ->get(['id', 'owner_id', 'external_id', 'status'])->keyBy('id');
+        foreach ($history as $row) {
+            $row->panel_state = SelfServicePolicy::panelState($row, $servers->get($row->server_id));
+        }
+
+        // Read-only availability hints. The POST must independently verify scope, capacity and reservation.
+        if ($offers) {
+            $pending = $requests->whereIn('state', ['reserved', 'uncertain'])->exists();
+            $limits = UserQuota::limits($actor->id);
+            $usage = $owned->get(['memory', 'disk', 'cpu'])->map(fn ($server) => [
+                'memory' => (int) $server->memory, 'disk' => (int) $server->disk, 'cpu' => (int) $server->cpu,
+            ]);
+            $pool = collect($offers)->pluck('allocation_ids')->flatten()->unique();
+            $free = Allocation::query()->whereIntegerInRaw('id', $pool)->whereNull('server_id')->pluck('node_id', 'id');
+            foreach ($offers as $id => $offer) {
+                $available = collect($offer['allocation_ids'])->contains(fn ($port) => (int) $free->get($port) === $offer['node_id']);
+                try {
+                    QuotaPolicy::check($limits, $usage, $offer['template']);
+                    $reason = $available ? null : 'No port is currently available for this configuration.';
+                } catch (\InvalidArgumentException) {
+                    $reason = 'This configuration exceeds your remaining account quota.';
+                }
+                $offers[$id]['unavailable'] = $pending ? 'A previous request needs host review before you can submit another.' : $reason;
+            }
+        }
+
+        return response()->view('nodeaevor.self-service', compact('offers', 'history', 'token'))->header('Cache-Control', 'no-store');
     }
     public function store(Request $request,SessionRegistry $sessions,AdminDocumentStore $store,ServerCreationService $creation): \Illuminate\Http\RedirectResponse
     {

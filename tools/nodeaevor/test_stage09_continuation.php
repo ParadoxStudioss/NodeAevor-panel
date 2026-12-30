@@ -38,4 +38,17 @@ if(function_exists('sodium_crypto_sign_keypair')){
     $bad=$doc;$bad['modules'][0]['requires']=['x','x'];reject(fn()=>$inspect($bad),'reject invalid duplicate list');
     $bytes=$signed($doc);$sig=base64_encode(sodium_crypto_sign_detached($bytes,$secret));reject(fn()=>C::inspect($bytes.' ',$sig,$pub),'tampered bytes');reject(fn()=>C::inspect($bytes,$sig,base64_encode(random_bytes(32))),'untrusted key');reject(fn()=>C::inspect($bytes,'bad',$pub),'bad signature');
 }else{throw new RuntimeException('Sodium missing; cannot qualify catalog signature tests.');}
+$receipt = (object) ['id' => 'request-1', 'user_id' => 8, 'server_id' => 14, 'state' => 'acknowledged'];
+$server = (object) ['id' => 14, 'owner_id' => 8, 'external_id' => 'na-provision-request-1', 'status' => 'install_failed'];
+check(S::panelState($receipt, $server) === 'install_failed', 'acknowledgement is independent of installer failure');
+check(S::panelState($receipt, null) === 'unknown', 'missing server has no current state');
+foreach (['owner_id' => 9, 'id' => 3, 'external_id' => null, 'status' => 'unrecognized'] as $key => $value) {
+    $different = clone $server;
+    $different->$key = $value;
+    check(S::panelState($receipt, $different) === 'unknown', 'no projected status for mismatched '.$key);
+}
+$server->status = null;
+check(S::panelState($receipt, $server) === 'installed', 'installed record without power inference');
+$receipt->state = 'uncertain';
+check(S::panelState($receipt, $server) === 'unknown', 'unresolved request does not project a server');
 echo "Stage 09 continuation: $n checks passed.\n";

@@ -54,3 +54,30 @@ body.na-status { font:15px/1.55 "Segoe UI",system-ui,sans-serif; font-variant-nu
 .na-requests .na-offers .na-approve { display:flex; gap:10px; align-items:center; margin-bottom:16px; }
 .na-requests .na-approve input { flex-shrink:0; margin:0; accent-color:var(--accent); width:18px; height:18px; }
 .na-requests .na-history { overflow:auto; }
+.na-requests .na-offer-id { font:13px 'Cascadia Mono',monospace; margin:0 0 8px; }
+.na-requests .na-offers article:only-child { max-width:780px; }
+.na-requests .na-offers article:focus-within { border-color:var(--accent); }
+.na-requests .na-offers dl { border-block:1px solid var(--border); padding:14px 0; gap:14px 32px; }
+.na-requests .na-offers dd { margin-top:4px; font-size:16px; }
+.na-requests .na-offers form .btn { width:100%; white-space:normal; min-height:44px; }
+.na-requests .na-history table :is(td,th) { white-space:normal; overflow-wrap:anywhere; }
+@media(min-width:760px) {
+    .na-requests .na-offers article:only-child { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 32px; align-content:start; grid-template-rows:auto auto 1fr; }
+    .na-requests .na-offers article:only-child :is(form,.na-quota-note) { grid-column:2; grid-row:1/4; }
+    .na-requests .na-offers article:only-child label:first-of-type { margin-top:0; }
+    .na-requests .na-offers article:only-child dl { display:block; border-bottom:0; }
+    .na-requests .na-offers article:only-child dl > div { display:flex; justify-content:space-between; align-items:center; padding:8px 0; gap:12px; }
+}
+.na-requests .na-offers .na-quota-note { align-self:start; padding:14px; background:var(--canvas); border-radius:6px; color:var(--text); }
+.na-requests .na-history .na-install-warning { color:var(--warning); }
+.na-requests .alert.alert-info { color:var(--text); background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--accent); }
+.na-requests .na-history table { min-width:570px; }
+.na-requests .na-history td > span { display:none; }
+@media(max-width:670px) {
+    .na-requests .na-history table { min-width:0; }
+    .na-requests .na-history :is(table,tbody,tr,td) { display:block; width:100%; }
+    .na-requests .na-history thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    .na-requests .na-history tbody tr { margin-bottom:14px; padding:10px 16px; background:var(--surface); border:1px solid var(--border); border-radius:8px; }
+    .na-standalone .na-requests .na-history .table tbody td { padding:8px 0; border:0; text-align:left; white-space:normal; }
+    .na-requests .na-history td > span { display:block; margin-bottom:2px; color:var(--muted); font-size:12px; }
+}

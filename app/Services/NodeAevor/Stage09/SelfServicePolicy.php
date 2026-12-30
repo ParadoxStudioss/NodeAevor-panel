@@ -19,4 +19,21 @@ final class SelfServicePolicy
         sort($ports,SORT_NUMERIC);
         return ['template'=>$template,'node_id'=>$node,'allocation_ids'=>$ports];
     }
+
+    /** A receipt is historical. Only attach a current state for the same provisioned server, still owned by this account. */
+    public static function panelState(object $receipt, ?object $server): string
+    {
+        if ($receipt->state !== 'acknowledged' || !$server
+            || (int) $receipt->server_id !== (int) $server->id
+            || (int) $receipt->user_id !== (int) $server->owner_id
+            || $server->external_id !== 'na-provision-'.$receipt->id) {
+            return 'unknown';
+        }
+
+        return match ($server->status) {
+            null => 'installed',
+            'installing', 'install_failed', 'reinstall_failed', 'restoring_backup', 'suspended' => $server->status,
+            default => 'unknown',
+        };
+    }
 }

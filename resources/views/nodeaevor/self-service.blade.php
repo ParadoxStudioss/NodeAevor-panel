@@ -1,14 +1,14 @@
 @extends('layouts.standalone')
 @section('title', 'Provision a server')
 @push('styles')
-    <link rel="stylesheet" href="/nodeaevor/availability.css?v=1">
+    <link rel="stylesheet" href="/nodeaevor/availability.css?v=2">
 @endpush
 @section('workspace')
 <main class="na-work-page na-requests" id="workspace">
     <a href="/">Return to workspace</a>
     <header>
         <h1>Provision a server</h1>
-        <p>Choose a configuration approved for your account. Allocation and installation settings are managed by your host.</p>
+        <p>Choose a configuration approved for your account. Your host assigns the port. Installation uses the reviewed defaults and leaves the server stopped.</p>
     </header>
     @if(session('status'))<p role="status" class="alert alert-info">{{ session('status') }}</p>@endif
     @if($errors->any())
@@ -17,10 +17,11 @@
         </div>
     @endif
     <section aria-labelledby="offers">
-        <h2 id="offers">Available configurations</h2>
+        <h2 id="offers">Account configurations</h2>
         <div class="na-offers">
             @forelse($offers as $id => $offer)
                 <article>
+                    <p class="na-offer-id">{{ $id }}</p>
                     <h3>{{ $offer['template']['name'] }}</h3>
                     <dl>
                         @foreach(['memory' => ['Memory', ' MiB'], 'disk' => ['Disk', ' MiB'], 'cpu' => ['CPU', '%']] as $key => $spec)
@@ -30,6 +31,9 @@
                             </div>
                         @endforeach
                     </dl>
+                    @if($offer['unavailable'])
+                        <p class="na-quota-note">{{ $offer['unavailable'] }}</p>
+                    @else
                     <form method="POST" action="{{ route('nodeaevor.self-service.store') }}">
                         @csrf
                         <input type="hidden" name="request_id" value="{{ $token }}">
@@ -42,6 +46,7 @@
                         <label class="na-approve"><input type="checkbox" name="reviewed" value="1" required> I approve this configuration for my account.</label>
                         <button class="btn btn-primary">Provision server</button>
                     </form>
+                    @endif
                 </article>
             @empty
                 <p>No configurations are available for this account. Contact your host to request access.</p>
@@ -51,12 +56,44 @@
     <section aria-labelledby="requests">
         <h2 id="requests">Recent requests</h2>
         @if(count($history))
+            <p>Server state reflects the latest Panel record. It doesn’t indicate whether the process is running.</p>
             <div class="na-history" tabindex="0" role="region" aria-labelledby="requests">
-                <table class="table">
-                    <thead><tr><th scope="col">Requested</th><th scope="col">Offer</th><th scope="col">State</th></tr></thead>
-                    <tbody>
+                <table class="table" role="table">
+                    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Requested</th><th scope="col" role="columnheader">Offer</th><th scope="col" role="columnheader">Request</th><th scope="col" role="columnheader">Server state</th></tr></thead>
+                    <tbody role="rowgroup">
                         @foreach($history as $row)
-                            <tr><td>{{ $row->created_at }}</td><td>{{ $row->offer }}</td><td>{{ $row->state }}</td></tr>
+                            <tr role="row">
+                                <td role="cell"><span aria-hidden="true">Requested</span>{{ $row->created_at }}</td>
+                                <td role="cell"><span aria-hidden="true">Offer</span>{{ $row->offer }}</td>
+                                <td role="cell"><span aria-hidden="true">Request</span>
+                                @switch($row->state)
+                                    @case('reserved')
+                                        Processing · do not resubmit
+                                        @break
+                                    @case('uncertain')
+                                        Needs host review · contact your host before retrying
+                                        @break
+                                    @case('acknowledged')
+                                        Request accepted
+                                        @break
+                                    @default
+                                        {{ $row->state }}
+                                @endswitch
+                            </td>
+                            <td role="cell"><span aria-hidden="true">Server state</span>
+                                @switch($row->panel_state)
+                                    @case('install_failed')
+                                    @case('reinstall_failed')
+                                        <strong class="na-install-warning">Installation failed</strong> · contact your host
+                                        @break
+                                    @case('installed') Installed @break
+                                    @case('installing') Installing @break
+                                    @case('restoring_backup') Restoring backup @break
+                                    @case('suspended') Suspended @break
+                                    @default Unavailable
+                                @endswitch
+                            </td>
+                            </tr>
                         @endforeach
                     </tbody>
                 </table>
