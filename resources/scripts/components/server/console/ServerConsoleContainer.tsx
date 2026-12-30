@@ -1,3 +1,4 @@
+import useTelemetry from './useTelemetry';
 import React, { memo } from 'react';
 import { ServerContext } from '@/state/server';
 import Can from '@/components/elements/Can';
@@ -25,6 +26,7 @@ const ServerConsoleContainer = () => {
     const status = ServerContext.useStoreState((state) => state.status.value);
     const connected = ServerContext.useStoreState((state) => !!state.socket.instance && state.socket.connected);
     const node = ServerContext.useStoreState((state) => state.server.data!.node);
+    const telemetry = useTelemetry();
     const runtime = consoleState({
         connected,
         status,
@@ -73,13 +75,18 @@ const ServerConsoleContainer = () => {
                 </section>
                 <aside className='na-console-instruments' aria-label='Resource readings'>
                     <h2>Resources</h2>
-                    <ServerDetailsBlock className='na-console-aside' />
+                    {telemetry.stale && (
+                        <span role='status' className='na-graph-notice'>
+                            Telemetry stale · waiting for a new sample
+                        </span>
+                    )}
+                    <ServerDetailsBlock {...telemetry} className='na-console-aside' />
                 </aside>
             </div>
             <section aria-label='Resource history' className='na-console-graphs'>
                 {runtime.acceptsCommands ? (
                     <Spinner.Suspense>
-                        <StatGraphs />
+                        <StatGraphs reading={telemetry.reading} />
                     </Spinner.Suspense>
                 ) : (
                     <p className='na-graph-notice'>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
     faClock,
     faCloudDownloadAlt,
@@ -10,16 +10,12 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { bytesToString, ip, mbToBytes } from '@/lib/formatters';
 import { ServerContext } from '@/state/server';
-import { SocketEvent, SocketRequest } from '@/components/server/events';
+import { Reading } from './telemetry';
 import UptimeDuration from '@/components/server/UptimeDuration';
 import StatBlock from '@/components/server/console/StatBlock';
-import useWebsocketEvent from '@/plugins/useWebsocketEvent';
+
 import classNames from 'classnames';
 import { capitalize } from '@/lib/strings';
-
-type Stats = Record<'memory' | 'cpu' | 'disk' | 'uptime' | 'rx' | 'tx', number | null>;
-
-const sample = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null);
 
 const getBackgroundColor = (value: number | null | undefined, max: number | null): string | undefined => {
     const delta = !max || value === null || value === undefined ? 0 : value / max;
@@ -41,12 +37,18 @@ const Limit = ({ limit, children }: { limit: string | null; children: React.Reac
     </>
 );
 
-const ServerDetailsBlock = ({ className }: { className?: string }) => {
-    const [stats, setStats] = useState<Stats>();
-
+const ServerDetailsBlock = ({
+    className,
+    reading: stats,
+    stale,
+}: {
+    className?: string;
+    reading?: Reading;
+    stale: boolean;
+}) => {
+    const missing = stale ? 'Sample stale' : 'Awaiting sample';
     const status = ServerContext.useStoreState((state) => state.status.value);
     const connected = ServerContext.useStoreState((state) => state.socket.connected);
-    const instance = ServerContext.useStoreState((state) => state.socket.instance);
     const limits = ServerContext.useStoreState((state) => state.server.data!.limits);
 
     const textLimits = useMemo(
@@ -64,34 +66,6 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
         return !match ? undefined : `${match.alias || ip(match.ip)}:${match.port}`;
     });
 
-    useEffect(() => {
-        if (!connected || !instance) {
-            setStats(undefined);
-            return;
-        }
-
-        instance.send(SocketRequest.SEND_STATS);
-    }, [instance, connected]);
-
-    useWebsocketEvent(SocketEvent.STATS, (data) => {
-        let stats: any = {};
-        try {
-            stats = JSON.parse(data);
-        } catch (e) {
-            return;
-        }
-
-        if (!stats || typeof stats !== 'object') return;
-        setStats({
-            memory: sample(stats.memory_bytes),
-            cpu: sample(stats.cpu_absolute),
-            disk: sample(stats.disk_bytes),
-            tx: sample(stats.network?.tx_bytes),
-            rx: sample(stats.network?.rx_bytes),
-            uptime: sample(stats.uptime),
-        });
-    });
-
     return (
         <div className={classNames('grid grid-cols-6 gap-2 md:gap-4', className)}>
             <StatBlock icon={faWifi} title={'Address'} copyOnClick={allocation}>
@@ -104,8 +78,10 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
             >
                 {!connected || status === null ? (
                     'Awaiting status'
-                ) : status === 'running' && stats && stats.uptime !== null && stats.uptime > 0 ? (
+                ) : status === 'running' && stats ? (
                     <UptimeDuration uptime={stats.uptime / 1000} />
+                ) : status === 'running' ? (
+                    missing
                 ) : (
                     capitalize(status)
                 )}
@@ -116,7 +92,7 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
                 ) : stats && stats.cpu !== null ? (
                     <Limit limit={textLimits.cpu}>{stats.cpu.toFixed(2)}%</Limit>
                 ) : (
-                    'Awaiting sample'
+                    missing
                 )}
             </StatBlock>
             <StatBlock
@@ -129,29 +105,21 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
                 ) : stats && stats.memory !== null ? (
                     <Limit limit={textLimits.memory}>{bytesToString(stats.memory)}</Limit>
                 ) : (
-                    'Awaiting sample'
+                    missing
                 )}
             </StatBlock>
             <StatBlock icon={faHdd} title={'Disk'} color={getBackgroundColor(stats?.disk, mbToBytes(limits.disk))}>
                 {stats && stats.disk !== null ? (
                     <Limit limit={textLimits.disk}>{bytesToString(stats.disk)}</Limit>
                 ) : (
-                    'Awaiting sample'
+                    missing
                 )}
             </StatBlock>
             <StatBlock icon={faCloudDownloadAlt} title={'Received'}>
-                {status === 'offline'
-                    ? 'Offline'
-                    : stats && stats.rx !== null
-                    ? bytesToString(stats.rx)
-                    : 'Awaiting sample'}
+                {status === 'offline' ? 'Offline' : stats && stats.rx !== null ? bytesToString(stats.rx) : missing}
             </StatBlock>
             <StatBlock icon={faCloudUploadAlt} title={'Sent'}>
-                {status === 'offline'
-                    ? 'Offline'
-                    : stats && stats.tx !== null
-                    ? bytesToString(stats.tx)
-                    : 'Awaiting sample'}
+                {status === 'offline' ? 'Offline' : stats && stats.tx !== null ? bytesToString(stats.tx) : missing}
             </StatBlock>
         </div>
     );

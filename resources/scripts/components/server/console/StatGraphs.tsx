@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { ServerContext } from '@/state/server';
-import { SocketEvent } from '@/components/server/events';
-import useWebsocketEvent from '@/plugins/useWebsocketEvent';
+import { Reading } from './telemetry';
+
 import { Line } from 'react-chartjs-2';
 import { useChart, useChartTickLabel } from '@/components/server/console/chart';
 import { hexToRgba } from '@/lib/helpers';
@@ -12,8 +12,7 @@ import ChartBlock from '@/components/server/console/ChartBlock';
 import Tooltip from '@/components/elements/tooltip/Tooltip';
 import { sampleDelta } from '@/components/nodeaevor/samples';
 
-export default () => {
-    const status = ServerContext.useStoreState((state) => state.status.value);
+export default ({ reading }: { reading?: Reading }) => {
     const limits = ServerContext.useStoreState((state) => state.server.data!.limits);
     const previous = useRef<Record<'tx' | 'rx', number>>({ tx: -1, rx: -1 });
 
@@ -43,33 +42,20 @@ export default () => {
     });
 
     useEffect(() => {
-        if (status === 'offline') {
+        if (!reading || reading.baseline) {
             cpu.clear();
             memory.clear();
             network.clear();
             previous.current = { tx: -1, rx: -1 };
         }
-    }, [status]);
-
-    useWebsocketEvent(SocketEvent.STATS, (data: string) => {
-        let values: any = {};
-        try {
-            values = JSON.parse(data);
-        } catch (e) {
-            return;
-        }
-        if (!values || typeof values !== 'object') return;
-        const sample = (value: unknown) =>
-            typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
-        const mem = sample(values.memory_bytes);
-        cpu.push(sample(values.cpu_absolute));
-        memory.push(mem === null ? null : Math.floor(mem / 1024 / 1024));
-        const tx = sample(values.network?.tx_bytes);
-        const rx = sample(values.network?.rx_bytes);
+        if (!reading) return;
+        const { memory: mem, tx, rx } = reading;
+        cpu.push(reading.cpu);
+        memory.push(mem === null ? null : mem / 1024 / 1024);
         network.push([sampleDelta(tx, previous.current.tx), sampleDelta(rx, previous.current.rx)]);
 
         previous.current = { tx: tx ?? -1, rx: rx ?? -1 };
-    });
+    }, [reading]);
 
     return (
         <>
