@@ -6,7 +6,9 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Pterodactyl\Services\NodeAevor\Stage11\{Monitor,Probe};
 final class PollNode implements ShouldQueue,ShouldBeUnique {
  use Queueable;
- public int $tries=1;
+ // A worker can disappear after reserving the job. Retry once within the original sample window.
+ public int $tries=2;
+ public int $backoff=5;
  public int $timeout=25;
  public int $uniqueFor=180;
  public function __construct(public int $id,public int $queuedAt){$this->queue='nodeaevor-telemetry';}
