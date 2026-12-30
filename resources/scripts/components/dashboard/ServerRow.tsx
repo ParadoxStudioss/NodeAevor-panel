@@ -5,6 +5,7 @@ import axios from 'axios';
 import getServer, { Server } from '@/api/server/getServer';
 import getServerResourceUsage, { ServerStats } from '@/api/server/getServerResourceUsage';
 import http, { httpErrorToHuman } from '@/api/http';
+import { fleetDeadline, fleetPoll, fleetReadings } from './fleetReadings';
 import Metric from './ServerMetric';
 import { ip, mbToBytes } from '@/lib/formatters';
 import UptimeDuration from '@/components/server/UptimeDuration';
@@ -40,6 +41,12 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
         setStale(false);
         if (server.status || server.isNodeUnderMaintenance || server.isTransferring) return;
 
+        const readings = fleetReadings();
+        let deadline: ReturnType<typeof setTimeout>;
+        const invalidate = () => {
+            readings.invalidate();
+            setStale(true);
+        };
         let disposed = false;
         let pending = false;
         let nextRequestAt = 0;
@@ -55,11 +62,17 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
             try {
                 const next = await getServerResourceUsage(server.uuid);
                 if (!disposed) {
-                    setStats(next);
-                    setStale(false);
+                    const now = performance.now();
+                    const fresh = readings.accept(next, now);
+                    if (fresh) {
+                        setStats(next);
+                        clearTimeout(deadline);
+                        deadline = setTimeout(invalidate, fleetDeadline - readings.age(now));
+                    }
+                    setStale(!fresh);
                 }
             } catch (error) {
-                if (!disposed) setStale(true);
+                if (!disposed) invalidate();
                 const retry =
                     axios.isAxiosError(error) &&
                     error.response?.status === 429 &&
@@ -72,7 +85,7 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
             } finally {
                 pending = false;
                 if (!disposed && !document.hidden)
-                    timer = setTimeout(poll, Math.max(30000, nextRequestAt - Date.now()));
+                    timer = setTimeout(poll, Math.max(fleetPoll, nextRequestAt - Date.now()));
             }
         };
         refresh.current = poll;
@@ -80,6 +93,7 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
         document.addEventListener('visibilitychange', poll);
         return () => {
             disposed = true;
+            clearTimeout(deadline);
             clearTimeout(timer);
             document.removeEventListener('visibilitychange', poll);
         };
