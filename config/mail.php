@@ -1,5 +1,7 @@
 <?php
 
+use Pterodactyl\Support\SmtpSecurity;
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -33,7 +35,7 @@ return [
     */
 
     'mailers' => [
-        'smtp' => [
+        'smtp' => SmtpSecurity::configure([
             'transport' => 'smtp',
             'host' => env('MAIL_HOST', '127.0.0.1'),
             'port' => env('MAIL_PORT', 2525),
@@ -42,7 +44,7 @@ return [
             'password' => env('MAIL_PASSWORD'),
             'timeout' => null,
             'local_domain' => env('MAIL_EHLO_DOMAIN', env('SERVER_NAME')),
-        ],
+        ]),
 
         'ses' => [
             'transport' => 'ses',

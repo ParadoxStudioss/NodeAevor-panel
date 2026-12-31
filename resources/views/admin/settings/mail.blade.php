@@ -56,11 +56,11 @@
                                             $encryption = old('mail:mailers:smtp:encryption', config('mail.mailers.smtp.encryption'));
                                         @endphp
                                         <select id="cfg-mail-mailers-smtp-encryption" name="mail:mailers:smtp:encryption" class="form-control">
-                                            <option value="" @if($encryption === '') selected @endif>None</option>
-                                            <option value="tls" @if($encryption === 'tls') selected @endif>Transport Layer Security (TLS)</option>
-                                            <option value="ssl" @if($encryption === 'ssl') selected @endif>Secure Sockets Layer (SSL)</option>
+                                            <option value="" @if(empty($encryption)) selected @endif>Opportunistic TLS</option>
+                                            <option value="tls" @if($encryption === 'tls') selected @endif>Require TLS (STARTTLS)</option>
+                                            <option value="ssl" @if($encryption === 'ssl') selected @endif>Implicit TLS (SMTPS)</option>
                                         </select>
-                                        <p class="text-muted small">Select the type of encryption to use when sending mail.</p>
+                                        <p class="text-muted small">Port 465 always uses implicit TLS. Opportunistic TLS allows plaintext when the server does not offer STARTTLS.</p>
                                     </div>
                                 </div>
                                 <div class="form-group col-md-6">

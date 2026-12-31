@@ -2,6 +2,7 @@
 
 namespace Pterodactyl\Providers;
 
+use Pterodactyl\Support\SmtpSecurity;
 use Psr\Log\LoggerInterface as Log;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\ServiceProvider;
@@ -103,6 +104,11 @@ class SettingsServiceProvider extends ServiceProvider
             }
 
             $config->set(str_replace(':', '.', $key), $value);
+        }
+
+        // Database settings may override either the port or encryption.
+        if ($config->get('mail.default') === 'smtp') {
+            $config->set('mail.mailers.smtp', SmtpSecurity::configure($config->get('mail.mailers.smtp')));
         }
     }
 
