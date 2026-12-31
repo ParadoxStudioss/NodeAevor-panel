@@ -533,57 +533,34 @@ heading() {
   fi
 }
 
-choose() {
-  local title=$1 answer i item
-  shift
-  while :; do
-    heading "$title" 'Choose a number, then press Enter'
-    i=0
-    for item in "$@"; do
-      i=$((i + 1))
-      printf '  %s   %s\n' "$i" "$item"
-    done
-    printf '  q   Quit without changes\n'
-    ask '> ' answer
-    case $answer in
-      q|Q) exit 0;;
-      [1-4]) if ((answer <= $#)); then choice=$answer; return; fi;;
-    esac
-    printf 'Choose an option shown above.\n' >&2
-  done
-}
-
 menu() {
-  local modes=(fresh replace update repair) targets=(panel wings both) choice item target answer
-  heading 'NODEAEVOR' 'Server setup  /  SSH'
-  choose '01  Operation' 'Fresh     Set up an unused host' 'Replace   Convert an existing installation' \
-    'Update    Install a newer revision' 'Repair    Rebuild the recorded revision'
-  mode=${modes[choice-1]}
-  choose '02  Services' 'Panel     Web, database and jobs' 'Wings     Docker node' 'Both      Panel first, then Wings'
-  target=${targets[choice-1]}
-  heading '03  Source' 'Private GitHub repositories'
-  if [[ $mode == repair ]]; then
-    printf '  Enter uses the recorded commit, or main on legacy installs.\n'
-  else
-    printf '  Enter uses main. A full reviewed commit is recommended.\n'
-  fi
-  selected=("$mode-$target")
-  for item in panel wings; do
-    [[ $target == both || $target == "$item" ]] || continue
-    ask "  $item ref (q to quit): " answer
-    [[ $answer != q ]] || exit 0
-    selected+=("$answer")
+  local choice label i
+  local actions=(replace-panel replace-wings fresh-panel fresh-wings fresh-both replace-both
+                 repair-panel repair-wings repair-both update-panel update-wings update-both)
+  printf 'NodeAevor installer\n'
+  for i in "${!actions[@]}"; do
+    label=${actions[i]}
+    label=${label/-panel/ Panel}
+    label=${label/-wings/ Wings}
+    label=${label/-both/ Panel and Wings}
+    printf '%d) %s\n' "$((i + 1))" "${label^}"
+  done
+  printf 'q) Quit\n'
+  while :; do
+    ask 'Selection: ' choice
+    case $choice in
+      q|Q) exit 0;;
+      [1-9]|1[0-2]) selected=("${actions[choice-1]}"); return;;
+      *) printf 'Choose an option from 1 to 12 or q.\n' >&2;;
+    esac
   done
 }
 
 review() {
-  heading '04  Review' "$action"
-  printf '  Host       %s / %s\n' "$(uname -s)" "$(uname -m)"
-  printf '  Requires   Debian or Ubuntu, systemd and authenticated Git access.\n'
+  heading 'Review' "$action"
   printf '  Packages   APT metadata and required build dependencies will be installed.\n'
   if [[ $mode == fresh ]]; then
     printf '  Bootstrap  Guided third-party Pterodactyl setup runs as root.\n'
-    printf '             Review its additional prompts for DNS, TLS and firewall changes.\n'
   fi
   if [[ $action != *-wings ]]; then
     if [[ $mode == fresh ]]; then
@@ -592,7 +569,6 @@ review() {
       printf '  Panel      Preserve .env, APP_KEY and storage. Stop the queue for migration.\n'
     fi
     printf '  Recovery   Local Panel tree and database dump. Verify independent backups first.\n'
-    printf '  Jobs       Check the minute scheduler and queue after PHP-FPM restarts.\n'
   fi
   if [[ $action != *-panel ]]; then
     [[ $wings_config == /* && ! $wings_config =~ [[:cntrl:]] && $(realpath -ms -- "$wings_config") == "$wings_config" ]] || die 'Use an absolute normalized Wings configuration path.'

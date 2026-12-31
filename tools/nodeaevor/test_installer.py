@@ -40,17 +40,18 @@ class InstallerTest(unittest.TestCase):
         return result.stdout.replace('\r', '')
 
     def test_menu_cli_parity(self):
-        for m, mode in enumerate(('fresh', 'replace', 'update', 'repair'), 1):
-            for t, target in enumerate(('panel', 'wings', 'both'), 1):
-                refs = ['release/1', 'v2'] if t == 3 else ['release/1']
-                answer = '\n'.join([str(m), str(t), *refs]) + '\n'
-                menu = self.invoke('--plan', terminal=answer)
-                cli = self.invoke('--plan', mode + '-' + target, *refs)
+        actions = ('replace-panel replace-wings fresh-panel fresh-wings fresh-both replace-both '
+                   'repair-panel repair-wings repair-both update-panel update-wings update-both')
+        for number, action in enumerate(actions.split(), 1):
+            with self.subTest(action=action):
+                menu = self.invoke('--plan', terminal=f'{number}\n')
+                cli = self.invoke('--plan', action)
+                self.assertIn('ref=main', cli)
                 self.assertTrue(menu.endswith(cli), menu)
 
     def test_input_and_quit(self):
-        self.assertIn('Choose an option', self.invoke('--plan', terminal='9\nq\n'))
-        self.assertNotIn('Review  fresh', self.invoke(terminal='1\nq\n'))
+        self.assertIn('Choose an option', self.invoke('--plan', terminal='13\nq\n'))
+        self.assertNotIn('Review  fresh', self.invoke(terminal='q\n'))
         for ref in ('-u', '../source', '$(touch unexpected)', 'main:other', 'main\nBAD'):
             self.invoke('--plan', 'replace-panel', ref, ok=False)
         self.invoke('--plan', 'update-panel', 'main', 'extra', ok=False)
@@ -76,6 +77,7 @@ stage_payload "$3"
         marker = self.panel / 'version.txt'
         marker.write_text('a' * 40 + '\n')
         self.assertIn('ref=' + 'a' * 40, self.invoke('--plan', 'repair-panel'))
+        self.assertIn('ref=' + 'a' * 40, self.invoke('--plan', terminal='7\n'))
         marker.write_text('not a revision')
         self.invoke('--plan', 'repair-panel', ok=False)
 
@@ -96,7 +98,7 @@ stage_payload "$3"
         (self.panel / '.env').write_text('APP_KEY=unchanged')
         self.assertIn(sha, self.invoke('--check', 'update-panel', sha))
         self.assertIn('Cannot fetch', self.invoke('--check', 'update-panel', 'absent', ok=False))
-        self.assertIn('Cancelled before', self.invoke(terminal='3\n1\nmain\nno\n'))
+        self.assertIn('Cancelled before', self.invoke(terminal='10\nno\n'))
         self.assertEqual((self.panel / '.env').read_text(), 'APP_KEY=unchanged')
 
 

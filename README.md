@@ -74,7 +74,7 @@ gh auth login --hostname github.com --git-protocol https --web
 gh auth setup-git --hostname github.com
 git clone --no-checkout https://github.com/ParadoxStudioss/NodeAevor-panel.git /root/aevor-setup
 cd /root/aevor-setup
-git log -1 --oneline origin/main
+git rev-parse origin/main
 ```
 
 Compare the full commit ID with the revision approved by your administrator
@@ -82,19 +82,20 @@ in the private GitHub repository. Extract only that revision. A Git object
 check verifies content integrity, not the identity of the approver.
 
 ```bash
-read -r -p 'Approved Panel commit (40 lowercase hex digits): ' PANEL
-[[ $PANEL =~ ^[a-f0-9]{40}$ ]] &&
-  git merge-base --is-ancestor "$PANEL" origin/main &&
+PANEL=$(git rev-parse origin/main) &&
   git show "$PANEL:installer.txt" > installer.txt &&
   test "$(git hash-object installer.txt)" = "$(git rev-parse "$PANEL:installer.txt")" &&
   bash installer.txt --plan
 ```
 
-Read the file and stop if verification failed. Start the guided menu with
-`bash installer.txt`. Enter a number at each step, or **q** to leave the menu.
-Supply the reviewed Panel and/or Wings commit at the source prompts. Check
-the resolved IDs, then type the exact action name to continue. Pressing
-Enter at confirmation cancels before package or service changes.
+After checking the file, run `bash installer.txt`. Pick one number from
+the 12 options or **q** to quit. For example, **5** installs both services
+and **12** updates both. The installer resolves main automatically except
+for repairs, which prefer the recorded revision. Review the exact commits
+and type the displayed action name to proceed. Enter cancels.
+
+To skip the menu, run `bash installer.txt fresh-panel` or
+`bash installer.txt update-panel "$PANEL"` for a pinned update.
 
 ### Choose the operation
 
