@@ -12,11 +12,28 @@ final class Monitor
     public static function binding(Node $n):string{return hash('sha256',implode('|',[$n->uuid,$n->getConnectionAddress(),$n->daemon_token_id,$n->daemon_token]));}
     public static function decode(?string $v):array{return $v?json_decode($v,true,32,JSON_THROW_ON_ERROR):[];}
     public static function stale():int{return max(180,min(3600,(int)config('nodeaevor.stage11.stale_seconds',300)));}
+    /** The worker clock cannot renew a cached or mismatched producer sample. */
+    public static function expiresAt(int $observed, array $sample, array $metrics, int $now): int
+    {
+        $at = $sample['sampled_at'] ?? null;
+        if (!is_int($at) || $at <= 0 || $at > $now || $observed > $now || ($metrics['sampled_at'] ?? null) !== $at) {
+            return 0;
+        }
+
+        return min($at, $observed) + self::stale();
+    }
+
     public function schedule():void {
         if(!self::enabled())return;
         $now=time();$driver=config('queue.connections.'.config('queue.default').'.driver');if(!in_array($driver,['database','redis','sqs','beanstalkd'],true))return;
         $ids=DB::table('nodes as n')->leftJoin('nodeaevor_node_health as h','h.node_id','=','n.id')->where(fn($q)=>$q->whereNull('h.next_poll')->orWhere('h.next_poll','<=',$now))->orderByRaw('COALESCE(h.next_poll, 0)')->orderBy('n.id')->limit(max(1,min(30,(int)config('nodeaevor.stage11.batch',10))))->pluck('n.id');
-        foreach($ids as $id)dispatch(new PollNode((int)$id,$now));
+        foreach ($ids as $id) {
+            $job = new PollNode((int) $id, $now);
+            if (config('nodeaevor.stage11.shared_queue')) {
+                $job->onQueue(null); // Resolve the connection's normal queue, including custom worker names.
+            }
+            dispatch($job);
+        }
         // Bounded starvation events, once per stale period, with no assertion of host downtime.
         $stale=DB::table('nodeaevor_node_health as h')->join('nodes as n','n.id','=','h.node_id')->where('n.maintenance_mode',false)->where('h.observed_at','<',$now-self::stale())->where('h.health','!=','stale')->orderBy('h.observed_at')->limit(100)->pluck('h.node_id');
         foreach($stale as $id)DB::transaction(function()use($id,$now){$h=DB::table('nodeaevor_node_health')->where('node_id',$id)->lockForUpdate()->first();if(!$h||$h->health==='stale'||$h->observed_at>=$now-self::stale())return;DB::table('nodeaevor_node_health')->where('node_id',$id)->update(['health'=>'stale']);self::event((int)$id,$now,'health','stale',['last_observed_at'=>$h->observed_at,'reason'=>'no_recent_probe']);});

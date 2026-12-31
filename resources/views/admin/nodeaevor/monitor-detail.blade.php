@@ -1,7 +1,7 @@
 @extends('layouts.standalone')
 @section('title', 'Node inspector')
 @push('styles')
-<link rel="stylesheet" href="/nodeaevor/monitoring.css">
+<link rel="stylesheet" href="/nodeaevor/monitoring.css?v=2">
 @endpush
 @push('scripts')
 <script defer src="/nodeaevor/monitoring.js"></script>
@@ -11,7 +11,7 @@
 <header class="workspace-header na-page-banner"><div><nav aria-label="Breadcrumb"><a href="{{ route('nodeaevor.staff.monitoring',$fleetReturn) }}">Fleet overview</a></nav><h1>Node inspector</h1><p>Host health, resource usage and server assignments.</p></div><div class="toolbar"><button type="button" data-monitor-now>Refresh</button><label><input type="checkbox" data-monitor-refresh> Live updates (30s)</label></div></header><p role="status" data-monitor-status class="monitor-status">Live updates are off.</p>
 <div data-monitor-data="detail" data-generated="{{ $observed }}" data-stale="{{ $stale }}"><article data-inspector-content>
 @php($W=\Pterodactyl\Services\NodeAevor\Stage12\Workspace::class)
-<header class="detail-heading"><div><h2>{{ $item['name'] }}</h2><p>#{{ $item['id'] }} · {{ $location??'Unknown location' }} · {{ $item['mode'] }}</p></div><span class="health-chip" data-health="{{ $W::health($item) }}"><span class="state-dot" aria-hidden="true"></span>{{ ucfirst($W::health($item)) }}</span></header>
+<header class="detail-heading"><div><h2>{{ $item['name'] }}</h2><p>#{{ $item['id'] }} · {{ $location??'Unknown location' }} · {{ match ($item['mode']) { 'fork' => 'Host telemetry', 'stock' => 'Inventory only', 'unsupported' => 'Unsupported collector', default => 'Awaiting probe' } }}</p></div><span class="health-chip" data-health="{{ $W::health($item) }}"><span class="state-dot" aria-hidden="true"></span>{{ ucfirst($W::health($item)) }}</span></header>
 @if(!$item['fresh'])<p class="notice">No recent host measurements. Last successful probe: {{ $item['heartbeat']?gmdate('Y-m-d H:i:s',$item['heartbeat']).' UTC':'Never' }}. Current resource values are unknown; historical values below are dated. Game availability is unknown.</p>@endif
 <div class="summary" aria-label="Current utilization">@foreach(['cpu'=>'CPU','memory'=>'RAM','filesystem'=>'Data filesystem'] as $key=>$label)@php($p=$W::current($item,$key))<section class="gauge-card"><h3>{{ $label }}</h3>@if($p!==null)<svg viewBox="0 0 100 100" class="gauge" aria-hidden="true"><circle cx="50" cy="50" r="39" class="gauge-track"/><circle cx="50" cy="50" r="39" class="gauge-value" pathLength="100" stroke-dasharray="{{ $p }} 100" transform="rotate(-90 50 50)"/></svg>@endif<strong>{{ $p===null?'Unknown':$p.'%' }}</strong><small>{{ $p===null?'No comparable fresh sample':'Observed utilization' }}</small></section>@endforeach</div>
 <section class="surface"><h2>CPU utilization</h2><p>Last 60 minutes. Missing measurements appear as gaps.</p><div class="chart-grid"><figure data-chart data-unit="%" data-points="{{ json_encode($liveChart,JSON_THROW_ON_ERROR) }}"><figcaption>CPU utilization · minute samples</figcaption><div data-chart-plot></div><details><summary>Minute data</summary><div class="table-scroll" tabindex="0" role="region" aria-label="Minute CPU observations"><table><thead><tr><th>UTC minute</th><th>CPU (%)</th></tr></thead><tbody>@foreach($liveChart as $point)<tr><td>{{ gmdate('Y-m-d H:i',$point['t']) }}</td><td>{{ $point['v']??'Unknown' }}</td></tr>@endforeach</tbody></table></div></details></figure></div></section>

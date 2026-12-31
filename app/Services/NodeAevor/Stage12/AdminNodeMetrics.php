@@ -2,28 +2,83 @@
 
 namespace Pterodactyl\Services\NodeAevor\Stage12;
 
-use Illuminate\Support\Facades\{DB,Schema};
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Pterodactyl\Models\Node;
 use Pterodactyl\Services\NodeAevor\Stage11\Monitor;
 
-/** Admin-node page projection of existing measured samples, not reservations. */
+/** Host measurements only. Daemon reachability and server reservations are separate. */
 final class AdminNodeMetrics
 {
-    public static function for(Node $node): array
+    public static function for(Node $node, mixed $capability = null): array
     {
-        $empty=['enabled'=>Monitor::enabled(),'observed_at'=>null,'cpu'=>null,'memory'=>null,'filesystem'=>null];
-        if(!$empty['enabled']||!Schema::hasTable('nodeaevor_node_health'))return $empty;
-        $row=DB::table('nodeaevor_node_health')->where('node_id',$node->id)->first();
-        if(!$row||$row->binding!==Monitor::binding($node)||$row->mode!=='fork'||$row->outcome!=='ok')return $empty;
-        $sample=Monitor::decode($row->sample);
-        $observed=(int)($sample['sampled_at']??0);
-        if($observed<=0||$observed>time()||time()-$observed>Monitor::stale()||time()-(int)$row->observed_at>Monitor::stale())return $empty;
-        $empty['observed_at']=$observed;
-        $ratios=Monitor::decode($row->metrics)['ratios']??[];
-        foreach(['cpu','memory','filesystem'] as $name){
-            $r=$ratios[$name]??null;
-            if($r&&is_numeric($r['used']??null)&&is_numeric($r['total']??null)&&$r['total']>0)$empty[$name]=round(max(0,min(100,100*$r['used']/$r['total'])),1);
+        $view = [
+            'enabled' => Monitor::enabled(),
+            'observed_at' => null,
+            'expires_in' => null,
+            'cpu' => null,
+            'memory' => null,
+            'filesystem' => null,
+            'shared_queue' => (bool) config('nodeaevor.stage11.shared_queue'),
+            'can_sample' => false,
+        ];
+        if (!$view['enabled']) {
+            return $view + ['state' => 'disabled'];
         }
-        return $empty;
+        if ($node->scheme !== 'https') {
+            return $view + ['state' => 'https_required'];
+        }
+        if ($capability === 'disabled' || $capability === 'unsupported') {
+            return $view + ['state' => 'wings_'.$capability];
+        }
+        if (!Schema::hasTable('nodeaevor_node_health')) {
+            return $view + ['state' => 'schema'];
+        }
+
+        $now = time();
+        $row = DB::table('nodeaevor_node_health')->where('node_id', $node->id)->first();
+        $bound = $row && $row->binding === Monitor::binding($node);
+        $view['can_sample'] = !$bound || (int) $row->next_poll <= $now;
+        if (!$bound) {
+            return $view + ['state' => $row ? 'reconfigured' : 'pending'];
+        }
+
+        $observed = (int) $row->observed_at;
+        $deadline = $observed + Monitor::stale();
+        if ($observed > $now || $deadline <= $now) {
+            return $view + ['state' => 'overdue'];
+        }
+        if ($row->outcome !== 'ok') {
+            return $view + ['state' => match ($row->outcome) {
+                'configuration' => 'configuration',
+                'auth' => 'auth',
+                default => 'probe_failed',
+            }];
+        }
+        if ($row->mode !== 'fork') {
+            return $view + ['state' => match (true) {
+                $row->mode === 'unsupported' => 'unsupported',
+                $capability === 'nodeaevor.telemetry.v1' => 'awaiting_probe',
+                default => 'inventory_only',
+            }];
+        }
+
+        $sample = Monitor::decode($row->sample);
+        $metrics = Monitor::decode($row->metrics);
+        $expires = Monitor::expiresAt($observed, $sample, $metrics, $now);
+        if ($expires <= $now) {
+            return $view + ['state' => 'invalid_sample'];
+        }
+        foreach (['cpu', 'memory', 'filesystem'] as $name) {
+            $ratio = $metrics['ratios'][$name] ?? null;
+            if (is_numeric($ratio['used'] ?? null) && is_numeric($ratio['total'] ?? null)
+                && $ratio['used'] >= 0 && $ratio['total'] > 0 && $ratio['used'] <= $ratio['total']) {
+                $view[$name] = round(100 * $ratio['used'] / $ratio['total'], 1);
+            }
+        }
+        $view['observed_at'] = $sample['sampled_at'];
+        $view['expires_in'] = $expires - $now;
+
+        return $view + ['state' => $view['cpu'] === null ? 'no_cpu_delta' : 'measured'];
     }
 }

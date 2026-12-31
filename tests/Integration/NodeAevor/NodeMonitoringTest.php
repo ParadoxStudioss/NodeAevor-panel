@@ -4,6 +4,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Pterodactyl\Models\{Node,Location};
 use Pterodactyl\Services\NodeAevor\Stage11\{Monitor,NodeProbe,TelemetryPolicy};
+use Pterodactyl\Services\NodeAevor\Stage12\AdminNodeMetrics;
 use Pterodactyl\Tests\Integration\IntegrationTestCase;
 
 /** Run only against the disposable migrated Panel test database. */
@@ -25,4 +26,56 @@ final class NodeMonitoringTest extends IntegrationTestCase {
   DB::table('nodeaevor_node_health')->where('node_id',$node->id)->update(['next_poll'=>$now-1,'observed_at'=>$now-10]);$service->poll($node->id,$probe);
   $h=DB::table('nodeaevor_node_health')->where('node_id',$node->id)->first();$this->assertSame([],Monitor::decode($h->metrics)['cpu']);$this->assertSame(Monitor::binding($node),$h->binding);$this->assertSame(2,DB::table('nodeaevor_node_samples')->where('node_id',$node->id)->count());
  }
+
+    public function testAdminViewRequiresBoundFreshComparableHostMeasurements(): void
+    {
+        config(['nodeaevor.stage11.enabled' => true, 'nodeaevor.stage11.shared_queue' => true]);
+        $node = Node::factory()->for(Location::factory())->create(['scheme' => 'https']);
+        $view = AdminNodeMetrics::for($node);
+        self::assertSame('pending', $view['state']);
+        self::assertTrue($view['can_sample']);
+        self::assertTrue($view['shared_queue']);
+        self::assertSame('wings_disabled', AdminNodeMetrics::for($node, 'disabled')['state']);
+
+        $probe = new class implements NodeProbe {
+            public function read(Node $node): array
+            {
+                return ['outcome' => 'ok', 'mode' => 'stock', 'latency' => 2, 'inventory' => [], 'sample' => null];
+            }
+        };
+        app(Monitor::class)->poll($node->id, $probe);
+        $row = DB::table('nodeaevor_node_health')->where('node_id', $node->id);
+        self::assertSame('inventory_only', AdminNodeMetrics::for($node)['state']);
+        self::assertSame('awaiting_probe', AdminNodeMetrics::for($node, 'nodeaevor.telemetry.v1')['state']);
+        self::assertFalse(AdminNodeMetrics::for($node)['can_sample']);
+        $now = time();
+        $row->update([
+            'mode' => 'fork',
+            'sample' => json_encode(['sampled_at' => $now]),
+            'metrics' => json_encode(['sampled_at' => $now, 'ratios' => [
+                'memory' => ['used' => 0, 'total' => 100],
+                'filesystem' => ['used' => 12, 'total' => 0],
+            ]]),
+        ]);
+        self::assertSame(0, Monitor::expiresAt($now, ['sampled_at' => $now + 1], ['sampled_at' => $now + 1], $now));
+        self::assertSame(0, Monitor::expiresAt($now, ['sampled_at' => $now], ['sampled_at' => $now - 1], $now));
+        $view = AdminNodeMetrics::for($node);
+        self::assertSame('no_cpu_delta', $view['state']);
+        self::assertNull($view['cpu']);
+        self::assertSame(0.0, $view['memory']);
+        self::assertNull($view['filesystem']);
+        self::assertGreaterThan(0, $view['expires_in']);
+        self::assertNull(AdminNodeMetrics::for($node, 'disabled')['memory']);
+        $row->update(['sample' => json_encode(['sampled_at' => $now - Monitor::stale()])]);
+        self::assertSame('invalid_sample', AdminNodeMetrics::for($node)['state']);
+        self::assertNull(AdminNodeMetrics::for($node)['memory']);
+        $row->update(['observed_at' => $now - Monitor::stale()]);
+        self::assertSame('overdue', AdminNodeMetrics::for($node)['state']);
+        $node->daemonListen++;
+        self::assertSame('reconfigured', AdminNodeMetrics::for($node)['state']);
+        $node->scheme = 'http';
+        self::assertSame('https_required', AdminNodeMetrics::for($node)['state']);
+        config(['nodeaevor.stage11.enabled' => false]);
+        self::assertSame('disabled', AdminNodeMetrics::for($node)['state']);
+    }
 }

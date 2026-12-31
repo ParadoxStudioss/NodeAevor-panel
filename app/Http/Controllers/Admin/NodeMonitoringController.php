@@ -19,7 +19,10 @@ final class NodeMonitoringController extends Controller {
  }
  private function project(Node $node,?object $h):array {
   if($h&&$h->binding!==Monitor::binding($node))$h=null;
-  $now=time();$sample=Monitor::decode($h->sample??null);$metrics=Monitor::decode($h->metrics??null);$inventory=Monitor::decode($h->inventory??null);$probeFresh=$h&&$now-$h->observed_at<=Monitor::stale();$fresh=$probeFresh&&$h->outcome==='ok'&&$h->mode==='fork'&&$sample&&$now-$sample['sampled_at']<=Monitor::stale();
+  $now=time();$sample=Monitor::decode($h->sample??null);$metrics=Monitor::decode($h->metrics??null);$inventory=Monitor::decode($h->inventory??null);
+  $probeFresh = $h && $h->observed_at <= $now && $now - $h->observed_at < Monitor::stale();
+  $fresh = $probeFresh && $h->outcome === 'ok' && $h->mode === 'fork'
+      && Monitor::expiresAt((int) $h->observed_at, $sample, $metrics, $now) > $now;
   return ['id'=>$node->id,'name'=>$node->name,'location_id'=>$node->location_id,'created_at'=>$node->created_at,'health'=>TelemetryPolicy::visibleHealth($h?(array)$h:null,$now,$node->maintenance_mode,Monitor::stale()),'mode'=>$h->mode??'unknown','outcome'=>$h->outcome??'unknown','observed_at'=>$h->observed_at??null,'heartbeat'=>$h->heartbeat??null,'latency'=>$h->latency??null,'probe_fresh'=>(bool)$probeFresh,'fresh'=>(bool)$fresh,'sampled_at'=>$sample['sampled_at']??null,'metrics'=>$metrics,'inventory'=>$inventory,'cpu_model'=>$sample['cpu_model']??null,'kernel'=>$sample['kernel']??($inventory['kernel']??null),'memory'=>$sample['memory']??null,'swap'=>$sample['swap']??null,'filesystem'=>$sample['filesystem']??null,'root_filesystem'=>$sample['root_filesystem']??null,'configured_memory'=>$node->memory,'configured_disk'=>$node->disk,'memory_overallocate'=>$node->memory_overallocate,'disk_overallocate'=>$node->disk_overallocate];
  }
  private function list($nodes):array {$states=DB::table('nodeaevor_node_health')->whereIn('node_id',$nodes->pluck('id'))->get()->keyBy('node_id');$out=[];foreach($nodes as $node)$out[]=$this->project($node,$states->get($node->id));return $out;}

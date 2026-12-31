@@ -38,7 +38,14 @@
             @foreach(['cpu'=>'CPU','memory'=>'Host RAM','filesystem'=>'Data disk'] as $metric=>$label)
             <div><small>{{ $label }}</small><strong data-metric="{{ $metric }}">—</strong><meter aria-label="{{ $label }} usage" min="0" max="100" value="0" data-metric-meter="{{ $metric }}" hidden></meter></div>
             @endforeach
-        </div><p data-metric-time class="text-muted">Measured telemetry unavailable</p>
+        </div><p data-metric-time class="text-muted">Checking host measurements…</p>
+        @if(config('nodeaevor.stage11.enabled') && $node->scheme === 'https')
+            <div data-sample-action hidden>
+                <button type="button" class="btn btn-default" data-sample-url="{{ route('admin.nodes.host-sample', $node->id, false) }}"
+                        aria-label="Collect host sample for {{ $node->name }}">Collect host sample</button>
+                <span role="status" data-sample-status></span>
+            </div>
+        @endif
         @foreach(['memory'=>'RAM','disk'=>'Disk'] as $field=>$label)
             @php($allocated=(int)$node->{'reserved_'.$field})
             @php($max=(int)$node->{$field})
@@ -63,5 +70,5 @@
 @endsection
 @section('footer-scripts')
     @parent
-    <script defer src="/nodeaevor/node-fleet.js?v=3"></script>
+    <script defer src="/nodeaevor/node-fleet.js?v=4"></script>
 @endsection

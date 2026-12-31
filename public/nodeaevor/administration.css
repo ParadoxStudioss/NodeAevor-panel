@@ -226,6 +226,19 @@ html[data-theme=dark] .na-admin.na-desk {
 .na-desk .na-node-card .na-node-title .na-node-icon { color:var(--muted); background:transparent; width:20px; }
 .na-desk .na-node-title .na-node-state { margin-left:auto; font-size:12px; border:0; background:none; }
 .na-desk .na-node-card .na-measured > div { background:var(--canvas); border:0; border-radius:6px; }
+.na-desk .na-node-card .na-measured small { font-size:12px; line-height:1.4; }
+.na-desk .na-node-card .na-measured strong { margin-block:4px 8px; font-size:clamp(16px,2vw,20px); }
+.na-desk .na-node-card .na-measured meter:not([hidden]) {
+    appearance:none; display:block; width:100%; height:6px; border:0; border-radius:6px;
+    overflow:hidden; background:var(--border); accent-color:var(--accent);
+}
+.na-desk .na-measured meter::-webkit-meter-bar { height:6px; border:0; background:var(--border); }
+.na-desk .na-measured meter::-webkit-meter-optimum-value { background:var(--accent); }
+.na-desk .na-measured meter::-moz-meter-bar { background:var(--accent); }
+.na-desk .na-node-card [data-metric-time] { font-size:13px; overflow-wrap:anywhere; margin:10px 0 14px; }
+.na-desk .na-node-card [data-sample-action]:not([hidden]) { margin:0 0 16px; display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.na-desk .na-node-card [data-sample-status] { color:var(--muted); font-size:12px; }
+.na-desk .na-node-card [hidden] { display:none !important; }
 .na-desk .na-node-card .na-capacity meter { accent-color:var(--accent); }
 .na-desk .na-node-card .na-ops-actions { border-top:1px solid var(--border); padding-top:14px; gap:6px; }
 .na-desk .na-node-card .na-ops-actions a { font-size:13px; padding:8px 10px; }

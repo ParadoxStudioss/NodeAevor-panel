@@ -198,6 +198,8 @@ Route::group(['prefix' => 'nodes'], function () {
     Route::get('/view/{node:id}/system-information', Admin\Nodes\SystemInformationController::class)->name('admin.nodes.system-information')->middleware('throttle:workspace.read');
 
     Route::post('/new', [Admin\NodesController::class, 'store']);
+    Route::post('/view/{node:id}/host-sample', [Admin\Nodes\SystemInformationController::class, 'sample'])
+        ->name('admin.nodes.host-sample')->middleware('throttle:workspace.interactive');
     Route::post('/view/{node:id}/allocation', [Admin\NodesController::class, 'createAllocation']);
     Route::post('/view/{node:id}/allocation/remove', [Admin\NodesController::class, 'allocationRemoveBlock'])->name('admin.nodes.view.allocation.removeBlock');
     Route::post('/view/{node:id}/allocation/alias', [Admin\NodesController::class, 'allocationSetAlias'])->name('admin.nodes.view.allocation.setAlias');

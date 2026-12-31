@@ -27,7 +27,7 @@
         @include('partials.nodeaevor.head')
         <link rel="stylesheet" href="/nodeaevor/admin.css?v=7">
         <link rel="stylesheet" href="/nodeaevor/admin-surface.css?v=5">
-        <link rel="stylesheet" href="/nodeaevor/administration.css?v=4">
+        <link rel="stylesheet" href="/nodeaevor/administration.css?v=5">
         @hasSection('owner-desk')
             <link rel="stylesheet" href="/nodeaevor/owner-desk.css?v=2">
         @endif
