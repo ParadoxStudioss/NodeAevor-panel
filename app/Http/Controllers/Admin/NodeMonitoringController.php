@@ -12,8 +12,24 @@ use Pterodactyl\Services\NodeAevor\Stage11\{Monitor,Projection,TelemetryPolicy};
 
 final class NodeMonitoringController extends Controller {
  private function query(Request $r,RoleStore $roles,SessionRegistry $sessions,ScopedPermissionEvaluator $policy) {
-  abort_unless(Monitor::enabled(),404);$u=$r->user();abort_unless($u&&$u->use_totp&&$sessions->current($r,$u),403);
-  $freshUser=\Pterodactyl\Models\User::query()->find($u->id);abort_unless($freshUser&&$freshUser->use_totp&&$sessions->current($r,$freshUser),403);$q=Node::query();if($roles->decide($u,'dashboard.read',[])['reason']==='designated_owner')return $q;
+  abort_unless(Monitor::enabled(),404);
+  $u = $r->user();
+  abort_unless($u, 403);
+  $freshUser = \Pterodactyl\Models\User::query()->useWritePdo()->find($u->id);
+  abort_unless($freshUser, 403);
+  $q = Node::query();
+
+  // Web monitoring uses the Panel's login and global MFA middleware.
+  // Exporter tokens and scoped staff retain their separate policies.
+  if ($freshUser->root_admin && $u->root_admin && $r->hasSession()
+      && !$r->bearerToken() && $r->user('web')?->id === $freshUser->id) {
+      abort_if($sessions->enabled() && !$sessions->current($r, $freshUser), 403);
+
+      return $q;
+  }
+
+  abort_unless($u->use_totp && $freshUser->use_totp && $sessions->current($r, $freshUser), 403);
+  if($roles->decide($u,'dashboard.read',[])['reason']==='designated_owner')return $q;
   $g=$roles->grants($u->id,time());foreach($g as $grant)abort_unless($policy->validGrant($grant),403);
   $q->where(function($q)use($g){$q->whereRaw('1=0');foreach($g as $grant){if($grant['action']!=='nodes.metrics.read'||($grant['expires_at']!==null&&$grant['expires_at']<=time()))continue;$q->orWhere(function($q)use($grant){$s=$grant['scope'];if($s===['global'=>true])$q->whereRaw('1=1');else foreach($s as $key=>$id)$q->where($key==='node_id'?'id':'location_id',$id);});}});return $q;
  }

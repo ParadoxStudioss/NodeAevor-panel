@@ -13,6 +13,44 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 /** Requires disposable migrated Laravel/MySQL fixture; never run against customer infrastructure. */
 final class NodeWorkspaceTest extends IntegrationTestCase {
  use DatabaseTransactions;
+
+ public function testMonitoringUsesCurrentWebAdministratorStatus(): void
+ {
+     config(['nodeaevor.stage11.enabled' => true, 'nodeaevor.sessions.enabled' => false, 'pterodactyl.auth.2fa_required' => 0]);
+     $admin = User::factory()->create(['root_admin' => true, 'use_totp' => false]);
+     $this->actingAs($admin)->get('/staff/monitoring')->assertOk();
+ }
+
+ public function testMonitoringRejectsBearer(): void
+ {
+     config(['nodeaevor.stage11.enabled' => true, 'nodeaevor.sessions.enabled' => false, 'pterodactyl.auth.2fa_required' => 0]);
+     $admin = User::factory()->create(['root_admin' => true, 'use_totp' => false]);
+     $this->actingAs($admin)->withHeader('Authorization', 'Bearer invalid')->get('/staff/monitoring')->assertForbidden();
+ }
+
+ public function testMonitoringRejectsDemotion(): void
+ {
+     config(['nodeaevor.stage11.enabled' => true, 'nodeaevor.sessions.enabled' => false, 'pterodactyl.auth.2fa_required' => 0]);
+     $admin = User::factory()->create(['root_admin' => true, 'use_totp' => false]);
+     User::query()->whereKey($admin->id)->update(['root_admin' => false]);
+     $this->actingAs($admin)->get('/staff/monitoring')->assertForbidden();
+ }
+
+ public function testMonitoringRejectsOrdinary(): void
+ {
+     config(['nodeaevor.stage11.enabled' => true, 'nodeaevor.sessions.enabled' => false, 'pterodactyl.auth.2fa_required' => 0]);
+     $admin = User::factory()->create(['root_admin' => false, 'use_totp' => false]);
+     $this->actingAs($admin)->get('/staff/monitoring')->assertForbidden();
+ }
+
+ public function testMonitoringRejectsMissingSession(): void
+ {
+     config(['nodeaevor.stage11.enabled' => true, 'nodeaevor.sessions.enabled' => false, 'pterodactyl.auth.2fa_required' => 0]);
+     $admin = User::factory()->create(['root_admin' => true, 'use_totp' => false]);
+     config(['nodeaevor.sessions.enabled' => true]);
+     $this->actingAs($admin)->getJson('/staff/monitoring')->assertUnauthorized();
+ }
+
  public function testFullScopedFleetComparisonAndRevocation():void {
   config(['nodeaevor.stage11.enabled'=>true,'nodeaevor.sessions.enabled'=>true,'nodeaevor.roles.inspection_enabled'=>true]);
   $owner=User::factory()->create(['root_admin'=>true,'use_totp'=>true]);$staff=User::factory()->create(['root_admin'=>false,'use_totp'=>true]);app(OwnershipService::class)->selectExisting($owner->id,true);
