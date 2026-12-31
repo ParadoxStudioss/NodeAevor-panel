@@ -56,6 +56,22 @@ class InstallerTest(unittest.TestCase):
         self.invoke('--plan', 'update-panel', 'main', 'extra', ok=False)
         self.invoke('--yes', 'update-panel', 'main', ok=False)
 
+    def test_untrusted_bootstrap_bytes_are_never_staged(self):
+        functions = INSTALLER.read_text().split('\nplan=false', 1)[0]
+        script = functions + r"""
+sources=$1
+arch=$2
+curl() { printf 'unexpected payload' > "${!#}"; }
+stage_payload "$3"
+"""
+        for component, arch in [('panel', 'x64'), ('wings', 'x64'), ('wings', 'arm64')]:
+            with self.subTest(component=component, arch=arch):
+                result = subprocess.run(['bash', '-c', script, 'fixture', str(self.root), arch, component],
+                                        env=self.env, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('Checksum mismatch', result.stderr)
+                self.assertFalse((self.root / (component + '.verified')).exists())
+
     def test_repair_record(self):
         marker = self.panel / 'version.txt'
         marker.write_text('a' * 40 + '\n')

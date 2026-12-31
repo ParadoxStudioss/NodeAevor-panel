@@ -158,6 +158,33 @@ checkout() {
   chmod 0711 "$work"
 }
 
+stage_payload() {
+  local component=$1 asset version digest
+  case "$component:$arch" in
+    panel:x64|panel:arm64)
+      asset=panel.tar.gz
+      version=v1.15.3
+      digest=0d15913f352ff66c050a81487c2c4cf9790a23dba12fd64cc9d3fec4ded68935 ;;
+    wings:x64)
+      asset=wings_linux_amd64
+      version=v1.13.6
+      digest=ce89437f232227cb7a5939e37babbdf4ec320f4b78a096ba1805840579a27ef3 ;;
+    wings:arm64)
+      asset=wings_linux_arm64
+      version=v1.13.6
+      digest=49f0c89345b4f4e5197e25f6e5a36e4564feae5a0b7859118c25d401de40432a ;;
+    *) die 'No reviewed bootstrap asset for this target.' ;;
+  esac
+  heading 'Bootstrap' "Checking $asset ($version)"
+  curl -fsSL --proto '=https' --max-time 600 --retry 2 \
+    "https://github.com/pterodactyl/$component/releases/download/$version/$asset" \
+    -o "$sources/$component.download" || die "Download failed: $asset. Check GitHub connectivity and retry."
+  printf '%s  %s\n' "$digest" "$sources/$component.download" | sha256sum --check --status ||
+    die "Checksum mismatch for $asset. Stop and verify the upstream release."
+  mv -- "$sources/$component.download" "$sources/$component.verified"
+  printf '  Verified   %s  %s\n' "$asset" "$digest"
+}
+
 stage_bootstrap() {
   local tree="$sources/$bootstrap" dir="$sources/upstream" file
   heading 'Bootstrap' 'Verifying the pinned upstream setup scripts'
@@ -174,6 +201,12 @@ stage_bootstrap() {
   for file in "$tree"/{ui,installers}/{panel,wings}.sh "$tree/lib/verify-fqdn.sh"; do
     sed -i "s@^  source /tmp/lib.sh .*@  source $tree/lib/lib.sh || exit 1@" "$file"
   done
+  # Use only the exact bytes verified during preflight, even after a long menu session.
+  sed -i "s@^  curl -fLo panel.tar.gz .*@  install -m 0600 $sources/panel.verified panel.tar.gz@" "$tree/installers/panel.sh"
+  sed -i "s@^  curl -fL -o /usr/local/bin/wings .*@  install -m 0755 $sources/wings.verified /usr/local/bin/wings@" "$tree/installers/wings.sh"
+  grep -Fqx "  install -m 0600 $sources/panel.verified panel.tar.gz" "$tree/installers/panel.sh" &&
+    grep -Fqx "  install -m 0755 $sources/wings.verified /usr/local/bin/wings" "$tree/installers/wings.sh" ||
+    die 'Unexpected upstream asset installation layout.'
   # virt-what is installed with the other prerequisites, not during questions.
   sed -i '/^check_virt() {/,/^  virt_serv=/ {
     /update_repos true/d
@@ -669,7 +702,12 @@ for component in "${components[@]}"; do
   if $approved && [[ ! $ref =~ ^[0-9a-f]{40}$ ]]; then die '--yes requires a full lowercase commit ID for each component.'; fi
   stage_source "$component" "$ref"
 done
-if [[ $mode == fresh ]]; then stage_bootstrap; fi
+if [[ $mode == fresh ]]; then
+  need curl
+  need sha256sum
+  stage_bootstrap
+  for component in "${components[@]}"; do stage_payload "$component"; done
+fi
 if $check; then
   printf 'Preflight passed for host layout and source access. No installation performed.\n'
   exit 0

@@ -62,7 +62,7 @@ on a disposable host before applying to an existing deployment.
 
 ### Obtain a reviewed copy
 
-Install Git, CA certificates and GitHub CLI from trusted packages. Use the
+Install Git, curl, CA certificates and GitHub CLI from trusted packages. Use the
 account that will run the installer. For root, start a dedicated root shell
 first. Use a read-only repository credential and remove it when finished.
 Do not put tokens in commands, Git URLs, logs or the Panel environment.
@@ -104,6 +104,11 @@ Enter at confirmation cancels before package or service changes.
 | Replace | Converting an existing Pterodactyl installation. Verify a separate restore first. |
 | Update | Moving an installed service to a newer reviewed commit. |
 | Repair | Rebuilding the recorded version. A missing version record defaults to main, so supply the original commit on older installations. |
+
+Fresh preflight downloads the selected stock bootstrap files from GitHub
+and verifies their pinned SHA-256 digests before package changes. Setup
+uses those same verified files. On a mismatch, stop and check the upstream
+release with the maintainer. Do not substitute a new checksum locally.
 
 Use `--plan` for offline review or `--check` for host layout and authenticated
 source checks. Preflight uses temporary storage and does not install packages,
