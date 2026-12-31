@@ -1,12 +1,15 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { Server } from '@/api/server/getServer';
 import getServers from '@/api/getServers';
+import FleetTrend from './FleetTrend';
+import { Histories, record } from './fleetHistory';
+import type { ServerStats } from '@/api/server/getServerResourceUsage';
 import ServerRow from '@/components/dashboard/ServerRow';
 import PageContentBlock from '@/components/elements/PageContentBlock';
 import useFlash from '@/plugins/useFlash';
 import { useStoreState } from 'easy-peasy';
 import { usePersistedState } from '@/plugins/usePersistedState';
-import { ViewGridIcon, ViewListIcon } from '@heroicons/react/solid';
+import { RefreshIcon, ViewGridIcon, ViewListIcon } from '@heroicons/react/solid';
 import useSWR from 'swr';
 import http, { PaginatedResult, httpErrorToHuman } from '@/api/http';
 import Pagination from '@/components/elements/Pagination';
@@ -29,6 +32,11 @@ export default () => {
     const { search } = useLocation();
     const defaultPage = Number(new URLSearchParams(search).get('page') || '1');
 
+    const [histories, setHistories] = useState<Histories>({});
+    const report = useCallback((id: string, stats?: ServerStats) => {
+        const at = performance.now();
+        setHistories((current) => record(current, id, stats, at));
+    }, []);
     const [searchText, setSearchText] = useState('');
     const [serverQuery, setServerQuery] = useState('');
     const [page, setPage] = useState(!isNaN(defaultPage) && defaultPage > 0 ? defaultPage : 1);
@@ -173,7 +181,11 @@ export default () => {
                         {servers && !error && <span>{servers.pagination.total} in this view</span>}
                     </div>
                     <button className='na-button' type='button' disabled={isValidating} onClick={() => revalidate()}>
-                        {isValidating && <span className='na-refresh-spinner' aria-hidden='true' />}
+                        {isValidating ? (
+                            <span className='na-refresh-spinner' aria-hidden='true' />
+                        ) : (
+                            <RefreshIcon width={17} aria-hidden='true' />
+                        )}
                         {isValidating ? 'Refreshing' : 'Refresh'}
                     </button>
                 </header>
@@ -420,6 +432,8 @@ export default () => {
                                             {visibleServers(items, prefs).map((server) => (
                                                 <ServerRow
                                                     key={server.uuid}
+                                                    report={report}
+                                                    history={histories[server.uuid]}
                                                     server={server}
                                                     favorite={prefs.favorites.includes(server.uuid)}
                                                     group={prefs.groups[server.uuid] || ''}
@@ -482,7 +496,14 @@ export default () => {
                         )}
                     </div>
                     <div className='na-inventory-rail'>
-                        {' '}
+                        {servers && !error && visibleServers(servers.items, prefs).length > 0 && (
+                            <FleetTrend
+                                series={visibleServers(servers.items, prefs)
+                                    .map((server) => histories[server.uuid])
+                                    .filter(Boolean)}
+                            />
+                        )}
+                        <RecentActivity />
                         <div className={'na-inventory-summary'}>
                             {prefs.widgets.map((widget) =>
                                 widget === 'summary' ? (
@@ -509,7 +530,6 @@ export default () => {
                                 )
                             )}
                         </div>
-                        <RecentActivity />
                     </div>
                 </div>
             </div>

@@ -1,13 +1,18 @@
 import React from 'react';
 import { bytesToString } from '@/lib/formatters';
 
+import { Measure, Sample, totals } from './fleetHistory';
+import { Trace } from './FleetTrend';
+
 export default function ServerMetric({
     label,
     value,
     limit,
     cpu,
+    history,
 }: {
-    label: string;
+    label: Measure;
+    history?: Sample[];
     value?: number;
     limit: number;
     cpu?: boolean;
@@ -18,10 +23,27 @@ export default function ServerMetric({
         reading !== undefined && limit > 0 && Number.isFinite(limit)
             ? Math.max(0, Math.min(100, (reading / limit) * 100))
             : null;
+    const points = history ? totals([history], label) : [];
     return (
-        <div className='na-grid-metric' data-alert={percent !== null && percent > 85}>
+        <div data-measure={label} className='na-grid-metric' data-alert={percent !== null && percent > 85}>
             <span>{label}</span>
             <strong>{reading === undefined ? '—' : format(reading)}</strong>
+            {limit === 0 && reading !== undefined && points.length > 0 && (
+                <Trace
+                    points={points}
+                    label={
+                        label +
+                        ' · ' +
+                        points.length +
+                        ' ' +
+                        (points.length === 1 ? 'reading' : 'readings') +
+                        ' · ' +
+                        format(points[0].value) +
+                        ' to ' +
+                        format(reading)
+                    }
+                />
+            )}
             <small>
                 {limit === 0
                     ? 'Unlimited'

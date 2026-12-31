@@ -10,7 +10,7 @@
             <meta name="csrf-token" content="{{ csrf_token() }}">
             <meta name="robots" content="noindex">
             @include('partials.nodeaevor.head')
-            <link rel="stylesheet" href="/nodeaevor/workspace.css?v=6">
+            <link rel="stylesheet" href="/nodeaevor/workspace.css?v=7">
             <link rel="stylesheet" href="/nodeaevor/outcomes.css?v=1">
             <link rel="stylesheet" href="/nodeaevor/resources.css?v=3">
             @if (strtoupper($nodeaevorBrand["accent"]) === "#69A8FF" && strtoupper($nodeaevorBrand["canvas"]) === "#0E131B")

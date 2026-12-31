@@ -10,6 +10,9 @@ const labels: Record<string, string> = {
     'server:power.kill': 'Forced stop requested',
     'server:backup.completed': 'Backup completed',
     'auth:login': 'Signed in',
+    'auth:checkpoint': 'Two-factor challenge',
+    'auth:token': 'Session token',
+    'auth:success': 'Signed in',
 };
 
 const label = (event: string) => {

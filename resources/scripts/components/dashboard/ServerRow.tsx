@@ -6,12 +6,15 @@ import getServer, { Server } from '@/api/server/getServer';
 import getServerResourceUsage, { ServerStats } from '@/api/server/getServerResourceUsage';
 import http, { httpErrorToHuman } from '@/api/http';
 import { fleetDeadline, fleetPoll, fleetReadings } from './fleetReadings';
+import type { Sample } from './fleetHistory';
 import Metric from './ServerMetric';
 import { ip, mbToBytes } from '@/lib/formatters';
 import UptimeDuration from '@/components/server/UptimeDuration';
 
 type Props = {
     server: Server;
+    report: (id: string, stats?: ServerStats) => void;
+    history?: Sample[];
     favorite: boolean;
     group: string;
     inspecting: boolean;
@@ -26,7 +29,17 @@ const powerActions = [
     { signal: 'restart', label: 'Restart' },
 ];
 
-export default function ServerRow({ server, favorite, group, inspecting, onFavorite, onGroup, onInspect }: Props) {
+export default function ServerRow({
+    server,
+    history,
+    report,
+    favorite,
+    group,
+    inspecting,
+    onFavorite,
+    onGroup,
+    onInspect,
+}: Props) {
     const [stats, setStats] = useState<ServerStats>();
     const [stale, setStale] = useState(false);
     const [actionsOpen, setActionsOpen] = useState(false);
@@ -45,6 +58,7 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
         let deadline: ReturnType<typeof setTimeout>;
         const invalidate = () => {
             readings.invalidate();
+            report(server.uuid);
             setStale(true);
         };
         let disposed = false;
@@ -69,6 +83,7 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
                         clearTimeout(deadline);
                         deadline = setTimeout(invalidate, fleetDeadline - readings.age(now));
                     }
+                    report(server.uuid, fresh ? next : undefined);
                     setStale(!fresh);
                 }
             } catch (error) {
@@ -93,11 +108,12 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
         document.addEventListener('visibilitychange', poll);
         return () => {
             disposed = true;
+            report(server.uuid);
             clearTimeout(deadline);
             clearTimeout(timer);
             document.removeEventListener('visibilitychange', poll);
         };
-    }, [server.uuid, server.status, server.isNodeUnderMaintenance, server.isTransferring]);
+    }, [report, server.uuid, server.status, server.isNodeUnderMaintenance, server.isTransferring]);
 
     useEffect(() => {
         if (!actionsOpen || !available) return;
@@ -141,9 +157,10 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
         ? server.status.replace(/_/g, ' ')
         : stale
         ? stats
-            ? 'Last readings'
+            ? 'Stale'
             : 'Unavailable'
         : stats?.status || 'Checking';
+    const running = available && !stale && stats?.status === 'running';
     const allocation = server.allocations.find((item) => item.isDefault);
     const activity =
         stats && (stats.status === 'running' ? ['stop', 'restart'] : stats.status === 'offline' ? ['start'] : []);
@@ -188,21 +205,24 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
                     )}
                 </div>
             </div>
-            <div className='na-row-resources' role='group' aria-label={stale ? 'Last known usage' : 'Resource usage'}>
+            <div className='na-row-resources' role='group' aria-label={stale ? 'Usage unavailable' : 'Resource usage'}>
                 <Metric
                     label='CPU'
-                    value={available ? stats?.cpuUsagePercent : undefined}
+                    history={running ? history : undefined}
+                    value={running ? stats?.cpuUsagePercent : undefined}
                     limit={server.limits.cpu}
                     cpu
                 />
                 <Metric
                     label='Memory'
-                    value={available ? stats?.memoryUsageInBytes : undefined}
+                    history={running ? history : undefined}
+                    value={running ? stats?.memoryUsageInBytes : undefined}
                     limit={mbToBytes(server.limits.memory)}
                 />
                 <Metric
                     label='Disk'
-                    value={available ? stats?.diskUsageInBytes : undefined}
+                    history={running ? history : undefined}
+                    value={running ? stats?.diskUsageInBytes : undefined}
                     limit={mbToBytes(server.limits.disk)}
                 />
             </div>
@@ -223,6 +243,7 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
                         className='na-row-icon'
                         type='button'
                         aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
+                        title={favorite ? 'Remove from favorites' : 'Add to favorites'}
                         aria-pressed={favorite}
                         onClick={onFavorite}
                     >
@@ -232,6 +253,7 @@ export default function ServerRow({ server, favorite, group, inspecting, onFavor
                         className='na-row-icon'
                         type='button'
                         aria-label={'Server controls for ' + server.name}
+                        title='Server controls'
                         aria-expanded={actionsOpen}
                         onClick={() => setActionsOpen((open) => !open)}
                     >
