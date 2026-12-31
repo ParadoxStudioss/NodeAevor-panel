@@ -31,7 +31,7 @@ set -Eeuo pipefail
 umask 077
 
 github=https://github.com/ParadoxStudioss
-bootstrap=https://raw.githubusercontent.com/pterodactyl-installer/pterodactyl-installer/9f87ad15293cc2ced54e1b80e2cd3fcf748036b0
+bootstrap=9f87ad15293cc2ced54e1b80e2cd3fcf748036b0
 panel_path=${NODEAEVOR_PANEL_PATH:-/var/www/pterodactyl}
 wings_bin=${NODEAEVOR_WINGS_BIN:-/usr/local/bin/wings}
 wings_config=${NODEAEVOR_WINGS_CONFIG:-/etc/pterodactyl/config.yml}
@@ -47,13 +47,15 @@ NodeAevor installer
   installer.txt                         Interactive menu
   installer.txt ACTION [GIT_REF]        Use a GitHub branch, tag or commit from the chosen repo
   installer.txt ACTION [PANEL_REF [WINGS_REF]]  For a combined action
-  installer.txt --plan ACTION [REF ...] Validate input and show targets without changing them
+  installer.txt --plan [ACTION [REF ...]]   Offline review, no changes
+  installer.txt --check [ACTION [REF ...]]  Check host layout and private Git access
+  installer.txt --yes ACTION SHA [SHA]       Apply pinned non-fresh revisions without confirmation
 
 Actions: fresh-panel, fresh-wings, fresh-both, replace-panel, replace-wings, replace-both,
          repair-panel, repair-wings, repair-both, update-panel, update-wings, update-both
 Repair defaults to the installed commit (main for legacy installs without a version record).
 Update defaults to main. An explicit ref overrides either default.
-Run as root on Debian or Ubuntu with systemd. Required packages are installed automatically.
+Run as root on Debian or Ubuntu with systemd. Install Git and configure private read access first.
 An explicit Git commit may be supplied. The default revision is main.
 Fresh selections provision Pterodactyl 1.x first through the guided upstream installer, then replace it.
 Fresh Wings requires the node configuration from the Panel before the replacement can start.
@@ -150,28 +152,79 @@ install_panel_dependencies() {
 
 checkout() {
   local component=$1
-  git init -q "$work/source"
-  git -C "$work/source" fetch --quiet --depth=1 "$github/NodeAevor-$component.git" "$ref"
-  commit=$(git -C "$work/source" rev-parse --verify 'FETCH_HEAD^{commit}')
+  commit=$ref
   mkdir "$work/build" "$work/home"
-  git -C "$work/source" archive "$commit" | tar -xf - -C "$work/build"
+  git -C "$sources/$component" archive "$commit" | tar -xf - -C "$work/build"
   chmod 0711 "$work"
+}
+
+stage_bootstrap() {
+  local tree="$sources/$bootstrap" dir="$sources/upstream" file
+  heading 'Bootstrap' 'Verifying the pinned upstream setup scripts'
+  git init -q "$dir"
+  GIT_TERMINAL_PROMPT=0 git -C "$dir" fetch --quiet --no-tags --depth=1 \
+    https://github.com/pterodactyl-installer/pterodactyl-installer.git "$bootstrap"
+  [[ $(git -C "$dir" rev-parse --verify 'FETCH_HEAD^{commit}') == "$bootstrap" ]] ||
+    die 'Bootstrap revision mismatch.'
+  mkdir "$tree"
+  git -C "$dir" archive "$bootstrap" | tar -xf - -C "$tree"
+
+  # Keep the pinned GPL setup scripts in a private directory. Their defaults
+  # otherwise source a shared /tmp file and download more shell code at runtime.
+  for file in "$tree"/{ui,installers}/{panel,wings}.sh "$tree/lib/verify-fqdn.sh"; do
+    sed -i "s@^  source /tmp/lib.sh .*@  source $tree/lib/lib.sh || exit 1@" "$file"
+  done
+  # virt-what is installed with the other prerequisites, not during questions.
+  sed -i '/^check_virt() {/,/^  virt_serv=/ {
+    /update_repos true/d
+    /install_packages "virt-what" true/d
+    s/Installing virt-what/Checking virtualization/
+  }' "$tree/lib/lib.sh"
+  # Use distribution Composer. Never pipe network responses into an interpreter.
+  sed -i '
+    /curl .*getcomposer.org\/installer/c\  apt-get install -y composer
+    s@/usr/local/bin/composer@/usr/bin/composer@g
+    /curl .*MARIADB_URL.*bash/c\        echo "Install MariaDB 10.11 before setup on Ubuntu 22." >&2; exit 1
+    /curl .*setup_url.*bash/c\    exit 1
+  ' "$tree/installers/panel.sh"
+  # Keep database and administrator secrets out of process argument lists.
+  sed -i '/IDENTIFIED BY/s/mariadb -u root -e /mariadb -u root <<< /' "$tree/lib/lib.sh"
+  cat > "$tree/secret.php" <<'PHP'
+<?php
+$key = match ($_SERVER['argv'][1] ?? '') {
+    'p:environment:database' => 'MYSQL_PASSWORD',
+    'p:user:make' => 'user_password',
+    default => exit(1),
+};
+$password = getenv($key);
+if ($password === false || $password === '') exit(1);
+$_SERVER['argv'][0] = 'artisan';
+$_SERVER['argv'][] = '--password='.$password;
+$_SERVER['argc'] = count($_SERVER['argv']);
+require getcwd().'/artisan';
+PHP
+  sed -i -e "s@ artisan p:environment:database @ $tree/secret.php p:environment:database @" \
+    -e "s@ artisan p:user:make @ $tree/secret.php p:user:make @" \
+    -e '/--password="\$MYSQL_PASSWORD"/c\    --no-interaction' \
+    -e '/--password="\$user_password"/d' "$tree/installers/panel.sh"
+  for file in "$tree"/{ui,installers}/{panel,wings}.sh "$tree/lib/"{lib,verify-fqdn}.sh; do
+    bash -n "$file"
+    if grep -Eq 'source /tmp/lib.sh \|\||curl .*\| (bash|sh)|--password="\$|getcomposer.org/installer' "$file"; then
+      die 'Upstream setup does not match the reviewed layout.'
+    fi
+  done
+  printf '  Verified   upstream  %s\n' "$bootstrap"
 }
 
 fresh_bootstrap() (
   local component=$1 version=$2
   umask 022
   unset INSTALL_SETTINGS
-  export GITHUB_SOURCE=9f87ad15293cc2ced54e1b80e2cd3fcf748036b0 SCRIPT_RELEASE=v1.4.0
-  export GITHUB_BASE_URL=${bootstrap%/*} PANEL_MAJOR_VERSION=1
+  export GITHUB_SOURCE="$bootstrap" SCRIPT_RELEASE=v1.4.0
+  export GITHUB_BASE_URL="file://$sources" PANEL_MAJOR_VERSION=1
   if [[ $component == panel ]]; then export PTERODACTYL_PANEL_VERSION=$version
   else export PTERODACTYL_WINGS_VERSION=$version; fi
-  # The upstream UI loads this pathname. Reserve it before downloading.
-  (set -o noclobber; : > /tmp/lib.sh) 2>/dev/null || die 'Upstream bootstrap needs an unused /tmp/lib.sh.'
-  trap 'rm -f -- /tmp/lib.sh' EXIT
-  curl -fsSL --proto '=https' "$bootstrap/lib/lib.sh" -o /tmp/lib.sh
-  curl -fsSL --proto '=https' "$bootstrap/ui/$component.sh" -o "$work/upstream-ui.sh"
-  bash "$work/upstream-ui.sh" </dev/tty
+  bash "$sources/$bootstrap/ui/$component.sh" </dev/tty
 )
 
 backup_db() {
@@ -247,6 +300,7 @@ replace_panel() {
   chmod 0600 "$backup/panel.env"
   printf 'Backup directory: %s\n' "$backup"
 
+  heading "Panel" "Entering maintenance and backing up the database"
   panel_phase=maintenance
   artisan "$panel_path" down
   [[ -f $panel_path/storage/framework/down ]] || die 'This installer requires Laravel file-backed maintenance mode.'
@@ -265,6 +319,7 @@ replace_panel() {
   artisan "$panel_path" view:clear
   artisan "$panel_path" package:discover
   # DDL can commit partially. After this boundary, retain maintenance mode on any failure.
+  heading "Panel" "Applying migrations and checking services"
   panel_phase=migration
   artisan "$panel_path" migrate --force
   if [[ -f $panel_path/database/Seeders/NodeVeyrEggSeeder.php ]]; then
@@ -303,6 +358,7 @@ replace_wings() {
   staged="$backup/replacement"
   install -m 0755 "$work/build/wings-nodeaevor" "$staged"
   "$staged" version
+  heading "Wings" "Switching executable and checking service"
   wings_phase=stopped
   systemctl stop "$wings_unit"
   mv -T -- "$staged" "$wings_bin"
@@ -319,6 +375,7 @@ cleanup() {
   trap - EXIT
   set +e
   if ((rc != 0)); then
+    printf "Failed: %s (exit %s). Review recovery output before retrying.\n" "$component" "$rc" >&2
     case "$panel_phase" in
       switched)
         mv -T -- "$panel_path" "$backup/failed-panel" &&
@@ -372,6 +429,7 @@ select_ref() {
 describe_target() {
   local action=$1 component=$2 ref=$3 target=$4
   [[ $ref =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ && $ref != *..* ]] || die 'Invalid Git ref.'
+  [[ ! $target =~ [[:cntrl:]] ]] || die 'Control characters are not valid in paths.'
   [[ $target == /* && $target != / && $(realpath -ms -- "$target") == "$target" ]] || die 'Use an absolute, normalized install path.'
   printf '%s %s/NodeAevor-%s.git ref=%s target=%s\n' "$action" "$github" "$component" "$ref" "$target"
 }
@@ -432,21 +490,118 @@ run_component() (
   fi
 )
 
-if [[ ${1:-} == --help || ${1:-} == -h ]]; then usage; exit 0; fi
+# Keep the terminal interface independent of dialog, locale and terminal size.
+# Number keys + Enter work in a serial console and with screen readers.
+heading() {
+  if [[ -t 1 && -z ${NO_COLOR+x} && ${TERM:-dumb} != dumb ]]; then
+    printf '\n\033[1;36m%s\033[0m  %s\n' "$1" "$2"
+  else
+    printf '\n%s  %s\n' "$1" "$2"
+  fi
+}
+
+choose() {
+  local title=$1 answer i item
+  shift
+  while :; do
+    heading "$title" 'Choose a number, then press Enter'
+    i=0
+    for item in "$@"; do
+      i=$((i + 1))
+      printf '  %s   %s\n' "$i" "$item"
+    done
+    printf '  q   Quit without changes\n'
+    ask '> ' answer
+    case $answer in
+      q|Q) exit 0;;
+      [1-4]) if ((answer <= $#)); then choice=$answer; return; fi;;
+    esac
+    printf 'Choose an option shown above.\n' >&2
+  done
+}
+
+menu() {
+  local modes=(fresh replace update repair) targets=(panel wings both) choice item target answer
+  heading 'NODEAEVOR' 'Server setup  /  SSH'
+  choose '01  Operation' 'Fresh     Set up an unused host' 'Replace   Convert an existing installation' \
+    'Update    Install a newer revision' 'Repair    Rebuild the recorded revision'
+  mode=${modes[choice-1]}
+  choose '02  Services' 'Panel     Web, database and jobs' 'Wings     Docker node' 'Both      Panel first, then Wings'
+  target=${targets[choice-1]}
+  heading '03  Source' 'Private GitHub repositories'
+  if [[ $mode == repair ]]; then
+    printf '  Enter uses the recorded commit, or main on legacy installs.\n'
+  else
+    printf '  Enter uses main. A full reviewed commit is recommended.\n'
+  fi
+  selected=("$mode-$target")
+  for item in panel wings; do
+    [[ $target == both || $target == "$item" ]] || continue
+    ask "  $item ref (q to quit): " answer
+    [[ $answer != q ]] || exit 0
+    selected+=("$answer")
+  done
+}
+
+review() {
+  heading '04  Review' "$action"
+  printf '  Host       %s / %s\n' "$(uname -s)" "$(uname -m)"
+  printf '  Requires   Debian or Ubuntu, systemd and authenticated Git access.\n'
+  printf '  Packages   APT metadata and required build dependencies will be installed.\n'
+  if [[ $mode == fresh ]]; then
+    printf '  Bootstrap  Guided third-party Pterodactyl setup runs as root.\n'
+    printf '             Review its additional prompts for DNS, TLS and firewall changes.\n'
+  fi
+  if [[ $action != *-wings ]]; then
+    if [[ $mode == fresh ]]; then
+      printf '  Panel      Prepare a domain, database, Redis and initial administrator.\n'
+    else
+      printf '  Panel      Preserve .env, APP_KEY and storage. Stop the queue for migration.\n'
+    fi
+    printf '  Recovery   Local Panel tree and database dump. Verify independent backups first.\n'
+    printf '  Jobs       Check the minute scheduler and queue after PHP-FPM restarts.\n'
+  fi
+  if [[ $action != *-panel ]]; then
+    [[ $wings_config == /* && ! $wings_config =~ [[:cntrl:]] && $(realpath -ms -- "$wings_config") == "$wings_config" ]] || die 'Use an absolute normalized Wings configuration path.'
+    printf '  Wings      Docker and Wings will start. Plan for service interruption.\n'
+    printf '  Config     %s\n' "$wings_config"
+    [[ $mode != fresh ]] || printf '             Have the Panel-generated configuration ready.\n'
+  fi
+  if [[ $action == *-both ]]; then
+    printf '  Boundary   A completed Panel stays installed if Wings fails.\n'
+  fi
+}
+
+# Fetch each private revision before package changes or service downtime.
+# Build from precisely the commit reviewed, even if main moves meanwhile.
+stage_source() {
+  local component=$1 requested=$2 dir="$sources/$1" sha
+  heading 'Source' "Checking private access for $component"
+  git init -q "$dir"
+  GIT_TERMINAL_PROMPT=0 git -C "$dir" fetch --quiet --no-tags --depth=1 \
+    "$github/NodeAevor-$component.git" "$requested" ||
+    die "Cannot fetch $component. Check the ref and authorize read access for this Linux account."
+  sha=$(git -C "$dir" rev-parse --verify 'FETCH_HEAD^{commit}')
+  [[ $sha =~ ^[0-9a-f]{40}$ ]] || die 'Expected a GitHub commit ID.'
+  if [[ $requested =~ ^[0-9a-f]{40}$ && $requested != "$sha" ]]; then die 'Commit mismatch.'; fi
+  printf '  Verified   %s  %s\n' "$component" "$sha"
+  commits[$component]=$sha
+}
+
 plan=false
-if [[ ${1:-} == --plan ]]; then plan=true; shift; fi
+check=false
+approved=false
+case ${1:-} in
+  --help|-h) usage; exit 0;;
+  --plan) plan=true; shift;;
+  --check) check=true; shift;;
+  --yes) approved=true; shift;;
+esac
 if (($# == 0)); then
-  $plan && die 'Supply an action with --plan.'
-  choice=''
-  ask $'1) Replace Panel\n2) Replace Wings\n3) Fresh Panel\n4) Fresh Wings\n5) Fresh Panel and Wings\n6) Replace Panel and Wings\n7) Repair Panel\n8) Repair Wings\n9) Repair Panel and Wings\n10) Update Panel\n11) Update Wings\n12) Update Panel and Wings\nSelection: ' choice
-  case "$choice" in
-    1) set -- replace-panel;; 2) set -- replace-wings;;
-    3) set -- fresh-panel;; 4) set -- fresh-wings;;
-    5) set -- fresh-both;; 6) set -- replace-both;;
-    7) set -- repair-panel;; 8) set -- repair-wings;; 9) set -- repair-both;;
-    10) set -- update-panel;; 11) set -- update-wings;; 12) set -- update-both;;
-    *) die 'Invalid selection.';;
-  esac
+  $approved && die 'Supply the action and reviewed commit IDs with --yes.'
+  [[ -t 0 ]] || die 'Use an SSH terminal or supply an explicit action.'
+  menu
+  set -- "${selected[@]}"
 fi
 action=$1
 mode=${action%-*}
@@ -457,6 +612,10 @@ case "$action" in
   *) usage; die 'Unknown action.';;
 esac
 (($# <= 1 + ${#components[@]})) || die 'Too many arguments.'
+if $approved; then
+  for ref in "${@:2}"; do [[ $ref =~ ^[0-9a-f]{40}$ ]] || die 'Supply full lowercase commit IDs.'; done
+  (($# == 1 + ${#components[@]})) || die 'Supply a commit ID for each component.'
+fi
 panel_ref=${2:-}
 wings_ref=${2:-}
 if ((${#components[@]} == 2)); then wings_ref=${3:-}; fi
@@ -466,7 +625,8 @@ for component in "${components[@]}"; do
     wings) wings_ref=$(select_ref "$wings_ref" "$wings_bin.version.txt"); describe_target "$action" wings "$wings_ref" "$wings_bin";;
   esac
 done
-$plan && exit 0
+review
+if $plan; then printf 'Plan only. Host layout and private access have not been checked.\n'; exit 0; fi
 ((EUID == 0)) || die 'Run on the intended Linux host as root.'
 [[ -r /etc/os-release ]] || die 'Distribution information is unavailable.'
 # shellcheck disable=SC1091
@@ -475,23 +635,64 @@ source /etc/os-release
 case $(uname -m) in x86_64) arch=x64;; aarch64) arch=arm64;; *) die 'Supported architectures are amd64 and arm64.';; esac
 need flock
 need systemctl
+need git
+need tar
+[[ -d /run/systemd/system ]] || die 'Start this installer on a systemd host.'
+if [[ $mode == fresh ]]; then
+  for component in "${components[@]}"; do check_fresh_target "$component"; done
+  if [[ $action != fresh-wings && $ID == ubuntu && ${VERSION_ID:-} == 22.* ]]; then
+    command -v mariadbd >/dev/null || die 'Install MariaDB 10.11 before Panel setup on Ubuntu 22.'
+  fi
+  $approved && die 'Fresh bootstrap requires an interactive terminal. Use --check for preflight.'
+else
+  if [[ $action != *-wings ]]; then
+    [[ -f $panel_path/.env && -f $panel_path/artisan && -d $panel_path/storage ]] ||
+      die 'Existing Panel layout is incomplete.'
+    [[ ! -L $panel_path && ! -L $panel_path/.env && ! -L $panel_path/storage ]] ||
+      die 'Use a canonical Panel path with local configuration and storage.'
+    [[ ! -e $panel_path/storage/framework/down ]] || die 'Panel is already in maintenance. Review the last recovery directory.'
+  fi
+  if [[ $action != *-panel ]]; then
+    [[ ! -L $wings_bin && -f $wings_config ]] || die 'Existing Wings configuration is missing or the executable is a symlink.'
+    [[ $(systemctl show -p ExecStart --value "$wings_unit") == *"path=$wings_bin ;"* ]] ||
+      die 'Wings unit binary does not match NODEAEVOR_WINGS_BIN.'
+  fi
+fi
+if ! $check && ! $approved && [[ ! -t 0 ]]; then
+  die 'Review in an SSH terminal or use --yes with full lowercase commit IDs.'
+fi
+sources=$(mktemp -d /var/tmp/nodeaevor-sources.XXXXXXXX)
+trap 'rm -rf -- "$sources"' EXIT
+declare -A commits
+for component in "${components[@]}"; do
+  if [[ $component == panel ]]; then ref=$panel_ref; else ref=$wings_ref; fi
+  if $approved && [[ ! $ref =~ ^[0-9a-f]{40}$ ]]; then die '--yes requires a full lowercase commit ID for each component.'; fi
+  stage_source "$component" "$ref"
+done
+if [[ $mode == fresh ]]; then stage_bootstrap; fi
+if $check; then
+  printf 'Preflight passed for host layout and source access. No installation performed.\n'
+  exit 0
+fi
+if ! $approved; then
+  heading '05  Confirm' 'Review the commits and recovery plan above.'
+  ask "Type $action to continue, or press Enter to cancel: " confirmation
+  if [[ $confirmation != "$action" ]]; then printf 'Cancelled before package or service changes.\n'; exit 0; fi
+fi
 exec 9>/run/lock/nodeaevor-installer.lock
 flock -n 9 || die 'Another NodeAevor installation is running.'
 if [[ $mode == fresh ]]; then
   for component in "${components[@]}"; do check_fresh_target "$component"; done
-elif ((${#components[@]} == 2)); then
-  [[ -f $panel_path/.env && -f $panel_path/artisan && -d $panel_path/storage ]] ||
-    die 'Existing Panel layout is incomplete.'
-  [[ ! -L $wings_bin && -f $wings_config ]] ||
-    die 'Existing Wings configuration is missing or the executable is a symlink.'
-  [[ $(systemctl show -p ExecStart --value "$wings_unit") == *"path=$wings_bin ;"* ]] ||
-    die 'Wings unit binary does not match NODEAEVOR_WINGS_BIN.'
 fi
+heading 'Packages' 'Updating APT and installing prerequisites'
 apt-get update
 install_packages ca-certificates curl git tar xz-utils unzip python3 util-linux
+if [[ $mode == fresh ]]; then
+  install_packages jq
+  if [[ $action != fresh-panel ]]; then install_packages virt-what; fi
+fi
 for component in "${components[@]}"; do
-  case "$component" in
-    panel) run_component panel "$panel_ref" "$mode";;
-    wings) run_component wings "$wings_ref" "$mode";;
-  esac
+  heading 'Build' "$component  ${commits[$component]}"
+  run_component "$component" "${commits[$component]}" "$mode"
+  heading 'Completed' "$component  ${commits[$component]}"
 done
